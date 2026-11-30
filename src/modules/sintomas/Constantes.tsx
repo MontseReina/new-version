@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 
@@ -270,6 +270,18 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
     if (i >= 0) return set({ constantes: xs.map((x, n) => (n === i ? { ...x, ...datos, fc: x.fc ?? datos.fc ?? null, hora: x.hora ?? t.hora } : x)) })
     set({ constantes: [...xs, { ...porDefectoMomento(k, sub), hora: t.hora, ...datos }] })
   }
+  /** Tensión del reloj de una disautonomía (aleatoria, nocturna o postprandial): se guarda como esporádica «Durante el episodio».
+   *  Si ya hay un episodio de ese tipo a 3 horas o menos, la toma se suma a él (una serie de tomas = un episodio);
+   *  si no, se crea el episodio a la hora de la toma, igual que con «¿Es una disautonomía?» de las esporádicas. */
+  const relojAEpisodio = (t: TaReloj, opcion: string) => set((a) => {
+    if (!envio) return {}
+    const lista = a.constantes ?? []
+    const post = /postprand/i.test(envio.ops.find((o) => o.id === opcion)?.nombre ?? '')
+    const toma: Medida = { hora: t.hora, pas: t.pas, pad: t.pad, de_reloj: t.hora, ...(t.fc != null ? { fc: t.fc } : {}), tipos: post ? ['episodio', 'postprandial'] : ['episodio'] }
+    const cerca = episodiosOpcion(a.det?.[envio.grupo.id]?.[opcion]).some((e) => e.hora && Math.abs(minDe(e.hora) - minDe(t.hora)) <= 180)
+    if (cerca) return { constantes: [...lista, toma] }
+    return enviarAEpisodio({ ...a, constantes: [...lista, toma] }, lista.length, { grupo: envio.grupo.id, opcion }, post)
+  })
   // Momentos que se ofrecen para una tensión del reloj: todos los de la hoja. Los que ya tienen tensión la guardan como esporádica.
   const destinos = MOMS.flatMap(([k, l]) => subtomasDe(k).map((sub) => {
     const i = indiceDe(k, sub)
@@ -362,6 +374,10 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
           <button type="button" className={'btn sm' + (sug ? ' secondary' : '')} onClick={() => asignarReloj(t, null, null)}>Guardar como esporádica</button>
           <button type="button" className="linkbtn small" aria-expanded={otra} onClick={() => setOtraDe(otra ? null : t.hora)}>{sug ? 'Es otro momento' : 'Elegir el momento'} {otra ? '▴' : '▾'}</button>
         </div>
+        {conEsporadicas && envio && <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.4rem' }}>
+          <span className="small muted">¿Es una disautonomía?</span>
+          {envio.ops.map((o) => <button type="button" key={o.id} className="chip" onClick={() => relojAEpisodio(t, o.id)}>⚡ {o.corto}</button>)}
+        </div>}
         {otra && !conTest && opciones.some((h) => !h.libre) && <p className="small muted" style={{ margin: '.3rem 0 0' }}>«+»: ese momento ya tiene toma; esta se guarda como esporádica de ese momento.</p>}
         {otra && <div className="chips" role="group" aria-label="Guardar la tensión del reloj en" style={{ marginTop: '.3rem' }}>
           {opciones.map((h) => <button type="button" key={h.k + (h.sub ?? '')} className="chip" title={h.libre ? undefined : 'Ya tiene toma: se guarda como esporádica de este momento'} onClick={() => { setOtraDe(null); asignarReloj(t, h.k, h.sub) }}>{h.l}{h.libre ? '' : ' +'}</button>)}
