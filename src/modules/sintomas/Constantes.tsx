@@ -354,8 +354,11 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
   // Esporádicas: se enseñan de la más reciente a la más antigua; se guardan en el orden en que se anotan.
   // Las de «Siento taquicardia» van en la hoja FC del día.
   type Fila = { hora: string; x: Medida; i: number }
-  const orden: Fila[] = xs.map((x, i) => ({ hora: x.hora ?? '', x, i })).filter(({ x }) => !x.momento && !x.taquicardia)
+  const orden: Fila[] = xs.map((x, i) => ({ hora: x.hora ?? '', x, i })).filter(({ x }) => !x.momento && !x.taquicardia && !(x.cuando && MOMS.some(([k]) => k === x.cuando)))
     .sort((p, q) => q.hora.localeCompare(p.hora))
+  // Tomas de más de un momento fijo (esporádicas con `cuando`, desde la 0.30.2): salen dentro de su momento, no entre las esporádicas.
+  const extrasDe = (k: Momento) => xs.map((x, i) => ({ x, i })).filter(({ x }) => !x.momento && !x.taquicardia && x.cuando === k)
+    .sort((p, q) => (p.x.hora ?? '').localeCompare(q.x.hora ?? ''))
 
   const tarjetaReloj = (t: TaReloj) => {
     const avisosT = avisosMedida({ pas: t.pas, pad: t.pad, fc: t.fc })
@@ -378,9 +381,9 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
           <span className="small muted">¿Es una disautonomía?</span>
           {envio.ops.map((o) => <button type="button" key={o.id} className="chip" onClick={() => relojAEpisodio(t, o.id)}>⚡ {o.corto}</button>)}
         </div>}
-        {otra && !conTest && opciones.some((h) => !h.libre) && <p className="small muted" style={{ margin: '.3rem 0 0' }}>«+»: ese momento ya tiene toma; esta se guarda como esporádica de ese momento.</p>}
+        {otra && !conTest && opciones.some((h) => !h.libre) && <p className="small muted" style={{ margin: '.3rem 0 0' }}>«+»: ese momento ya tiene toma; esta se guarda como otra toma dentro de ese momento.</p>}
         {otra && <div className="chips" role="group" aria-label="Guardar la tensión del reloj en" style={{ marginTop: '.3rem' }}>
-          {opciones.map((h) => <button type="button" key={h.k + (h.sub ?? '')} className="chip" title={h.libre ? undefined : 'Ya tiene toma: se guarda como esporádica de este momento'} onClick={() => { setOtraDe(null); asignarReloj(t, h.k, h.sub) }}>{h.l}{h.libre ? '' : ' +'}</button>)}
+          {opciones.map((h) => <button type="button" key={h.k + (h.sub ?? '')} className="chip" title={h.libre ? undefined : 'Ya tiene toma: se guarda como otra toma de este momento'} onClick={() => { setOtraDe(null); asignarReloj(t, h.k, h.sub) }}>{h.l}{h.libre ? '' : ' +'}</button>)}
           <button type="button" className="chip" onClick={() => { setOtraDe(null); asignarReloj(t, null, null) }}>Esporádica</button>
         </div>}
       </div>
@@ -417,7 +420,8 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       <div className="fijas">
         {fijas.map(({ k, l, subs, con, hecha }) => {
           const abiertaEsta = abierta === k
-          const av = con.flatMap((s) => avisosMedida(s.x!))
+          const extras = extrasDe(k)
+          const av = [...con.map((s) => s.x!), ...extras.map((e) => e.x)].flatMap((x) => avisosMedida(x))
           return (
             <div key={k} className={'fija' + (hecha ? ' hecha' : con.length ? ' a-medias' : '') + (abiertaEsta ? ' abierta' : '')}>
               <button type="button" className="fija-cab" aria-expanded={abiertaEsta} onClick={() => plegar(abiertaEsta ? null : k)}>
@@ -426,7 +430,10 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
                 <span className="fija-resumen small">
                   {con.length ? con.map((s, n) => (
                     <span key={n} className="fija-linea">{s.sub ? <span className="muted">{s.sub}′ </span> : null}{s.x!.hora && <b>{s.x!.hora}</b>} {resumenDe(s.x!)}</span>
-                  )) : <span className="muted">Sin registrar</span>}
+                  )) : !extras.length && <span className="muted">Sin registrar</span>}
+                  {extras.map(({ x, i }) => (
+                    <span key={'extra-' + i} className="fija-linea"><span className="muted">{x.episodio_de ? '⚡' : x.de_reloj ? '⌚' : '+'} </span>{x.hora && <b>{x.hora}</b>} {resumenDe(x)}</span>
+                  ))}
                   {av.length > 0 && <span className="fija-aviso" title={av.join(' · ')}> ⚠</span>}
                 </span>
                 <span className="fija-flecha" aria-hidden="true">{abiertaEsta ? '▴' : '▾'}</span>
@@ -434,6 +441,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
               {abiertaEsta && <>
                 {k === S.dePie && <TestDePie modo="ficha" tumbada={etiquetaMomento(S.tumbada)} inicio={tp.inicio ?? null} sentadaMin={tp.sentada?.min ?? null} hoy={date === todayStr()} reiniciar={(h) => ponerTest({ ...tp, inicio: h, sentada: null })} />}
                 {subs.map(({ sub, i, x }) => formulario(x ?? porDefectoMomento(k, sub), i, porDefectoMomento(k, sub), sub ? `A los ${sub} minutos de pie` : undefined))}
+                {extras.map(({ x, i }) => formulario(x, i, undefined, `Otra toma · ${x.hora ?? 'sin hora'}`))}
                 <button type="button" className="linkbtn small" style={{ margin: '.2rem .6rem .5rem' }} onClick={() => plegar(null)}>Plegar ▴</button>
               </>}
             </div>
