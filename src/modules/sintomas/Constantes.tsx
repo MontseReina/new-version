@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, RESCATE_ML, RESCATE_QUE, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 
@@ -100,12 +100,12 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       </div>
     )
   }
-  /** Cambio de hidratación de una toma. Al elegir el rescate se pone la hora de beber (ahora, o la de la toma);
+  /** Cambio de hidratación de una toma. Al elegir el rescate se pone la hora de tomarlos (ahora, o la de la toma);
    *  al quitarlo se borran sus datos. */
   const hidratar = (x: Medida, k: Hidratacion | null): Medida => (k === 'rescate'
     ? { hidratacion: k, rescate_hora: x.rescate_hora ?? (date === todayStr() ? nowHM() : x.hora ?? null) }
-    : { hidratacion: k, rescate_hora: null, rescate_ml: null, rescate_que: null })
-  /** Tomas del mismo rescate (misma hora de beber), por hora. */
+    : { hidratacion: k, rescate_hora: null, rescate_tipos: null })
+  /** Tomas del mismo rescate (misma hora de tomarlos), por hora. */
   const delRescate = (h: string) => xs.map((x, n) => ({ x, n })).filter(({ x }) => x.hidratacion === 'rescate' && x.rescate_hora === h)
     .sort((a, b) => (a.x.hora ?? '').localeCompare(b.x.hora ?? ''))
   /** Datos del rescate: se cambian a la vez en todas las tomas de ese rescate. */
@@ -114,11 +114,11 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
     const mismas = new Set(delRescate(x.rescate_hora).map(({ n }) => n))
     set({ constantes: xs.map((y, n) => (n === i || mismas.has(n) ? { ...y, ...patch } : y)) })
   }
-  /** Toma de respuesta al rescate a los n minutos de beber: esporádica con la misma posición, tipos y datos del rescate. */
+  /** Toma de respuesta al rescate a los n minutos de tomarlos: esporádica con la misma posición, tipos y datos del rescate. */
   const respuesta = (x: Medida, n: number) => {
     if (!x.rescate_hora) return
     const t: Medida = { hora: sumarMin(x.rescate_hora, n), tipos: x.tipos ?? (x.tipo ? [x.tipo] : null), posicion: x.posicion ?? null, cuando: x.cuando ?? null,
-      hidratacion: 'rescate', rescate_hora: x.rescate_hora, rescate_ml: x.rescate_ml ?? null, rescate_que: x.rescate_que ?? null }
+      hidratacion: 'rescate', rescate_hora: x.rescate_hora, rescate_tipos: x.rescate_tipos ?? null }
     setEspAbierta(xs.length)
     set({ constantes: [...xs, t] })
   }
@@ -131,16 +131,17 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
     return (
       <div className="medida-rescate small">
         <label className="row" style={{ gap: '.4rem' }}>
-          <span className="muted">Los bebí a las</span>
-          <input type="time" aria-label="Hora a la que bebí los electrolitos" style={{ width: '7.5rem' }} value={x.rescate_hora ?? ''} onChange={(e) => ponerRescate(x, i, { rescate_hora: e.target.value || null }, base)} />
+          <span className="muted">Los tomé a las</span>
+          <input type="time" aria-label="Hora a la que tomé los hidroelectrolíticos" style={{ width: '7.5rem' }} value={x.rescate_hora ?? ''} onChange={(e) => ponerRescate(x, i, { rescate_hora: e.target.value || null }, base)} />
         </label>
-        <div className="chips" role="group" aria-label="Cantidad de electrolitos">
-          {RESCATE_ML.map((ml) => <button type="button" key={ml} className={'chip ' + (x.rescate_ml === ml ? 'on' : '')} aria-pressed={x.rescate_ml === ml} onClick={() => ponerRescate(x, i, { rescate_ml: x.rescate_ml === ml ? null : ml }, base)}>≈{ml} ml</button>)}
+        <div className="chips" role="group" aria-label="Qué tomé · puedes marcar los dos">
+          {RESCATE_TIPOS.map(([k, l]) => {
+            const on = (x.rescate_tipos ?? []).includes(k)
+            const nuevos = on ? (x.rescate_tipos ?? []).filter((y) => y !== k) : [...(x.rescate_tipos ?? []), k]
+            return <button type="button" key={k} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => ponerRescate(x, i, { rescate_tipos: nuevos.length ? nuevos : null }, base)}>{l}</button>
+          })}
         </div>
-        <div className="chips" role="group" aria-label="Qué tomé">
-          {RESCATE_QUE.map((q) => <button type="button" key={q} className={'chip ' + (x.rescate_que === q ? 'on' : '')} aria-pressed={x.rescate_que === q} onClick={() => ponerRescate(x, i, { rescate_que: x.rescate_que === q ? null : q }, base)}>{q}</button>)}
-        </div>
-        {d != null && <div>{d < 0 ? <>Esta toma es <b>de antes de beber</b>.</> : <>Medida <b>a los {d} min</b> de beber.</>}</div>}
+        {d != null && <div>{d < 0 ? <>Esta toma es <b>de antes de tomarlos</b>.</> : <>Medida <b>a los {d} min</b> de tomarlos.</>}</div>}
         {serie.length > 0 && (antes.length + despues.length > 1 || despues.length > 0) && <div className="rescate-serie">
           {antes.map(({ x: y, n }) => <span key={n}><b>{y.hora}</b> {ta(y) || 'sin datos'} → </span>)}
           <span>💧 <b>{x.rescate_hora}</b></span>
@@ -152,7 +153,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
             return <button type="button" key={n} className="btn sm secondary" disabled={ya} onClick={() => respuesta(x, n)}>{ya ? `✓ Toma a los ${n} min` : `+ Toma a los ${n} min`}</button>
           })}
         </div>}
-        <div className="muted">Toma la tensión antes de beber. Bebe tumbada o recostada, a sorbos. Si no remonta en 30 min o pierdes el conocimiento, pide ayuda médica.</div>
+        <div className="muted">Toma la tensión antes de tomarlos, y tómalos tumbada o recostada (los de 500 ml, a sorbos). Si no remonta en 30 min o pierdes el conocimiento, pide ayuda médica.</div>
       </div>
     )
   }

@@ -111,11 +111,11 @@ export type Medida = {
   min_comida?: number | null
   /** Hidratación antes de medir: sin hidratar todavía, ya hidratada o rescate con electrolitos rápidos (desde la 0.30.0). */
   hidratacion?: Hidratacion | null
-  /** Rescate con electrolitos rápidos durante un episodio (desde la 0.30.0): hora a la que se bebieron, cantidad en ml y
-   *  qué se tomó. Las tomas del mismo rescate comparten la hora; la toma anterior a esa hora es la de antes de beber. */
+  /** Rescate con hidroelectrolíticos durante un episodio (desde la 0.30.0): hora a la que se tomaron y cuáles
+   *  (`RESCATE_TIPOS`: fast sublinguales, electrolitos disueltos en 500 ml, o los dos). Las tomas del mismo rescate
+   *  comparten la hora; la toma anterior a esa hora es la de antes de tomarlos. */
   rescate_hora?: string | null
-  rescate_ml?: number | null
-  rescate_que?: string | null
+  rescate_tipos?: string[] | null
   /** Constantes que se intentaron y no se pudieron medir. */
   no_medible?: CampoMedida[] | null
   /** El tensiómetro no capta la tensión porque está muy baja (es un hallazgo, no una toma que falte). */
@@ -251,14 +251,13 @@ export function textoTipos(m: Medida) {
 export type Posicion = 'tumbada' | 'sentada' | 'de_pie' | 'caminando'
 export const POSICIONES: [Posicion, string][] = [['tumbada', 'Tumbada'], ['sentada', 'Sentada'], ['de_pie', 'De pie'], ['caminando', 'Caminando']]
 export type Hidratacion = 'sin' | 'con' | 'rescate'
-export const HIDRATACIONES: [Hidratacion, string][] = [['sin', 'Sin hidratar'], ['con', 'Con hidratación'], ['rescate', 'Electrolitos rápidos (rescate)']]
-/** Cantidades y productos que se ofrecen para el rescate con electrolitos. */
-export const RESCATE_ML = [250, 500]
-export const RESCATE_QUE = ['Suero oral', 'Sobre de electrolitos', 'Caldo con sal', 'Agua con sal']
-/** Tomas de respuesta al rescate: minutos después de beber. */
+export const HIDRATACIONES: [Hidratacion, string][] = [['sin', 'Sin hidratar'], ['con', 'Con hidratación'], ['rescate', 'Hidroelectrolíticos (rescate)']]
+/** Hidroelectrolíticos de rescate: los fast (sublinguales) y los electrolitos que se disuelven en 500 ml. Se pueden marcar los dos. */
+export const RESCATE_TIPOS: [string, string][] = [['fast', 'Fast (sublinguales)'], ['500', 'Electrolitos en 500 ml']]
+/** Tomas de respuesta al rescate: minutos después de tomarlos. */
 export const RESCATE_MIN = [15, 30]
 const minHM = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
-/** Minutos de la toma respecto al rescate: negativo, antes de beber; null si falta alguna hora. */
+/** Minutos de la toma respecto al rescate: negativo, antes de tomarlos; null si falta alguna hora. */
 export function minTrasRescate(m: Medida): number | null {
   if (m.hidratacion !== 'rescate' || !m.rescate_hora || !m.hora) return null
   let d = minHM(m.hora) - minHM(m.rescate_hora)
@@ -270,14 +269,15 @@ export function sumarMin(h: string, n: number) {
   const t = (((minHM(h) + n) % 1440) + 1440) % 1440
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
-/** Hidratación en texto, para la toma y los informes: «antes del rescate con electrolitos (12:45 · 500 ml · suero oral)»
- *  o «15 min tras electrolitos rápidos (…)». */
+/** Hidratación en texto, para la toma y los informes: «antes del rescate con hidroelectrolíticos (12:45 · fast sublinguales)»
+ *  o «15 min tras hidroelectrolíticos de rescate (…)». */
 export function textoHidratacion(m: Medida): string {
   if (!m.hidratacion) return ''
   if (m.hidratacion !== 'rescate') return HIDRATACIONES.find(([k]) => k === m.hidratacion)?.[1].toLowerCase() ?? ''
-  const datos = [m.rescate_hora, m.rescate_ml ? `${m.rescate_ml} ml` : '', m.rescate_que?.toLowerCase() ?? ''].filter(Boolean).join(' · ')
+  const tipos = RESCATE_TIPOS.filter(([k]) => (m.rescate_tipos ?? []).includes(k)).map(([, l]) => l.toLowerCase()).join(' + ')
+  const datos = [m.rescate_hora, tipos].filter(Boolean).join(' · ')
   const d = minTrasRescate(m)
-  const cuando = d == null ? 'rescate con electrolitos rápidos' : d < 0 ? 'antes del rescate con electrolitos rápidos' : `${d} min tras electrolitos rápidos`
+  const cuando = d == null ? 'rescate con hidroelectrolíticos' : d < 0 ? 'antes del rescate con hidroelectrolíticos' : `${d} min tras hidroelectrolíticos de rescate`
   return datos ? `${cuando} (${datos})` : cuando
 }
 /** Valores fuera de los rangos de referencia generales del adulto, para resaltarlos (no son un diagnóstico). */
