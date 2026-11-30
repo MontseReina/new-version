@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, type CampoMedida, type Medida, type Momento, type SintDia } from './logica'
+import { HIDRATACIONES, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 
@@ -15,14 +15,18 @@ const num = (v: string) => (v === '' ? null : Number(v))
  * del día (si ese momento ya tiene toma, queda como esporádica de ese momento), con el pulso del reloj si lo había.
  * Desde la 0.27.0 los ratos de pulso alto (reloj y Oura) y «Siento taquicardia ahora» van en la hoja FC del día, no aquí.
  */
-export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = '🩺 Constantes', intro }: {
-  d: SintDia; set: (patch: SintDia) => void; date: string; /** Ya no se usa aquí (ratos de Oura en FC del día). */ oura?: FcAlta[]; relojDia?: RelojDia | null
+export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = '🩺 Constantes', intro, grupos = [], irAEpisodio }: {
+  d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; /** Ya no se usa aquí (ratos de Oura en FC del día). */ oura?: FcAlta[]; relojDia?: RelojDia | null
   /** Mediciones fijas que se enseñan aquí (por defecto, todas). Con «Al levantarme» va también el arranque del test de pie. */
   momentos?: Momento[]
   /** ¿Se enseñan las esporádicas? */
   esporadicas?: boolean
   titulo?: string
   intro?: string
+  /** Grupos de episodios de Disautonomía: en las esporádicas, para enviar la toma a Episodio como disautonomía (0.29.0). */
+  grupos?: Grupo[]
+  /** Abre la hoja Episodio. */
+  irAEpisodio?: () => void
 }) {
   const xs = d.constantes ?? []
   const MOMS = momentos ? MOMENTOS.filter(([k]) => momentos.includes(k)) : MOMENTOS
@@ -48,9 +52,25 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       }
       return set({ constantes: [...xs, nueva] })
     }
+    // Esporádica enviada a Episodio: si cambia la hora, su episodio cambia con ella.
+    if (patch.hora !== undefined && xs[i]?.episodio_de) {
+      return set((a) => ({ ...moverHoraEpisodio(a, (a.constantes ?? [])[i], patch.hora ?? null), constantes: (a.constantes ?? []).map((x, k) => (k === i ? { ...x, ...patch } : x)) }))
+    }
     set({ constantes: xs.map((x, k) => (k === i ? { ...x, ...patch } : x)) })
   }
-  const quitar = (i: number) => set({ constantes: xs.filter((_, k) => k !== i) })
+  // Al quitar una esporádica enviada a Episodio, su episodio se quita también si sigue vacío.
+  const quitar = (i: number) => set((a) => {
+    const unida = a.constantes?.[i]?.episodio_de ? enviarAEpisodio(a, i, null) : {}
+    return { ...unida, constantes: (unida.constantes ?? a.constantes ?? []).filter((_, k) => k !== i) }
+  })
+  const envio = opcionesEnvioEpisodio(grupos)
+  /** Envía la esporádica i a Episodio como esa disautonomía, o la desune si ya lo estaba. */
+  const enviar = (i: number, opcion: string) => set((a) => {
+    const x = (a.constantes ?? [])[i]
+    if (!x || !envio) return {}
+    const ya = x.episodio_de?.opcion === opcion
+    return enviarAEpisodio(a, i, ya ? null : { grupo: envio.grupo.id, opcion }, /postprand/i.test(envio.ops.find((o) => o.id === opcion)?.nombre ?? ''))
+  })
   const nueva = () => { setEspAbierta(xs.length); set({ constantes: [...xs, horaAhora()] }) }
   // Al plegar una medición fija, se borran sus tomas sin nada anotado.
   const plegar = (m: Momento | null) => {
@@ -100,6 +120,21 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         <div className="chips" role="group" aria-label="Tipo de medición">
           {TIPOS_MEDIDA.map(([k, l]) => <button type="button" key={k} className={'chip ' + (tipos.includes(k) ? 'on' : '')} aria-pressed={tipos.includes(k)} onClick={() => poner(i, alternarTipo(x, k), base)}>{l}</button>)}
         </div>
+        {!base && !x.momento && envio && (() => {
+          const epi = episodioDeToma(d, x)
+          const nom = envio.ops.find((o) => o.id === x.episodio_de?.opcion)?.corto.toLowerCase()
+          return <>
+            <div className="medida-eje small muted">Disautonomía <span className="medida-pista">· se envía a la hoja Episodio</span></div>
+            <div className="chips" role="group" aria-label="Enviar a Episodio como disautonomía">
+              {envio.ops.map((o) => { const on = x.episodio_de?.opcion === o.id; return <button type="button" key={o.id} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => enviar(i, o.id)}>{o.corto}</button> })}
+            </div>
+            {x.episodio_de && <div className="medida-enviada small">
+              ✓ Enviada a <b>Episodio</b> como disautonomía {nom}{x.hora ? ` de las ${x.hora}` : ''}.
+              {epi && (epi.gravedad == null ? ' Falta la intensidad y qué hiciste.' : ` Intensidad ${epi.gravedad}/10.`)}
+              {irAEpisodio && <> <button type="button" className="linkbtn small" onClick={irAEpisodio}>Completar el episodio →</button></>}
+            </div>}
+          </>
+        })()}
         {tipos.includes('postprandial') && <>
           <div className="medida-eje small muted">Tiempo desde que terminé de comer</div>
           <div className="chips" role="group" aria-label="Tiempo desde que terminé de comer">
@@ -346,8 +381,8 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         return (
           <div key={'esp-' + i} className={'fija esporadica' + (abiertaE ? ' abierta' : '')}>
             <button type="button" className="fija-cab" aria-expanded={abiertaE} onClick={() => setEspAbierta(abiertaE ? null : i)}>
-              <span className="fija-marca" aria-hidden="true">{x.taquicardia ? '❤️' : x.de_reloj ? '⌚' : ''}</span>
-              <span className="fija-nombre">{x.hora ?? 'Sin hora'}{x.cuando && <span className="muted small"> · {MOMENTOS.find(([k]) => k === x.cuando)?.[1]}</span>}</span>
+              <span className="fija-marca" aria-hidden="true">{x.episodio_de ? '⚡' : x.taquicardia ? '❤️' : x.de_reloj ? '⌚' : ''}</span>
+              <span className="fija-nombre">{x.hora ?? 'Sin hora'}{x.cuando && <span className="muted small"> · {MOMENTOS.find(([k]) => k === x.cuando)?.[1]}</span>}{x.episodio_de && envio && <span className="muted small"> · disautonomía {envio.ops.find((o) => o.id === x.episodio_de!.opcion)?.corto.toLowerCase()}</span>}</span>
               <span className="fija-resumen small">{resumenDe(x)}{avE.length > 0 && <span className="fija-aviso"> ⚠</span>}</span>
               <span className="fija-flecha" aria-hidden="true">{abiertaE ? '▴' : '▾'}</span>
             </button>

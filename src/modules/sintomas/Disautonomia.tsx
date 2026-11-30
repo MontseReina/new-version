@@ -85,7 +85,7 @@ export default function Disautonomia() {
       {hoja === 'hipotension' && <fieldset className="sint" disabled={state === 'cargando'}>
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="hipotension" />
         {conTestTarde && <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="hipotension" sesion="tarde" />}
-        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_DIA}
+        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_DIA} grupos={episodios} irAEpisodio={() => { elegir('episodio'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
           titulo="🩺 Tensiones del día" intro="Antes y después de desayunar, comer y cenar, media mañana, media tarde, antes de irme a la cama y las esporádicas (por síntomas, para controlar los hidroelectrolíticos…)." />
         <TensionesDia d={d} />
       </fieldset>}

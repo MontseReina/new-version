@@ -134,7 +134,11 @@ export type Medida = {
   /** Esporádica clasificada en un momento del día (desde la 0.27.0): cuando ese momento fijo ya tiene toma, o para
    *  situar una toma suelta. No ocupa la medición fija. */
   cuando?: Momento | null
+  /** Esporádica enviada a la hoja Episodio como disautonomía (aleatoria, nocturna o postprandial), desde la 0.29.0:
+   *  grupo y opción del episodio. El episodio se une a la toma por la hora. */
+  episodio_de?: EnlaceEpisodio | null
 }
+export type EnlaceEpisodio = { grupo: string; opcion: string }
 /** Test de pie del día (desde la 0.26.0, además de la hora de inicio): lo hecho antes y si lo cortó sentándose o tumbándose. */
 export type TestPie = {
   inicio?: string | null
@@ -574,3 +578,77 @@ export function resultadoDia(d: SintDia): ResultadoDia {
   })
   return { tomas, pasMin, bajo90: tomas.filter((t) => t.pas < 90).length, noCapta: xs.filter((x) => x.ta_no_capta).length, comidas }
 }
+
+/* ── Esporádicas enviadas a Episodio (0.29.0) ─────────────────────────────────────────────── */
+
+/** Tipos de disautonomía que se ofrecen en una esporádica, en este orden. */
+const CLASES_DISAUTONOMIA = ['aleatoria', 'nocturna', 'postprandial']
+const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+/** Grupo de episodios de disautonomía de la usuaria y sus opciones aleatoria, nocturna y postprandial (con etiqueta corta).
+ *  Se buscan por el nombre en sus propios grupos; si no hay, no se ofrece nada. */
+export function opcionesEnvioEpisodio(grupos: Grupo[]): { grupo: Grupo; ops: { id: string; corto: string; nombre: string }[] } | null {
+  for (const g of grupos.filter((x) => x.tipo === 'detalle')) {
+    const ops = CLASES_DISAUTONOMIA.flatMap((c) => {
+      const o = (g.opciones ?? []).find((y) => sinTildes(y.nombre).includes('disautonom') && sinTildes(y.nombre).includes(c))
+      return o ? [{ id: o.id, nombre: o.nombre, corto: c.charAt(0).toUpperCase() + c.slice(1) }] : []
+    })
+    if (ops.length) return { grupo: g, ops }
+  }
+  return null
+}
+/** ¿Está el episodio sin nada anotado salvo la hora (y el plegado)? Solo esos se quitan solos. */
+const episodioVacio = (e: Detalle) => Object.entries(e).every(([k, v]) => k === 'hora' || k === 'guardado' || v == null || (Array.isArray(v) && !v.length))
+/** Episodio de la toma: el de su opción a la misma hora. */
+export function episodioDeToma(d: SintDia, x: Medida): Detalle | null {
+  const en = x.episodio_de
+  if (!en) return null
+  return episodiosOpcion(d.det?.[en.grupo]?.[en.opcion]).find((e) => (e.hora ?? null) === (x.hora ?? null)) ?? null
+}
+/** Envía la esporádica `i` a Episodio como la opción `nuevo` (o la desune con null).
+ *  Crea el episodio a la hora de la toma si no lo había; al cambiar de tipo o desunir, el episodio anterior se quita
+ *  solo si sigue vacío (si ya se rellenó, se conserva). La toma pasa a «Durante el episodio» (y postprandial si lo es). */
+export function enviarAEpisodio(d: SintDia, i: number, nuevo: EnlaceEpisodio | null, postprandial = false): SintDia {
+  const xs = d.constantes ?? []
+  const x = xs[i]
+  if (!x) return {}
+  const det = { ...(d.det ?? {}) }
+  const sel = { ...(d.sel ?? {}) }
+  const hora = x.hora ?? null
+  const viejo = x.episodio_de
+  if (viejo) {
+    const lista = episodiosOpcion(det[viejo.grupo]?.[viejo.opcion])
+    const k = lista.findIndex((e) => (e.hora ?? null) === hora && episodioVacio(e))
+    if (k >= 0) {
+      const resto = lista.filter((_, n) => n !== k)
+      const dg = { ...(det[viejo.grupo] ?? {}) }
+      if (resto.length) dg[viejo.opcion] = resto
+      else { delete dg[viejo.opcion]; sel[viejo.grupo] = (sel[viejo.grupo] ?? []).filter((y) => y !== viejo.opcion) }
+      det[viejo.grupo] = dg
+    }
+  }
+  let tipos = tiposDe(x)
+  if (nuevo) {
+    const lista = episodiosOpcion(det[nuevo.grupo]?.[nuevo.opcion])
+    if (!lista.some((e) => (e.hora ?? null) === hora)) {
+      det[nuevo.grupo] = { ...(det[nuevo.grupo] ?? {}), [nuevo.opcion]: [...lista, { hora }] }
+      if (!(sel[nuevo.grupo] ?? []).includes(nuevo.opcion)) sel[nuevo.grupo] = [...(sel[nuevo.grupo] ?? []), nuevo.opcion]
+    }
+    tipos = [...tipos.filter((t) => t !== 'habitual' && t !== 'episodio'), 'episodio']
+    if (postprandial && !tipos.includes('postprandial')) tipos.push('postprandial')
+    tipos = TIPOS_MEDIDA.map(([k]) => k).filter((k) => tipos.includes(k))
+  }
+  const toma: Medida = { ...x, episodio_de: nuevo, tipo: null, tipos: tipos.length ? tipos : null }
+  return { det, sel, constantes: xs.map((y, n) => (n === i ? toma : y)) }
+}
+/** Al cambiar la hora de una esporádica enviada a Episodio, su episodio cambia de hora con ella. */
+export function moverHoraEpisodio(d: SintDia, x: Medida, nueva: string | null): SintDia {
+  const en = x.episodio_de
+  if (!en) return {}
+  const lista = episodiosOpcion(d.det?.[en.grupo]?.[en.opcion])
+  const k = lista.findIndex((e) => (e.hora ?? null) === (x.hora ?? null))
+  if (k < 0) return {}
+  return { det: { ...(d.det ?? {}), [en.grupo]: { ...(d.det?.[en.grupo] ?? {}), [en.opcion]: lista.map((e, n) => (n === k ? { ...e, hora: nueva } : e)) } } }
+}
+/** Tomas del día unidas a un episodio (misma opción y misma hora). */
+export const tomasDeEpisodio = (d: SintDia, grupo: string, opcion: string, hora?: string | null) =>
+  (d.constantes ?? []).filter((x) => x.episodio_de?.grupo === grupo && x.episodio_de.opcion === opcion && (x.hora ?? null) === (hora ?? null))

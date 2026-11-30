@@ -3,7 +3,7 @@ import { Stepper } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { Bristol } from './Bristol'
 import { DatosEpisodio } from './DatosEpisodio'
-import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, tieneEscala, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo } from './logica'
+import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo } from './logica'
 import { emojiOpcion } from './emojis'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
@@ -148,6 +148,9 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grup
                   {DIEZ.map((k) => <button type="button" key={k} className={x.gravedad === k ? 'on' : ''} aria-pressed={x.gravedad === k} onClick={() => detalle(g, o.id, i, { gravedad: x.gravedad === k ? null : k })}>{k}</button>)}
                 </div>
               </div>
+              {tomasDeEpisodio(d, g.id, o.id, x.hora).map((t, k) => (
+                <div key={k} className="epi-tomas small">🩺 <b>Constantes de la toma esporádica</b>{t.hora ? ` (${t.hora})` : ''}: {lineaMedida({ ...t, cuando: null, tipos: null, tipo: null })}</div>
+              ))}
               <DatosEpisodio x={x} quien={quien} poner={(patch) => detalle(g, o.id, i, patch)} />
               <div className="field epi-hice">
                 <span>Qué hice</span>
