@@ -777,6 +777,8 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 }
 .medida-eje { margin: .55rem 0 .25rem; }
 .medida-pista { font-size: .9em; opacity: .8; }
+.medida-rescate { margin-top: .4rem; padding: .5rem .6rem; border-radius: var(--radius); border: 1px solid var(--primary-soft); background: color-mix(in srgb, var(--primary-soft) 25%, var(--card)); display: grid; gap: .4rem; }
+.rescate-serie { padding: .3rem .5rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); line-height: 1.6; }
 .medida-enviada { margin-top: .4rem; padding: .4rem .6rem; border-radius: var(--radius); border: 1px solid var(--green); background: color-mix(in srgb, var(--green) 8%, var(--card)); }
 .epi-tomas { margin-top: .4rem; padding: .35rem .6rem; border-radius: var(--radius); background: var(--primary-soft); }
 .medida-nota { display: block; }

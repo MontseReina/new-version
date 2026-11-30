@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { HIDRATACIONES, RESCATE_ML, RESCATE_QUE, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 
@@ -100,6 +100,62 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       </div>
     )
   }
+  /** Cambio de hidratación de una toma. Al elegir el rescate se pone la hora de beber (ahora, o la de la toma);
+   *  al quitarlo se borran sus datos. */
+  const hidratar = (x: Medida, k: Hidratacion | null): Medida => (k === 'rescate'
+    ? { hidratacion: k, rescate_hora: x.rescate_hora ?? (date === todayStr() ? nowHM() : x.hora ?? null) }
+    : { hidratacion: k, rescate_hora: null, rescate_ml: null, rescate_que: null })
+  /** Tomas del mismo rescate (misma hora de beber), por hora. */
+  const delRescate = (h: string) => xs.map((x, n) => ({ x, n })).filter(({ x }) => x.hidratacion === 'rescate' && x.rescate_hora === h)
+    .sort((a, b) => (a.x.hora ?? '').localeCompare(b.x.hora ?? ''))
+  /** Datos del rescate: se cambian a la vez en todas las tomas de ese rescate. */
+  const ponerRescate = (x: Medida, i: number, patch: Medida, base?: Medida) => {
+    if (i < 0 || !x.rescate_hora) return poner(i, patch, base)
+    const mismas = new Set(delRescate(x.rescate_hora).map(({ n }) => n))
+    set({ constantes: xs.map((y, n) => (n === i || mismas.has(n) ? { ...y, ...patch } : y)) })
+  }
+  /** Toma de respuesta al rescate a los n minutos de beber: esporádica con la misma posición, tipos y datos del rescate. */
+  const respuesta = (x: Medida, n: number) => {
+    if (!x.rescate_hora) return
+    const t: Medida = { hora: sumarMin(x.rescate_hora, n), tipos: x.tipos ?? (x.tipo ? [x.tipo] : null), posicion: x.posicion ?? null, cuando: x.cuando ?? null,
+      hidratacion: 'rescate', rescate_hora: x.rescate_hora, rescate_ml: x.rescate_ml ?? null, rescate_que: x.rescate_que ?? null }
+    setEspAbierta(xs.length)
+    set({ constantes: [...xs, t] })
+  }
+  const rescate = (x: Medida, i: number, base?: Medida) => {
+    const d = minTrasRescate(x)
+    const serie = x.rescate_hora ? delRescate(x.rescate_hora) : []
+    const ta = (y: Medida) => [y.pas != null || y.pad != null ? `${y.pas ?? '—'}/${y.pad ?? '—'}` : y.ta_no_capta ? 'no capta' : '', y.fc != null ? `FC ${y.fc}` : ''].filter(Boolean).join(' · ')
+    const antes = serie.filter(({ x: y }) => (minTrasRescate(y) ?? 0) < 0)
+    const despues = serie.filter(({ x: y }) => (minTrasRescate(y) ?? -1) >= 0)
+    return (
+      <div className="medida-rescate small">
+        <label className="row" style={{ gap: '.4rem' }}>
+          <span className="muted">Los bebí a las</span>
+          <input type="time" aria-label="Hora a la que bebí los electrolitos" style={{ width: '7.5rem' }} value={x.rescate_hora ?? ''} onChange={(e) => ponerRescate(x, i, { rescate_hora: e.target.value || null }, base)} />
+        </label>
+        <div className="chips" role="group" aria-label="Cantidad de electrolitos">
+          {RESCATE_ML.map((ml) => <button type="button" key={ml} className={'chip ' + (x.rescate_ml === ml ? 'on' : '')} aria-pressed={x.rescate_ml === ml} onClick={() => ponerRescate(x, i, { rescate_ml: x.rescate_ml === ml ? null : ml }, base)}>≈{ml} ml</button>)}
+        </div>
+        <div className="chips" role="group" aria-label="Qué tomé">
+          {RESCATE_QUE.map((q) => <button type="button" key={q} className={'chip ' + (x.rescate_que === q ? 'on' : '')} aria-pressed={x.rescate_que === q} onClick={() => ponerRescate(x, i, { rescate_que: x.rescate_que === q ? null : q }, base)}>{q}</button>)}
+        </div>
+        {d != null && <div>{d < 0 ? <>Esta toma es <b>de antes de beber</b>.</> : <>Medida <b>a los {d} min</b> de beber.</>}</div>}
+        {serie.length > 0 && (antes.length + despues.length > 1 || despues.length > 0) && <div className="rescate-serie">
+          {antes.map(({ x: y, n }) => <span key={n}><b>{y.hora}</b> {ta(y) || 'sin datos'} → </span>)}
+          <span>💧 <b>{x.rescate_hora}</b></span>
+          {despues.map(({ x: y, n }) => <span key={n}> → <span className="muted">{minTrasRescate(y)}′</span> {ta(y) || 'sin datos'}</span>)}
+        </div>}
+        {i >= 0 && x.rescate_hora && <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
+          {RESCATE_MIN.map((n) => {
+            const ya = serie.some(({ x: y }) => minTrasRescate(y) === n)
+            return <button type="button" key={n} className="btn sm secondary" disabled={ya} onClick={() => respuesta(x, n)}>{ya ? `✓ Toma a los ${n} min` : `+ Toma a los ${n} min`}</button>
+          })}
+        </div>}
+        <div className="muted">Toma la tensión antes de beber. Bebe tumbada o recostada, a sorbos. Si no remonta en 30 min o pierdes el conocimiento, pide ayuda médica.</div>
+      </div>
+    )
+  }
   // La clave de una medición fija no cambia al crearse su toma (antes pasaba de «nueva» al índice y el formulario se
   // volvía a montar: se perdía el foco y lo que se seguía tecleando, la hora incluida).
   const formulario = (x: Medida, i: number, base?: Medida, titulo?: string) => {
@@ -175,8 +231,9 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         </>}
         <div className="medida-eje small muted">Hidratación</div>
         <div className="chips" role="group" aria-label="Hidratación antes de medir">
-          {HIDRATACIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.hidratacion === k ? 'on' : '')} aria-pressed={x.hidratacion === k} onClick={() => poner(i, { hidratacion: x.hidratacion === k ? null : k }, base)}>{l}</button>)}
+          {HIDRATACIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.hidratacion === k ? 'on' : '')} aria-pressed={x.hidratacion === k} onClick={() => poner(i, hidratar(x, x.hidratacion === k ? null : k), base)}>{l}</button>)}
         </div>
+        {x.hidratacion === 'rescate' && rescate(x, i, base)}
         {x.taquicardia && <div className="small" style={{ marginTop: '.4rem' }}>❤️ <b>Sentí taquicardia</b>{x.fc_de_reloj ? <span className="muted"> · pulso puesto por el reloj</span> : x.fc == null ? <span className="muted"> · el pulso del reloj se pondrá solo cuando llegue</span> : null}</div>}
         {x.de_reloj && <div className="muted small" style={{ marginTop: '.4rem' }}>{x.pas != null ? 'Tensión' : 'Pulso'} del reloj de las {x.de_reloj}.</div>}
         {x.de_oura && <div className="muted small" style={{ marginTop: '.4rem' }}>Empezó como pulso alto del anillo Oura.</div>}

@@ -109,8 +109,13 @@ export type Medida = {
   tipos?: TipoMedida[] | null
   /** En las postprandiales: minutos desde que terminó de comer (15, 30, 60, 90 o 120). */
   min_comida?: number | null
-  /** Hidratación antes de medir: sin hidratar todavía o ya hidratada. */
+  /** Hidratación antes de medir: sin hidratar todavía, ya hidratada o rescate con electrolitos rápidos (desde la 0.30.0). */
   hidratacion?: Hidratacion | null
+  /** Rescate con electrolitos rápidos durante un episodio (desde la 0.30.0): hora a la que se bebieron, cantidad en ml y
+   *  qué se tomó. Las tomas del mismo rescate comparten la hora; la toma anterior a esa hora es la de antes de beber. */
+  rescate_hora?: string | null
+  rescate_ml?: number | null
+  rescate_que?: string | null
   /** Constantes que se intentaron y no se pudieron medir. */
   no_medible?: CampoMedida[] | null
   /** El tensiómetro no capta la tensión porque está muy baja (es un hallazgo, no una toma que falte). */
@@ -245,8 +250,36 @@ export function textoTipos(m: Medida) {
 }
 export type Posicion = 'tumbada' | 'sentada' | 'de_pie' | 'caminando'
 export const POSICIONES: [Posicion, string][] = [['tumbada', 'Tumbada'], ['sentada', 'Sentada'], ['de_pie', 'De pie'], ['caminando', 'Caminando']]
-export type Hidratacion = 'sin' | 'con'
-export const HIDRATACIONES: [Hidratacion, string][] = [['sin', 'Sin hidratar'], ['con', 'Con hidratación']]
+export type Hidratacion = 'sin' | 'con' | 'rescate'
+export const HIDRATACIONES: [Hidratacion, string][] = [['sin', 'Sin hidratar'], ['con', 'Con hidratación'], ['rescate', 'Electrolitos rápidos (rescate)']]
+/** Cantidades y productos que se ofrecen para el rescate con electrolitos. */
+export const RESCATE_ML = [250, 500]
+export const RESCATE_QUE = ['Suero oral', 'Sobre de electrolitos', 'Caldo con sal', 'Agua con sal']
+/** Tomas de respuesta al rescate: minutos después de beber. */
+export const RESCATE_MIN = [15, 30]
+const minHM = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
+/** Minutos de la toma respecto al rescate: negativo, antes de beber; null si falta alguna hora. */
+export function minTrasRescate(m: Medida): number | null {
+  if (m.hidratacion !== 'rescate' || !m.rescate_hora || !m.hora) return null
+  let d = minHM(m.hora) - minHM(m.rescate_hora)
+  if (d < -12 * 60) d += 24 * 60
+  return d
+}
+/** Hora HH:MM sumando minutos (da la vuelta a medianoche). */
+export function sumarMin(h: string, n: number) {
+  const t = (((minHM(h) + n) % 1440) + 1440) % 1440
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+/** Hidratación en texto, para la toma y los informes: «antes del rescate con electrolitos (12:45 · 500 ml · suero oral)»
+ *  o «15 min tras electrolitos rápidos (…)». */
+export function textoHidratacion(m: Medida): string {
+  if (!m.hidratacion) return ''
+  if (m.hidratacion !== 'rescate') return HIDRATACIONES.find(([k]) => k === m.hidratacion)?.[1].toLowerCase() ?? ''
+  const datos = [m.rescate_hora, m.rescate_ml ? `${m.rescate_ml} ml` : '', m.rescate_que?.toLowerCase() ?? ''].filter(Boolean).join(' · ')
+  const d = minTrasRescate(m)
+  const cuando = d == null ? 'rescate con electrolitos rápidos' : d < 0 ? 'antes del rescate con electrolitos rápidos' : `${d} min tras electrolitos rápidos`
+  return datos ? `${cuando} (${datos})` : cuando
+}
 /** Valores fuera de los rangos de referencia generales del adulto, para resaltarlos (no son un diagnóstico). */
 export function avisosMedida(m: Medida): string[] {
   const out: string[] = []
@@ -271,7 +304,7 @@ export function lineaMedida(m: Medida) {
     m.glucosa != null ? `Glucosa ${m.glucosa} mg/dl` : no('glucosa') && 'glucosa no medible',
     m.spo2 != null ? `SatO₂ ${m.spo2} %` : no('spo2') && 'SatO₂ no medible',
     m.posicion && POSICIONES.find(([k]) => k === m.posicion)?.[1].toLowerCase(),
-    m.hidratacion && HIDRATACIONES.find(([k]) => k === m.hidratacion)?.[1].toLowerCase(),
+    textoHidratacion(m),
     (m.sintomas ?? []).length > 0 && `notaba: ${m.sintomas!.join(', ').toLowerCase()}`,
   ].filter(Boolean)
   return partes.join(' · ')
