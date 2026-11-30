@@ -946,3 +946,43 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .tsi-tile b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .tsi-barra { fill: var(--green); }
 .tsi-barra.alta { fill: var(--amber); }
+
+/* 0.31.0 · Toma con los mismos datos, en bloques separados con icono y constantes en recuadros grandes */
+.medida.toma { padding: .9rem .8rem; display: flex; flex-direction: column; }
+.toma-cab { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.toma-hora { display: flex; align-items: center; gap: .45rem; }
+.toma-hora input { width: 7.5rem; font-weight: 700; }
+.toma-icono { display: inline-block; width: 1.5rem; font-size: 1.05rem; }
+.toma-constantes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .8rem; }
+.toma-tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .65rem; }
+.toma-tile-ta { grid-column: 1 / -1; order: -1; }
+.toma-tile-ta .medida-ta input { font-size: 1.7rem; }
+.toma-tile.toma-tile-ta .medida-botones { flex-direction: row; justify-content: center; gap: 0 1.2rem; }
+.toma-tile input::-webkit-outer-spin-button, .toma-tile input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.toma-tile input[type=number] { -moz-appearance: textfield; }
+.toma-tile .field { margin: 0; display: flex; flex-direction: column; gap: .3rem; }
+.toma-tile .field > span { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.toma-tile input { font-size: 1.45rem; font-weight: 700; padding: .45rem .3rem; text-align: center; min-height: 3rem; width: 100%; box-sizing: border-box; }
+.toma-tile input::placeholder { font-size: .95rem; font-weight: 600; }
+.toma-tile-peq input { font-size: 1.2rem; min-height: 2.6rem; }
+.toma-tile .medida-ta { gap: .25rem; }
+.toma-tile .medida-ta span { font-size: 1.3rem; color: var(--muted); }
+.toma-tile .medida-no { text-align: center; padding: .5rem .3rem; }
+.toma-tile .medida-botones { flex-direction: column; gap: .15rem; }
+.toma-bloque { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.toma-eje { font-size: .88rem; font-weight: 700; margin: 0 0 .5rem; display: flex; align-items: center; flex-wrap: wrap; }
+.toma .chips { gap: .5rem; }
+.toma .chip { padding: .5rem .85rem; font-size: .95rem; }
+.toma-iconos .chip { display: inline-flex; align-items: center; gap: .35rem; }
+.chip-icono { font-size: 1.05rem; }
+.toma-nota { width: 100%; box-sizing: border-box; }
+.toma-tile .field > span { line-height: 1.2; }
+.toma-tile:not(.toma-tile-ta) .medida-no { font-size: .78rem; padding: .45rem .2rem; }
+/* Test de pie: un minuto cada vez */
+.minutos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin: .2rem .5rem .1rem; }
+.minuto { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .45rem .2rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; min-height: 3.2rem; }
+.minuto b { font-size: 1.05rem; }
+.minuto-dato { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.minuto.ok { border-color: color-mix(in srgb, var(--green) 50%, var(--line)); }
+.minuto.ok .minuto-dato { color: var(--green); font-weight: 700; }
+.minuto.on { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); }
