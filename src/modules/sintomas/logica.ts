@@ -336,15 +336,21 @@ export const GRUPOS_DISAUTONOMIA: Grupo[] = [
   { id: 'compresion', nombre: 'Compresión', tipo: 'varias', neutra: true, pagina: 'disautonomia', opciones: op('Sin compresión', 'Medias', 'Faja abdominal') },
   { id: 'eds_compresiones', nombre: 'Ehlers-Danlos y compresiones', tipo: 'varias', neutra: true, pagina: 'disautonomia', opciones: op(
     'Nada hoy',
-    'Dolor abdominal después de comer', 'Saciedad precoz', 'Vómitos después de comer', 'Disfagia', 'Alivio tumbada boca arriba', 'Alivio tumbada boca abajo', 'Alivio tumbada sobre el lado izquierdo',
+    'Dolor abdominal después de comer', 'Saciedad precoz', 'Náuseas', 'Vómitos después de comer', 'Disfagia', 'Alivio tumbada boca arriba', 'Alivio tumbada boca abajo', 'Alivio tumbada sobre el lado izquierdo',
     'Dolor pélvico que empeora de pie', 'Sangre en la orina',
     'Rubor o enrojecimiento', 'Sofocos', 'Picor', 'Habones (ronchas)', 'Dermografismo (marcas al rascar)', 'Congestión nasal',
-    'Subluxación o luxación', 'Dolor articular', 'Hematomas sin golpe', 'Piernas o manos moradas de pie', 'Manos y pies fríos',
+    'Subluxación o luxación', 'Dolor articular', 'Dolor de cuello', 'Hematomas sin golpe', 'Piernas o manos moradas de pie', 'Manos y pies fríos',
   ) },
 ]
 /** 0.27.1: «Disfagia» en «Ehlers-Danlos y compresiones», detrás de «Vómitos después de comer». */
 export const EXTRAS_0271 = 'disautonomia-0.27.1-disfagia'
-/** Grupos de la usuaria con las novedades de la 0.24.0 y la 0.27.1 añadidas una sola vez, o null si no hay nada
+/** 0.29.1: «Náuseas» detrás de «Saciedad precoz» y «Dolor de cuello» detrás de «Dolor articular». */
+export const EXTRAS_0291 = 'disautonomia-0.29.1-nauseas-cuello'
+const NUEVAS_0291: { id: string; nombre: string; tras: string }[] = [
+  { id: 'nauseas', nombre: 'Náuseas', tras: 'saciedad_precoz' },
+  { id: 'dolor_de_cuello', nombre: 'Dolor de cuello', tras: 'dolor_articular' },
+]
+/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1 y la 0.29.1 añadidas una sola vez, o null si no hay nada
  *  que añadir (o si aún no tiene grupos guardados). */
 export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
   if (!c || !Array.isArray(c.grupos)) return null
@@ -364,6 +370,19 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
       return { ...g, opciones: ops }
     })
     extras.push(EXTRAS_0271)
+  }
+  if (!extras.includes(EXTRAS_0291)) {
+    grupos = grupos.map((g) => {
+      if (g.id !== 'eds_compresiones') return g
+      const ops = [...(g.opciones ?? [])]
+      for (const n of NUEVAS_0291) {
+        if (ops.some((o) => o.id === n.id || o.nombre === n.nombre)) continue
+        const tras = ops.findIndex((o) => o.id === n.tras)
+        ops.splice(tras < 0 ? ops.length : tras + 1, 0, { id: n.id, nombre: n.nombre })
+      }
+      return { ...g, opciones: ops }
+    })
+    extras.push(EXTRAS_0291)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
@@ -652,3 +671,60 @@ export function moverHoraEpisodio(d: SintDia, x: Medida, nueva: string | null): 
 /** Tomas del día unidas a un episodio (misma opción y misma hora). */
 export const tomasDeEpisodio = (d: SintDia, grupo: string, opcion: string, hora?: string | null) =>
   (d.constantes ?? []).filter((x) => x.episodio_de?.grupo === grupo && x.episodio_de.opcion === opcion && (x.hora ?? null) === (hora ?? null))
+
+/* ── Náuseas enlazadas (0.29.1) ───────────────────────────────────────────────────────────── */
+/** Si una opción es «Náuseas» (por id o por nombre). «Náuseas postprandiales» u otras parecidas no cuentan. */
+const esNauseas = (o: Opcion) => o.id === 'nauseas' || slug(o.nombre) === 'nauseas'
+/** Grupos de chips del día (no de episodios) que tienen la opción «Náuseas», con el id de esa opción. */
+function chipsNauseas(grupos: Grupo[]) {
+  return grupos.filter((g) => g.tipo !== 'detalle').flatMap((g) => {
+    const o = (g.opciones ?? []).find(esNauseas)
+    return o ? [{ g, id: o.id }] : []
+  })
+}
+/** Episodios del día (de las opciones marcadas en los grupos de episodios), con su sitio para poder cambiarlos. */
+function episodiosDelDia(grupos: Grupo[], d: SintDia) {
+  return grupos.filter((g) => g.tipo === 'detalle').flatMap((g) =>
+    (d.sel?.[g.id] ?? []).flatMap((o) => episodiosOpcion(d.det?.[g.id]?.[o]).map((x, i) => ({ g: g.id, o, i, x }))))
+}
+/**
+ * «Náuseas» está en tres sitios: el grupo Digestión, el grupo «Ehlers-Danlos y compresiones» y el sí/no de cada episodio.
+ * Recibe el día antes y después de un cambio y devuelve el día con los tres de acuerdo:
+ * - Se marca en un grupo o en un episodio → se marca en los grupos que la tengan, y en el episodio si ese día hay uno solo.
+ * - Se desmarca en un grupo → se desmarca en los demás grupos, y en el episodio si hay uno solo.
+ * - Se quita en un episodio → se desmarca en los grupos solo si ningún otro episodio del día la tiene.
+ * Con varios episodios, marcar el grupo no toca ninguno: se marca a mano en el que fue.
+ */
+export function enlazarNauseas(antes: SintDia, despues: SintDia, grupos: Grupo[]): SintDia {
+  const chips = chipsNauseas(grupos)
+  const tiene = (d: SintDia, c: { g: Grupo; id: string }) => (d.sel?.[c.g.id] ?? []).includes(c.id)
+  const epA = episodiosDelDia(grupos, antes)
+  const epD = episodiosDelDia(grupos, despues)
+  const clave = (e: { g: string; o: string; i: number }) => `${e.g}|${e.o}|${e.i}`
+  const previo = new Map(epA.map((e) => [clave(e), e.x.nauseas === true]))
+  const chipSube = chips.some((c) => !tiene(antes, c) && tiene(despues, c))
+  const chipBaja = chips.some((c) => tiene(antes, c) && !tiene(despues, c))
+  // Si se ha creado o quitado un episodio, los sitios se mueven: solo cuentan los cambios de los grupos.
+  const mismos = epA.length === epD.length
+  const epSube = mismos && epD.some((e) => e.x.nauseas === true && !previo.get(clave(e)))
+  const epBaja = mismos && epD.some((e) => e.x.nauseas !== true && previo.get(clave(e)) === true)
+  let objetivo: boolean | null = null
+  if (chipSube || epSube) objetivo = true
+  else if (chipBaja) objetivo = false
+  else if (epBaja && !epD.some((e) => e.x.nauseas === true)) objetivo = false
+  if (objetivo == null) return despues
+
+  const sel = { ...(despues.sel ?? {}) }
+  for (const c of chips) {
+    const act = sel[c.g.id] ?? []
+    if (act.includes(c.id) !== objetivo) sel[c.g.id] = alternar(c.g, act, c.id)
+  }
+  let det = despues.det
+  // El episodio solo se toca desde los grupos, y solo si es el único del día.
+  if ((chipSube || chipBaja) && !epSube && !epBaja && epD.length === 1 && (epD[0].x.nauseas === true) !== objetivo) {
+    const e = epD[0]
+    const xs = episodiosOpcion(det?.[e.g]?.[e.o]).map((x, k) => (k === e.i ? { ...x, nauseas: objetivo } : x))
+    det = { ...(det ?? {}), [e.g]: { ...(det?.[e.g] ?? {}), [e.o]: xs } }
+  }
+  return { ...despues, sel, det }
+}

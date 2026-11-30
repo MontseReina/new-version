@@ -18,7 +18,7 @@ import { ReposoTSI } from './ReposoTSI'
 import { Taquicardias } from './Taquicardias'
 import { TensionesDia } from './TensionesDia'
 import { TestOrtostatico } from './TestOrtostatico'
-import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, conGruposNuevos, gruposDe, gruposDePagina, type SintCfg, type SintDia } from './logica'
+import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, conGruposNuevos, gruposDe, gruposDePagina, enlazarNauseas, type SintCfg, type SintDia } from './logica'
 
 /** Los grupos nuevos se añaden una sola vez por sesión, aunque la pantalla se pinte varias veces. */
 let anadidos = false
@@ -52,6 +52,9 @@ export default function Disautonomia() {
   const reloj = useRelojDia(date)
   const relojAyer = useRelojDia(addDays(date, -1))
   const todos = gruposDe(cfg)
+  /** Cambios de los grupos con «Náuseas» enlazada entre Digestión, Ehlers-Danlos y el episodio (0.29.1). */
+  const setGrupos = (patch: SintDia | ((actual: SintDia) => SintDia)) =>
+    set((a) => enlazarNauseas(a, { ...a, ...(typeof patch === 'function' ? patch(a) : patch) }, todos))
   const grupos = gruposDePagina(todos, 'disautonomia')
   const episodios = grupos.filter((g) => g.tipo === 'detalle')
   const resto = grupos.filter((g) => g.tipo !== 'detalle')
@@ -109,8 +112,8 @@ export default function Disautonomia() {
       </>}
 
       {hoja === 'episodio' && <>
-        <Grupos grupos={episodios} d={d} set={set} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
-        <Grupos grupos={resto} d={d} set={set} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
+        <Grupos grupos={episodios} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
+        <Grupos grupos={resto} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
         <HidraCompacta date={date} h={hidra} />
         <Section title="Editar mi pauta">
           <EditarPauta h={hidra} />

@@ -1505,7 +1505,7 @@ const GRUPOS_DISAUTONOMIA = [{
 	tipo: "varias",
 	neutra: true,
 	pagina: "disautonomia",
-	opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
+	opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Náuseas", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Dolor de cuello", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
 }];
 [
 	op("Ok", "Dolor de estómago", "Náuseas", "Hinchazón", "Gases"),
