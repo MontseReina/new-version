@@ -1442,6 +1442,102 @@ function kcalDia(cfg, d, menu, ahoraMin) {
 }
 const fmtKcal = (n) => Math.round(n).toLocaleString("es-ES");
 //#endregion
+//#region src/modules/suplementos/logica.ts
+/** Suplementos: forma de los datos y cálculos. La lista de cada usuaria vive en sus ajustes
+*  (base de datos), nunca en el código. */
+const MOMENTOS = [
+	["ayunas", "Ayunas"],
+	["desayuno", "Desayuno"],
+	["media_manana", "Media mañana"],
+	["comida", "Comida"],
+	["media_tarde", "Media tarde"],
+	["cena", "Cena"],
+	["noche", "Después de cenar"]
+];
+const DIAS = [
+	"Lun",
+	"Mar",
+	"Mié",
+	"Jue",
+	"Vie",
+	"Sáb",
+	"Dom"
+];
+const diaSemana = (date) => ((/* @__PURE__ */ new Date(date + "T12:00:00")).getDay() + 6) % 7;
+const vigente = (p, date) => (!p.retirado || date < p.retirado) && (!p.inicio || date >= p.inicio);
+const esAgendado = (p) => Array.isArray(p.fechas);
+const esPeriodico = (p) => !!p.cada_dias && !esAgendado(p);
+/** El producto con la pauta (momentos, días y dosis) que tenía en una fecha. */
+function enFecha(p, date) {
+	const v = (p.historial ?? []).filter((h) => h.hasta > date).sort((a, b) => a.hasta.localeCompare(b.hasta))[0];
+	return v ? {
+		...p,
+		momentos: v.momentos,
+		dias: v.dias,
+		dosis: v.dosis
+	} : p;
+}
+const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const lista = (x) => x?.length ? [...x].sort() : null;
+const mismaPauta = (a, b) => igual(lista(a.momentos), lista(b.momentos)) && igual(lista(a.dias), lista(b.dias)) && (a.dosis ?? "") === (b.dosis ?? "");
+const orden = (p) => {
+	const idx = MOMENTOS.map(([k], i) => p.momentos?.includes(k) ? i : -1).filter((i) => i >= 0);
+	return idx.length ? idx : [MOMENTOS.length];
+};
+/** De ayunas a después de cenar, por el primer momento de cada producto; «a demanda», al final. */
+function porMomento(l) {
+	return l.map((p, i) => ({
+		p,
+		i,
+		o: orden(p)
+	})).sort((a, b) => {
+		for (let k = 0; k < Math.max(a.o.length, b.o.length); k++) {
+			const d = (a.o[k] ?? -1) - (b.o[k] ?? -1);
+			if (d) return d;
+		}
+		return a.i - b.i;
+	}).map((x) => x.p);
+}
+/** Productos con tomas pautadas ese día, con la pauta de ese día y ordenados por momento. */
+const delDia = (l, date) => porMomento(l.filter((p) => vigente(p, date) && !esPeriodico(p) && !esAgendado(p)).map((p) => enFecha(p, date)).filter((p) => !p.dias?.length || p.dias.includes(diaSemana(date))));
+const y = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0] ?? "";
+const momentosTxt = (p) => p.momentos?.length ? y(MOMENTOS.filter(([k]) => p.momentos.includes(k)).map(([, l]) => l.toLowerCase())) : "a demanda";
+const diasTxt = (p) => p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) => DIAS[i])) : "todos los días";
+/** Lo diario que empieza, cambia de dosis, de número de tomas, de momento o de días, o se deja, justo en `date`. */
+function cambiosDe(l, date) {
+	const ayer = addDays(date, -1);
+	return l.filter((p) => !esPeriodico(p) && !esAgendado(p)).flatMap((p) => {
+		if (p.retirado === date) return [{
+			p,
+			tipo: "termina",
+			texto: "lo dejas desde hoy."
+		}];
+		if (!vigente(p, date)) return [];
+		const hoy = enFecha(p, date);
+		if (p.inicio === date) return [{
+			p,
+			tipo: "empieza",
+			texto: `empiezas${hoy.dosis ? `, ${hoy.dosis}` : ""}, en ${momentosTxt(hoy)}.`
+		}];
+		const antes = enFecha(p, ayer);
+		if (mismaPauta(antes, hoy)) return [];
+		const partes = [];
+		if ((antes.dosis ?? "") !== (hoy.dosis ?? "")) partes.push(`la dosis pasa de ${antes.dosis || "sin indicar"} a ${hoy.dosis || "sin indicar"}`);
+		const na = momentosDe(antes).length, nh = momentosDe(hoy).length;
+		if (na !== nh) partes.push(`pasa de ${na} a ${nh} ${nh === 1 ? "toma" : "tomas"} al día (${momentosTxt(hoy)})`);
+		else if (momentosTxt(antes) !== momentosTxt(hoy)) partes.push(`pasa de ${momentosTxt(antes)} a ${momentosTxt(hoy)}`);
+		if (diasTxt(antes) !== diasTxt(hoy)) partes.push(`ahora va ${diasTxt(hoy) === "todos los días" ? "todos los días" : "los " + diasTxt(hoy)}`);
+		return [{
+			p,
+			tipo: "cambia",
+			texto: partes.join("; ") + "."
+		}];
+	});
+}
+const clave = (p, momento) => p.id + ":" + momento;
+/** Sin momentos marcados se trata como una sola toma «a demanda». */
+const momentosDe = (p) => p.momentos?.length ? p.momentos : ["demanda"];
+//#endregion
 //#region src/modules/sintomas/levantarse.ts
 const aMin = (h) => {
 	const p = /^(\d{1,2}):(\d{2})/.exec(h ?? "");
@@ -1565,12 +1661,28 @@ const AVISOS = [
 		porDefecto: true
 	},
 	{
+		id: "suplementos",
+		nombre: "Suplementos",
+		detalle: "Un aviso en cada momento del día que tenga tomas sin marcar (ayunas, desayuno, comida, cena, después de cenar…), con lo que toca. El de ayunas llega al anotar tu primera tensión al levantarte; sin ella, a su hora. Las horas, abajo.",
+		porDefecto: true
+	},
+	{
 		id: "cena",
 		nombre: "Hora de cenar",
 		detalle: "Media hora antes de la hora máxima de terminar la cena, si aún no has empezado.",
 		porDefecto: true
 	}
 ];
+/** Horas genéricas de cada momento de suplementos; cada usuaria pone las suyas en Avisos. */
+const SUPL_HORAS = {
+	ayunas: "08:00",
+	desayuno: "09:00",
+	media_manana: "11:30",
+	comida: "14:00",
+	media_tarde: "17:30",
+	cena: "20:30",
+	noche: "22:00"
+};
 const activo = (c, id) => c.activos?.[id] ?? AVISOS.find((a) => a.id === id).porDefecto;
 const enSilencio = (c, m) => {
 	const a = aMin$1(c.silencio_desde ?? "23:30"), b = aMin$1(c.silencio_hasta ?? "07:30");
@@ -1602,6 +1714,47 @@ function avisosPieDe(x, campo, dePie) {
 		ttl: 180,
 		cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso 🩺`
 	}));
+}
+const nombreMomento = (k) => MOMENTOS.find(([m]) => m === k)?.[1] ?? k;
+const deLa = (k) => ({
+	ayunas: "de ayunas",
+	desayuno: "del desayuno",
+	media_manana: "de media mañana",
+	comida: "de la comida",
+	media_tarde: "de media tarde",
+	cena: "de la cena",
+	noche: "de después de cenar"
+})[k] ?? "de " + k.toLowerCase();
+/** Suplementos: en cada momento del día, lo que toca y aún no está marcado (hecho, no hecho o no precisa). */
+function avisosSupl(x) {
+	const lista = x.suplLista ?? [];
+	if (!lista.length) return [];
+	const marcadas = x.suplHoy?.tomas ?? {};
+	const delHoy = delDia(lista, x.hoy);
+	const empiezan = new Set(cambiosDe(lista, x.hoy).filter((c) => c.tipo === "empieza").map((c) => c.p.id));
+	const out = [];
+	for (const [m] of MOMENTOS) {
+		const toca = delHoy.filter((p) => p.momentos?.includes(m) && !marcadas[clave(p, m)]);
+		if (!toca.length) continue;
+		let h = aMin$1(x.cfg.supl_horas?.[m] ?? SUPL_HORAS[m]);
+		if (m === "ayunas") {
+			const w = horaLevantar(x.hidraCfg, x.hidraHoy, x.sintHoy);
+			if (w != null) h = w;
+		}
+		if (h == null || !dentro(x.ahoraMin, h, 60)) continue;
+		const lineas = toca.map((p) => p.nombre + (p.dosis ? ` (${p.dosis})` : ""));
+		const nuevos = toca.filter((p) => empiezan.has(p.id)).map((p) => p.nombre);
+		const aviso = !nuevos.length ? "" : nuevos.length === toca.length && toca.length > 1 ? "Hoy empiezas pauta nueva ✨ " : `Hoy empiezas: ${nuevos.join(", ")} ✨ `;
+		out.push({
+			clave: "supl-" + m,
+			id: "suplementos",
+			titulo: "Suplementos · " + nombreMomento(m),
+			ruta: "suplementos",
+			ttl: 3600,
+			cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(", ")}. Un pequeño gesto de cuidado 💊`
+		});
+	}
+	return out;
 }
 /** Todos los avisos que tocan ahora, antes de quitar los ya enviados. */
 function avisosAhora(x) {
@@ -1729,6 +1882,7 @@ function avisosAhora(x) {
 			});
 		}
 	}
+	if (activo(cfg, "suplementos")) out.push(...avisosSupl(x));
 	if (activo(cfg, "cena")) {
 		const cena = defs[defs.length - 1];
 		const xc = cena ? x.nutriHoy.tomas?.[cena.id] : void 0;
@@ -1754,7 +1908,7 @@ function filtrar(avisos, enviados, ahoraMin) {
 const discreto = (a) => ({
 	...a,
 	titulo: "New Version",
-	cuerpo: `Tienes un aviso de ${a.ruta === "hidratacion" ? "Hidratación" : a.ruta === "disautonomia" ? "Disautonomía" : "Nutrición"}.`
+	cuerpo: `Tienes un aviso de ${a.ruta === "hidratacion" ? "Hidratación" : a.ruta === "disautonomia" ? "Disautonomía" : a.ruta === "suplementos" ? "Suplementos" : "Nutrición"}.`
 });
 /** Más de estos días sin regla entre dos días con regla = empieza un ciclo nuevo. */
 const SALTO = 9;
@@ -2152,12 +2306,13 @@ async function revisar(userId, fila) {
 	const cfg = ajustes?.data ?? {};
 	const nutriCfg = cfg.nutricion ?? {};
 	const ayer = addDays(hoy, -1);
-	const [nutri, hidra, ciclo, temps, sint] = await Promise.all([
+	const [nutri, hidra, ciclo, temps, sint, supl] = await Promise.all([
 		diario(userId, "nutricion", ayer, hoy),
 		diario(userId, "hidratacion", hoy, hoy),
 		diario(userId, "ciclo", addDays(hoy, -400), hoy),
 		temperaturas(userId, addDays(hoy, -400), hoy),
-		diario(userId, "sintomas", hoy, hoy)
+		diario(userId, "sintomas", hoy, hoy),
+		diario(userId, "suplementos", hoy, hoy)
 	]);
 	const mapa = Object.fromEntries(ciclo);
 	const info = infoDia(crearModelo(mapa, cfg.ciclo ?? {}, hoy, temps), mapa, hoy);
@@ -2174,7 +2329,9 @@ async function revisar(userId, fila) {
 		menu: menuDe(nutriCfg, info, hoy),
 		nutriHoy: nutri.get(hoy) ?? {},
 		nutriAyer: nutri.get(ayer) ?? null,
-		hidraHoy: hidra.get(hoy) ?? {}
+		hidraHoy: hidra.get(hoy) ?? {},
+		suplLista: (cfg.suplementos ?? {}).lista ?? [],
+		suplHoy: supl.get(hoy) ?? null
 	});
 	const enviados = { ...fila.state.enviados?.[hoy] ?? {} };
 	const nuevos = filtrar(todos, enviados, min);

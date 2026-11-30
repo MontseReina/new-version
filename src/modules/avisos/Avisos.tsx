@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Field } from '../../components/ui'
 import { DEMO, invocar } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
-import { AGUA_HORA, AGUA_ML, AVISOS, KCAL_HORA, SILENCIO_DESDE, SILENCIO_HASTA, activo, type AvisoId, type AvisosCfg } from './reglas'
+import { MOMENTOS } from '../suplementos/logica'
+import { AGUA_HORA, AGUA_ML, AVISOS, KCAL_HORA, SILENCIO_DESDE, SILENCIO_HASTA, SUPL_HORAS, activo, type AvisoId, type AvisosCfg } from './reglas'
 
 type Estado = { moviles: { endpoint: string; dispositivo: string; alta: string }[]; ultimos: { cuando: string; titulo: string; cuerpo: string }[] }
 
@@ -145,6 +146,16 @@ export default function Avisos() {
           {hora('silencio_hasta', SILENCIO_HASTA, 'Sin avisos hasta')}
         </div>
         <p className="muted small">Las horas de ayuno, de la cena y de irte a dormir salen de Nutrición (Mis horarios y reglas). Las kilocalorías se comparan con lo previsto en tu menú del día o, si tu nutricionista te pauta una cifra, con esa cifra.</p>
+        <h3>Suplementos: hora de cada momento</h3>
+        <div className="grid2">
+          {MOMENTOS.map(([k, l]) => (
+            <Field key={k} label={k === 'ayunas' ? 'Ayunas (si no anotas la tensión al levantarte)' : l}>
+              <input type="time" defaultValue={c.supl_horas?.[k] ?? SUPL_HORAS[k]} key={k + (c.supl_horas?.[k] ?? '')}
+                onBlur={(e) => { if (e.target.value && e.target.value !== (c.supl_horas?.[k] ?? SUPL_HORAS[k])) void saveCfg({ supl_horas: { ...(c.supl_horas ?? {}), [k]: e.target.value } }) }} />
+            </Field>
+          ))}
+        </div>
+        <p className="muted small">Solo llega si ese momento tiene tomas sin marcar. Al marcarlas (hecho, no hecho o no precisa) ya no avisa.</p>
         <Field label="En la pantalla bloqueada">
           <select value={c.texto ?? 'completo'} onChange={(e) => void saveCfg({ texto: e.target.value as AvisosCfg['texto'] })}>
             <option value="completo">El aviso completo</option>

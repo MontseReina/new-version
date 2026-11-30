@@ -10,8 +10,9 @@ import {
 import { DORMIR_TRAS_CENA_MIN, type ObjCfg } from '../objetivos/logica'
 import { MINUTOS_AVISO_PIE, medidaConDatos, type SintDia } from '../sintomas/logica'
 import { horaLevantarse } from '../sintomas/levantarse'
+import { MOMENTOS, cambiosDe, clave as claveToma, delDia, type Producto, type SuplDia } from '../suplementos/logica'
 
-export type AvisoId = 'pie' | 'ayuno' | 'primera' | 'agua' | 'kcal' | 'dormir' | 'pendiente' | 'cena'
+export type AvisoId = 'pie' | 'ayuno' | 'primera' | 'agua' | 'kcal' | 'dormir' | 'pendiente' | 'cena' | 'suplementos'
 
 export const AVISOS: { id: AvisoId; nombre: string; detalle: string; porDefecto: boolean }[] = [
   { id: 'pie', nombre: 'Test de pie', detalle: 'A los 5 y a los 10 minutos de anotar la toma tumbada del test de pie («Al levantarme» o «Tarde · tumbada») en Disautonomía → POTS. Llega también en las horas de silencio.', porDefecto: true },
@@ -21,6 +22,7 @@ export const AVISOS: { id: AvisoId; nombre: string; detalle: string; porDefecto:
   { id: 'kcal', nombre: 'Kilocalorías del día', detalle: 'A media tarde, si vas en rango o por debajo de lo previsto hasta esa hora; y el balance del día después de cenar. Nunca avisa por pasarte.', porDefecto: true },
   { id: 'dormir', nombre: 'Ya puedes acostarte', detalle: 'Cuando pasan las horas mínimas desde que terminas de cenar.', porDefecto: true },
   { id: 'pendiente', nombre: 'Comida principal sin anotar', detalle: 'Desayuno, comida o cena sin anotar media hora después de su hora.', porDefecto: true },
+  { id: 'suplementos', nombre: 'Suplementos', detalle: 'Un aviso en cada momento del día que tenga tomas sin marcar (ayunas, desayuno, comida, cena, después de cenar…), con lo que toca. El de ayunas llega al anotar tu primera tensión al levantarte; sin ella, a su hora. Las horas, abajo.', porDefecto: true },
   { id: 'cena', nombre: 'Hora de cenar', detalle: 'Media hora antes de la hora máxima de terminar la cena, si aún no has empezado.', porDefecto: true },
 ]
 
@@ -34,12 +36,18 @@ export type AvisosCfg = {
   agua_ml?: number
   kcal_hora?: string
   rango_pct?: number
+  /** Hora del aviso de suplementos de cada momento (`ayunas`, `desayuno`, `comida`…). */
+  supl_horas?: { [momento: string]: string }
 }
 export const SILENCIO_DESDE = '23:30'
 export const SILENCIO_HASTA = '07:30'
 export const AGUA_HORA = '12:00'
 export const AGUA_ML = 500
 export const KCAL_HORA = '17:30'
+/** Horas genéricas de cada momento de suplementos; cada usuaria pone las suyas en Avisos. */
+export const SUPL_HORAS: { [momento: string]: string } = {
+  ayunas: '08:00', desayuno: '09:00', media_manana: '11:30', comida: '14:00', media_tarde: '17:30', cena: '20:30', noche: '22:00',
+}
 
 export const activo = (c: AvisosCfg, id: AvisoId) => c.activos?.[id] ?? AVISOS.find((a) => a.id === id)!.porDefecto
 
@@ -70,6 +78,9 @@ export interface Contexto {
   sintHoy?: SintDia | null
   /** Segundo del día, para los avisos que van al minuto (test de pie). Sin él, se usa el minuto. */
   ahoraSeg?: number
+  /** Lista de suplementos (ajustes) y tomas marcadas hoy. */
+  suplLista?: Producto[]
+  suplHoy?: SuplDia | null
 }
 
 const enSilencio = (c: AvisosCfg, m: number) => {
@@ -101,6 +112,34 @@ function avisosPieDe(x: Contexto, campo: 'test_pie' | 'test_pie_tarde', dePie: '
     clave: `pie-${ini}-${n}`, id: 'pie' as const, titulo: 'Test de pie', ruta: 'disautonomia', ttl: 180,
     cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso 🩺`,
   }))
+}
+
+const nombreMomento = (k: string) => MOMENTOS.find(([m]) => m === k)?.[1] ?? k
+const deLa = (k: string) => ({ ayunas: 'de ayunas', desayuno: 'del desayuno', media_manana: 'de media mañana', comida: 'de la comida', media_tarde: 'de media tarde', cena: 'de la cena', noche: 'de después de cenar' } as { [k: string]: string })[k] ?? 'de ' + k.toLowerCase()
+
+/** Suplementos: en cada momento del día, lo que toca y aún no está marcado (hecho, no hecho o no precisa). */
+export function avisosSupl(x: Contexto): Aviso[] {
+  const lista = x.suplLista ?? []
+  if (!lista.length) return []
+  const marcadas = x.suplHoy?.tomas ?? {}
+  const delHoy = delDia(lista, x.hoy)
+  const empiezan = new Set(cambiosDe(lista, x.hoy).filter((c) => c.tipo === 'empieza').map((c) => c.p.id))
+  const out: Aviso[] = []
+  for (const [m] of MOMENTOS) {
+    const toca = delHoy.filter((p) => p.momentos?.includes(m) && !marcadas[claveToma(p, m)])
+    if (!toca.length) continue
+    let h = aMin(x.cfg.supl_horas?.[m] ?? SUPL_HORAS[m])
+    if (m === 'ayunas') { const w = horaLevantar(x.hidraCfg, x.hidraHoy, x.sintHoy); if (w != null) h = w }
+    if (h == null || !dentro(x.ahoraMin, h, 60)) continue
+    const lineas = toca.map((p) => p.nombre + (p.dosis ? ` (${p.dosis})` : ''))
+    const nuevos = toca.filter((p) => empiezan.has(p.id)).map((p) => p.nombre)
+    const aviso = !nuevos.length ? '' : nuevos.length === toca.length && toca.length > 1 ? 'Hoy empiezas pauta nueva ✨ ' : `Hoy empiezas: ${nuevos.join(', ')} ✨ `
+    out.push({
+      clave: 'supl-' + m, id: 'suplementos', titulo: 'Suplementos · ' + nombreMomento(m), ruta: 'suplementos', ttl: 3600,
+      cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(', ')}. Un pequeño gesto de cuidado 💊`,
+    })
+  }
+  return out
 }
 
 /** Todos los avisos que tocan ahora, antes de quitar los ya enviados. */
@@ -223,7 +262,10 @@ export function avisosAhora(x: Contexto): Aviso[] {
     }
   }
 
-  // 7. Hora de cenar.
+  // 7. Suplementos de cada momento.
+  if (activo(cfg, 'suplementos')) out.push(...avisosSupl(x))
+
+  // 8. Hora de cenar.
   if (activo(cfg, 'cena')) {
     const cena = defs[defs.length - 1]
     const xc = cena ? x.nutriHoy.tomas?.[cena.id] : undefined
@@ -245,4 +287,4 @@ export function filtrar(avisos: Aviso[], enviados: { [clave: string]: number }, 
 }
 
 /** Texto discreto para la pantalla bloqueada. */
-export const discreto = (a: Aviso): Aviso => ({ ...a, titulo: 'New Version', cuerpo: `Tienes un aviso de ${a.ruta === 'hidratacion' ? 'Hidratación' : a.ruta === 'disautonomia' ? 'Disautonomía' : 'Nutrición'}.` })
+export const discreto = (a: Aviso): Aviso => ({ ...a, titulo: 'New Version', cuerpo: `Tienes un aviso de ${a.ruta === 'hidratacion' ? 'Hidratación' : a.ruta === 'disautonomia' ? 'Disautonomía' : a.ruta === 'suplementos' ? 'Suplementos' : 'Nutrición'}.` })

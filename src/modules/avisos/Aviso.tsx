@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 
-const PAGINAS: { [ruta: string]: string } = { nutricion: 'Nutrición', hidratacion: 'Hidratación', avisos: 'Avisos en el móvil' }
+const PAGINAS: { [ruta: string]: string } = { nutricion: 'Nutrición', hidratacion: 'Hidratación', suplementos: 'Suplementos', avisos: 'Avisos en el móvil' }
 
 /** Un aviso entero: se abre al tocar la notificación, porque en la pantalla bloqueada del iPhone el texto largo sale cortado. */
 export default function Aviso() {

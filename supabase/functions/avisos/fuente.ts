@@ -26,6 +26,7 @@ import type { HidraCfg, HidraDia } from '../../../src/modules/hidratacion/logica
 import { menuDe, type NutriCfg, type NutriDia } from '../../../src/modules/nutricion/logica'
 import type { ObjCfg } from '../../../src/modules/objetivos/logica'
 import type { SintDia } from '../../../src/modules/sintomas/logica'
+import type { SuplCfg, SuplDia } from '../../../src/modules/suplementos/logica'
 import { b64url, desB64url, enviar, type Suscripcion } from './webpush'
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Promise<Response>): void }
@@ -120,12 +121,13 @@ async function revisar(userId: string, fila: Fila) {
   const cfg = ((ajustes as { data?: Record<string, unknown> } | null)?.data ?? {}) as Record<string, unknown>
   const nutriCfg = (cfg.nutricion ?? {}) as NutriCfg
   const ayer = addDays(hoy, -1)
-  const [nutri, hidra, ciclo, temps, sint] = await Promise.all([
+  const [nutri, hidra, ciclo, temps, sint, supl] = await Promise.all([
     diario<NutriDia>(userId, 'nutricion', ayer, hoy),
     diario<HidraDia>(userId, 'hidratacion', hoy, hoy),
     diario<CicloDia>(userId, 'ciclo', addDays(hoy, -400), hoy),
     temperaturas(userId, addDays(hoy, -400), hoy),
     diario<SintDia>(userId, 'sintomas', hoy, hoy),
+    diario<SuplDia>(userId, 'suplementos', hoy, hoy),
   ])
   const mapa = Object.fromEntries(ciclo)
   const info = infoDia(crearModelo(mapa, (cfg.ciclo ?? {}) as CicloCfg, hoy, temps), mapa, hoy)
@@ -133,6 +135,7 @@ async function revisar(userId: string, fila: Fila) {
   const todos = avisosAhora({
     hoy, ahoraMin: min, ahoraSeg: seg, sintHoy: sint.get(hoy) ?? null, cfg: avisosCfg, nutriCfg, hidraCfg: (cfg.hidratacion ?? null) as HidraCfg | null, objCfg: (cfg.objetivos ?? {}) as ObjCfg,
     menu: menuDe(nutriCfg, info, hoy), nutriHoy: nutri.get(hoy) ?? {}, nutriAyer: nutri.get(ayer) ?? null, hidraHoy: hidra.get(hoy) ?? {},
+    suplLista: ((cfg.suplementos ?? {}) as SuplCfg).lista ?? [], suplHoy: supl.get(hoy) ?? null,
   })
   const enviados = { ...(fila.state.enviados?.[hoy] ?? {}) }
   const nuevos = filtrar(todos, enviados, min)
