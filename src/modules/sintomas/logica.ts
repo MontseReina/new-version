@@ -393,7 +393,66 @@ const NUEVAS_0291: { id: string; nombre: string; tras: string }[] = [
 export const EXTRAS_0330 = 'signos-0.33.0'
 /** 0.35.0: texto libre «Signos y síntomas» en Disautonomía, justo debajo de «Ehlers-Danlos y compresiones». */
 export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
-/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1, la 0.29.1, la 0.33.0 y la 0.35.0 añadidas una sola vez, o null si no hay nada
+/** 0.40.0: «Disautonomía de madrugada» detrás de «Disautonomía nocturna»: lo que pasa a partir de las 00:01 ya es el día
+ *  siguiente y se anota en él; «nocturna» queda para lo que pasa antes de medianoche. */
+export const EXTRAS_0400 = 'disautonomia-0.40.0-madrugada'
+export const NOMBRE_MADRUGADA = 'Disautonomía de madrugada'
+const esOpcionDe = (nombre: string, clase: string) => sinTildes(nombre).includes('disautonom') && sinTildes(nombre).includes(clase)
+/** Grupo de episodios con la opción nocturna, y los ids de la nocturna y de la de madrugada (si ya existe). */
+export function opcionesMadrugada(grupos: Grupo[]): { grupo: string; nocturna: string; madrugada: string | null } | null {
+  for (const g of grupos.filter((x) => x.tipo === 'detalle')) {
+    const n = (g.opciones ?? []).find((o) => esOpcionDe(o.nombre, 'nocturna'))
+    if (n) return { grupo: g.id, nocturna: n.id, madrugada: (g.opciones ?? []).find((o) => esOpcionDe(o.nombre, 'madrugada'))?.id ?? null }
+  }
+  return null
+}
+/** ¿Es de madrugada la hora de un episodio? De las 00:01 a las 11:59 (un episodio anotado como nocturno con esa hora ya es del día siguiente). */
+export const horaDeMadrugada = (h?: string | null) => !!h && h.slice(0, 5) >= '00:01' && h.slice(0, 5) < '12:00'
+/** Pasa a «de madrugada» los episodios nocturnos del día con hora de madrugada: los guardados bajo la nocturna, los que
+ *  la llevan como tipo añadido y el enlace de las tomas esporádicas enviadas a esos episodios. Devuelve el día cambiado
+ *  y cuántos episodios pasó, o null si no hay nada que cambiar. */
+export function pasarAMadrugada(d: SintDia, o: { grupo: string; nocturna: string; madrugada: string }): { dia: SintDia; n: number } | null {
+  let n = 0
+  const det = { ...(d.det ?? {}) }
+  const sel = { ...(d.sel ?? {}) }
+  const dg = { ...(det[o.grupo] ?? {}) }
+  // 1. Episodios guardados bajo la opción nocturna.
+  const noct = episodiosOpcion(dg[o.nocturna])
+  const pasan = noct.filter((e) => horaDeMadrugada(e.hora))
+  if (pasan.length) {
+    n += pasan.length
+    const quedan = noct.filter((e) => !horaDeMadrugada(e.hora))
+    const cambiaTipos = (e: Detalle): Detalle => (e.tipos ? { ...e, tipos: e.tipos.map((t) => (t === o.nocturna ? o.madrugada : t)) } : e)
+    dg[o.madrugada] = [...episodiosOpcion(dg[o.madrugada]), ...pasan.map(cambiaTipos)]
+    if (quedan.length) dg[o.nocturna] = quedan
+    else delete dg[o.nocturna]
+    let s = sel[o.grupo] ?? []
+    if (!quedan.length) s = s.filter((x) => x !== o.nocturna)
+    if (!s.includes(o.madrugada)) s = [...s, o.madrugada]
+    sel[o.grupo] = s
+  }
+  // 2. Episodios guardados bajo otra opción que llevan la nocturna como tipo añadido (p. ej. «Mareos + Disautonomía nocturna»).
+  for (const [op, v] of Object.entries(dg)) {
+    if (op === o.nocturna) continue
+    const xs = episodiosOpcion(v)
+    let toca = false
+    const nuevos = xs.map((e) => {
+      if (!horaDeMadrugada(e.hora) || !(e.tipos ?? []).includes(o.nocturna)) return e
+      toca = true
+      if (op !== o.madrugada) n++
+      return { ...e, tipos: [...new Set(e.tipos!.map((t) => (t === o.nocturna ? o.madrugada : t)))] }
+    })
+    if (toca) dg[op] = nuevos
+  }
+  // 3. Tomas esporádicas enviadas a un episodio nocturno de esa hora.
+  const enlazada = (x: Medida) => x.episodio_de?.grupo === o.grupo && x.episodio_de.opcion === o.nocturna && horaDeMadrugada(x.hora)
+  const hayTomas = (d.constantes ?? []).some(enlazada)
+  if (!n && !hayTomas) return null
+  const tomas = hayTomas ? d.constantes!.map((x) => (enlazada(x) ? { ...x, episodio_de: { grupo: o.grupo, opcion: o.madrugada } } : x)) : d.constantes
+  det[o.grupo] = dg
+  return { dia: { ...d, det, sel, ...(tomas ? { constantes: tomas } : {}) }, n }
+}
+/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1, la 0.29.1, la 0.33.0, la 0.35.0 y la 0.40.0 añadidas una sola vez, o null si no hay nada
  *  que añadir (o si aún no tiene grupos guardados). */
 export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
   if (!c || !Array.isArray(c.grupos)) return null
@@ -439,6 +498,19 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
       grupos.splice(tras < 0 ? grupos.length : tras + 1, 0, nuevo)
     }
     extras.push(EXTRAS_0350)
+  }
+  if (!extras.includes(EXTRAS_0400)) {
+    const m = opcionesMadrugada(grupos)
+    if (m && !m.madrugada) {
+      grupos = grupos.map((g) => {
+        if (g.id !== m.grupo) return g
+        const ops = [...(g.opciones ?? [])]
+        const tras = ops.findIndex((x) => x.id === m.nocturna)
+        ops.splice(tras + 1, 0, { id: idLibre(NOMBRE_MADRUGADA, ops.map((x) => x.id)), nombre: NOMBRE_MADRUGADA })
+        return { ...g, opciones: ops }
+      })
+    }
+    extras.push(EXTRAS_0400)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
@@ -657,15 +729,15 @@ export function resultadoDia(d: SintDia): ResultadoDia {
 /* ── Esporádicas enviadas a Episodio (0.29.0) ─────────────────────────────────────────────── */
 
 /** Tipos de disautonomía que se ofrecen en una esporádica, en este orden. */
-const CLASES_DISAUTONOMIA = ['aleatoria', 'nocturna', 'postprandial']
+const CLASES_DISAUTONOMIA: [string, string][] = [['aleatoria', 'Aleatoria'], ['nocturna', 'Nocturna'], ['madrugada', 'De madrugada'], ['postprandial', 'Postprandial']]
 const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-/** Grupo de episodios de disautonomía de la usuaria y sus opciones aleatoria, nocturna y postprandial (con etiqueta corta).
+/** Grupo de episodios de disautonomía de la usuaria y sus opciones aleatoria, nocturna, de madrugada (desde la 0.40.0) y postprandial (con etiqueta corta).
  *  Se buscan por el nombre en sus propios grupos; si no hay, no se ofrece nada. */
 export function opcionesEnvioEpisodio(grupos: Grupo[]): { grupo: Grupo; ops: { id: string; corto: string; nombre: string }[] } | null {
   for (const g of grupos.filter((x) => x.tipo === 'detalle')) {
-    const ops = CLASES_DISAUTONOMIA.flatMap((c) => {
+    const ops = CLASES_DISAUTONOMIA.flatMap(([c, corto]) => {
       const o = (g.opciones ?? []).find((y) => sinTildes(y.nombre).includes('disautonom') && sinTildes(y.nombre).includes(c))
-      return o ? [{ id: o.id, nombre: o.nombre, corto: c.charAt(0).toUpperCase() + c.slice(1) }] : []
+      return o ? [{ id: o.id, nombre: o.nombre, corto }] : []
     })
     if (ops.length) return { grupo: g, ops }
   }

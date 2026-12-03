@@ -7,6 +7,7 @@ import { modules } from './modules'
 import CargarBiohacking from './modules/biohacking/Cargar'
 import CargarNutricion, { CargarAjusteNutricion } from './modules/nutricion/Cargar'
 import Cargar from './modules/sintomas/Cargar'
+import { PasoMadrugada } from './modules/sintomas/useGrupos'
 import { pilares } from './pilares'
 import Aviso from './modules/avisos/Aviso'
 import Avisos from './modules/avisos/Avisos'
@@ -45,11 +46,11 @@ function Rutas() {
 export function App() {
   const { session } = useAuth()
   // Demostración: sin cuenta ni base de datos; los datos se quedan en este navegador.
-  if (DEMO) return <MemoryRouter initialEntries={[window.location.hash.slice(1) || (import.meta.env.VITE_DEMO_START as string | undefined) || '/']}><Rutas /></MemoryRouter>
+  if (DEMO) return <MemoryRouter initialEntries={[window.location.hash.slice(1) || (import.meta.env.VITE_DEMO_START as string | undefined) || '/']}><PasoMadrugada /><Rutas /></MemoryRouter>
   if (!supabase) {
     return <main className="login"><h1>New Version</h1><p className="error">Esta copia de la app no está conectada a la base de datos.</p></main>
   }
   if (session === undefined) return <main className="login"><p className="muted">Cargando…</p></main>
   if (!session) return <Login />
-  return <HashRouter><Rutas /></HashRouter>
+  return <HashRouter><PasoMadrugada /><Rutas /></HashRouter>
 }
