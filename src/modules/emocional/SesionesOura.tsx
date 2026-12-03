@@ -27,7 +27,7 @@ export function SesionesOura({ date }: { date: string }) {
           {est.resumen && <> · día {RESUMEN_ESTRES[est.resumen] ?? est.resumen}</>}
         </p>
       )}
-      <p className="muted small" style={{ marginBottom: 0 }}>Las sesiones salen si las inicias en la app de Oura o si el anillo las detecta.</p>
+      <p className="muted small" style={{ marginBottom: 0 }}>Las sesiones salen cuando las inicias tú en la app de Oura (meditación, respiración, relajación o descanso guiados). El estrés lo calcula Oura solo durante el día con tu pulso, tu variabilidad, la temperatura y el movimiento: ponerte de pie o moverte también lo sube.</p>
     </div>
   )
 }
