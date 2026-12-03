@@ -4,9 +4,10 @@ import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { DEMO, listDaily } from '../../store/repo'
 import { FASES, infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
+import { useEpisodios } from '../ciclo/useEpisodios'
 import {
   BarraFases, BarrasDias, ciclosDe, Curva, Explica, Factores, finde, Hipnograma, hm, LeyendaManos, Mano, nivelDe,
-  Observacion, profundoPrimeraMitad, TiraDia, type Nivel, type PuntoDia, fechaLarga } from './graficos'
+  ExplicaVfcDisautonomia, Observacion, profundoPrimeraMitad, TiraDia, type Nivel, type PuntoDia, fechaLarga } from './graficos'
 import { detallesDisposicion, observacionDisposicion, subidaTemperatura, valoracionVfc30, valoracionVfcNoche } from './analisis'
 import { FACTORES_DISPOSICION, FACTORES_SUENO, NIVELES, RESUMEN_ESTRES, type OuraDia } from './tipos'
 import { useOura } from './conexion'
@@ -73,6 +74,7 @@ export default function Oura() {
   const { modelo, mapa } = useCiclo()
   const info = useMemo(() => infoDia(modelo, mapa, date), [modelo, mapa, date])
   const faseDe = (day: string) => infoDia(modelo, mapa, day)?.fase ?? null
+  const epis = useEpisodios(addDays(date, -31), date)
 
   if (!filas) return <div><h1>Oura Ring</h1><p className="muted">Cargando…</p></div>
   if (!DEMO && !filas.length) {
@@ -130,7 +132,7 @@ export default function Oura() {
   const obsDisp = observacionDisposicion(filas, date, info?.fase ?? null)
   const subida = subidaTemperatura(filas, date, info?.ciclo.ovuAprox ?? null, info?.fase ?? null)
   const vfcNoche = valoracionVfcNoche(porDia, date)
-  const vfc30 = valoracionVfc30(filas, date, faseDe)
+  const vfc30 = valoracionVfc30(filas, date, faseDe, epis.lista.map((e) => e.dia))
 
   return (
     <div className="oura">
@@ -286,15 +288,7 @@ export default function Oura() {
             <BarrasDias titulo="Variabilidad media, 30 días" puntos={serie(ult, (x) => x.noche?.vfc_media)} unidad="ms"
               lineas={m.vfc != null ? [{ y: Math.round(m.vfc), texto: 'media' }] : []} colorDe={() => 'var(--green)'} />
             {vfc30.length > 0 && <Observacion>{vfc30.map((t, i) => <p key={i}>{t}</p>)}</Observacion>}
-            <Explica titulo="La variabilidad y la disautonomía">
-              <ul>
-                <li>La variabilidad refleja cómo se reparte el mando entre el sistema nervioso de alerta (simpático) y el de descanso (parasimpático), el mismo sistema que falla en la disautonomía.</li>
-                <li>En personas con taquicardia postural (POTS), los estudios encuentran de media una variabilidad más baja que en personas sanas.</li>
-                <li>Es un marcador, no la causa: no dice por qué se desregula el sistema, pero sí cuándo está más cargado.</li>
-                <li>Lo útil es tu tendencia: si antes de tus episodios la variabilidad baja varias noches seguidas, podrá servir de aviso. Para saberlo hay que comparar tus noches anteriores a cada episodio con tu media de la misma fase del ciclo.</li>
-                <li>Oura la mide solo durante el sueño, con el método RMSSD. No se puede comparar con la de otro aparato ni con la de otras personas.</li>
-              </ul>
-            </Explica>
+            <ExplicaVfcDisautonomia />
 
             <div className="oura-kpis">
               <Dato v={num(d.cardio?.vo2, 1)} u="ml/kg/min" t="VO2 máx (capacidad cardiovascular)" />

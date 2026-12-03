@@ -136,7 +136,7 @@ export function valoracionVfcNoche(porDia: Record<string, OuraDia>, date: string
 }
 
 /** Valoración de la variabilidad de los últimos 30 días: tendencia, días bajos, día de la semana y fase del ciclo. */
-export function valoracionVfc30(filas: Fila[], date: string, faseDe: (day: string) => Fase | null) {
+export function valoracionVfc30(filas: Fila[], date: string, faseDe: (day: string) => Fase | null, episodios?: string[]) {
   const s = filas.filter((r) => r.day > addDays(date, -30) && r.day <= date && r.value.noche?.vfc_media != null).map((r) => ({ day: r.day, y: r.value.noche!.vfc_media! }))
   if (s.length < 10) return []
   const m = media(s.map((p) => p.y))!
@@ -157,6 +157,41 @@ export function valoracionVfc30(filas: Fila[], date: string, faseDe: (day: strin
   const fol = media(s.filter((p) => { const f = faseDe(p.day); return f === 'folicular' || f === 'ovulatoria' }).map((p) => p.y))
   const lut = media(s.filter((p) => { const f = faseDe(p.day); return f === 'lutea' || f === 'menstrual' }).map((p) => p.y))
   if (fol != null && lut != null) out.push(`En la fase folicular tu media es de ${num(fol)} ms y en la lútea y la regla, de ${num(lut)} ms. ${lut < fol - 2 ? 'Es habitual que baje después de ovular, por la progesterona: por eso conviene comparar cada noche con la misma fase de otros ciclos.' : 'En tu caso apenas cambia con el ciclo.'}`)
-  out.push('Cuando haya episodios registrados en Disautonomía, aquí se compararán tus noches anteriores a cada episodio con tu media de la misma fase.')
+  out.push(...vfcAntesDeEpisodios(filas, date, faseDe, episodios))
+  return out
+}
+
+/** Grupo de fase para comparar: folicular (con la ovulación) o lútea (con la regla). */
+const grupoFase = (f: Fase | null) => (f === 'folicular' || f === 'ovulatoria' ? 'fol' : f === 'lutea' || f === 'menstrual' ? 'lut' : null)
+
+/**
+ * Variabilidad de la noche anterior a cada episodio de los últimos 30 días frente a la media de la misma fase del ciclo
+ * (desde la 0.39.0). La noche anterior a un día es la que Oura apunta en el día anterior. Sin episodios, lo dice.
+ */
+export function vfcAntesDeEpisodios(filas: Fila[], date: string, faseDe: (day: string) => Fase | null, episodios?: string[]): string[] {
+  if (!episodios) return ['Cuando haya episodios registrados en Disautonomía, aquí se compararán tus noches anteriores a cada episodio con tu media de la misma fase.']
+  const desde = addDays(date, -30)
+  const vfc = new Map(filas.filter((r) => r.value.noche?.vfc_media != null).map((r) => [r.day, r.value.noche!.vfc_media!]))
+  const dias30 = [...vfc.keys()].filter((d) => d > desde && d <= date)
+  const eps = [...new Set(episodios)].filter((d) => d > desde && d <= date)
+  if (!eps.length) return ['No hay episodios en los últimos 30 días: cuando los haya, aquí se comparará tu variabilidad de la noche anterior con tu media de la misma fase.']
+  const conEp = new Set(eps)
+  const comparadas: { dia: string; v: number; m: number }[] = []
+  for (const d of eps) {
+    const v = vfc.get(addDays(d, -1)) ?? vfc.get(d)
+    const g = grupoFase(faseDe(d))
+    const base = dias30.filter((x) => !conEp.has(x) && !conEp.has(addDays(x, 1)) && (g == null || grupoFase(faseDe(x)) === g)).map((x) => vfc.get(x)!)
+    const m = media(base)
+    if (v != null && m != null && base.length >= 3) comparadas.push({ dia: d, v, m })
+  }
+  if (!comparadas.length) return [`Hubo ${eps.length} ${eps.length === 1 ? 'día con episodio' : 'días con episodio'} en 30 días, pero sin variabilidad de Oura suficiente para compararla.`]
+  const v = media(comparadas.map((c) => c.v))!, m = media(comparadas.map((c) => c.m))!
+  const p = Math.round((100 * (v - m)) / m)
+  const bajas = comparadas.filter((c) => c.v < c.m * 0.9).length
+  const out = [`Antes de ${comparadas.length === 1 ? 'tu episodio' : `tus ${comparadas.length} episodios`} de los últimos 30 días, tu variabilidad de la noche fue de ${num(v)} ms de media, ${Math.abs(p) < 5 ? 'parecida a' : p < 0 ? `un ${-p} % por debajo de` : `un ${p} % por encima de`} tu media de la misma fase en noches sin episodio (${num(m)} ms).`]
+  if (comparadas.length >= 2) out.push(bajas >= Math.ceil(comparadas.length / 2)
+    ? `En ${bajas} de ${comparadas.length} la noche anterior fue claramente más baja: en tu caso, una variabilidad baja al despertar puede servir de aviso para ir con más calma ese día.`
+    : `${bajas ? `Solo en ${bajas} de ${comparadas.length}` : `En ninguno de los ${comparadas.length}`} la noche anterior fue claramente más baja: de momento no se ve un patrón claro.`)
+  out.push('Que coincidan no demuestra que una cosa cause la otra; con más episodios registrados la comparación será más fiable.')
   return out
 }

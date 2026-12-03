@@ -3,8 +3,9 @@ import { addDays } from '../../lib/dates'
 import { listDaily } from '../../store/repo'
 import { infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
+import { useEpisodios } from '../ciclo/useEpisodios'
 import { valoracionVfc30, valoracionVfcNoche } from '../oura/analisis'
-import { BarrasDias, Curva, Explica, Mano, Observacion, type Nivel } from '../oura/graficos'
+import { BarrasDias, Curva, Explica, ExplicaVfcDisautonomia, Mano, Observacion, type Nivel } from '../oura/graficos'
 import type { OuraDia } from '../oura/tipos'
 import { VfcNoche } from './PulsoDelDia'
 import type { RelojDia } from './tipos'
@@ -33,7 +34,8 @@ export function HojaVfc({ date, reloj, relojAyer, oura }: { date: string; reloj:
   const nivel: Nivel | null = n?.vfc_media == null || m30 == null ? null : n.vfc_media - m30 >= 2 ? 'bien' : n.vfc_media - m30 <= -5 ? 'mal' : 'regular'
   const lecturas = reloj?.vfc ?? []
   const vNoche = valoracionVfcNoche(porDia, date)
-  const v30 = valoracionVfc30(filas, date, faseDe).filter((t) => !t.startsWith('Cuando haya episodios'))
+  const epis = useEpisodios(addDays(date, -31), date)
+  const v30 = valoracionVfc30(filas, date, faseDe, epis.lista.map((e) => e.dia))
   const ult30 = filas.filter((r) => r.day > addDays(date, -30) && r.day <= date && r.value.noche?.vfc_media != null).map((r) => ({ day: r.day, y: r.value.noche!.vfc_media! }))
 
   return (
@@ -55,7 +57,8 @@ export function HojaVfc({ date, reloj, relojAyer, oura }: { date: string; reloj:
           {n?.vfc5 && n.dormir && <Curva titulo="Variabilidad de la noche (Oura)" valores={n.vfc5} inicio={n.dormir} paso={5} unidad="ms" color="var(--green)" />}
           {vNoche.length > 0 && <Observacion>{vNoche.map((t, i) => <p key={i}>{t}</p>)}</Observacion>}
           <BarrasDias titulo="Variabilidad media, 30 días" puntos={ult30} unidad="ms" lineas={m30 != null ? [{ y: Math.round(m30), texto: 'media' }] : []} colorDe={() => 'var(--green)'} />
-          {v30.length > 0 && <Observacion>{v30.map((t, i) => <p key={i}>{t}</p>)}</Observacion>}
+          {v30.length > 0 ? <Observacion>{v30.map((t, i) => <p key={i}>{t}</p>)}</Observacion> : <p className="muted small">La observación de los 30 días sale cuando haya al menos 10 noches con variabilidad.</p>}
+          <ExplicaVfcDisautonomia />
           <Explica>
             <p><b>Variabilidad (VFC)</b>: cuánto cambia el tiempo entre un latido y el siguiente, en milisegundos. Refleja el equilibrio del sistema nervioso autónomo: más alta, más modo descanso y recuperación; más baja, más modo alerta. Cada persona tiene su rango, así que compárala solo con tu media.</p>
             <p>La del reloj y la de Oura se calculan de forma distinta: compáralas por si suben o bajan a la vez, no por la cifra.</p>

@@ -1009,3 +1009,13 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .vfc-leyenda { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .vfc-o { color: var(--green); } .vfc-r { color: var(--red); }
 .vfc-ep { color: var(--red); font-weight: 700; }
+/* Energía del día · pacing (0.39.0) */
+.energia { border-left: 6px solid var(--line); }
+.energia.verde { border-left-color: var(--green); } .energia.ambar { border-left-color: var(--amber); } .energia.rojo { border-left-color: var(--red); }
+.energia-cab { display: flex; gap: .7rem; align-items: center; }
+.energia-luz { width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--line); }
+.energia-luz.verde { background: var(--green); } .energia-luz.ambar { background: var(--amber); } .energia-luz.rojo { background: var(--red); }
+.energia-titulo { font-size: 1.15rem; }
+.energia-consejo { margin: .5rem 0 .3rem; }
+.energia-factores { list-style: none; padding: 0; margin: .3rem 0 .4rem; }
+.energia-factores li { padding: .4rem 0; border-top: 1px solid var(--line); }

@@ -353,3 +353,18 @@ export function TiraDia({ clases }: { clases: string }) {
     </div>
   )
 }
+
+/** «La variabilidad y la disautonomía»: lo que significa la VFC en su caso. Sale en Oura Ring y en la hoja VFC de Disautonomía. */
+export function ExplicaVfcDisautonomia() {
+  return (
+    <Explica titulo="La variabilidad y la disautonomía">
+      <ul>
+        <li>La variabilidad refleja cómo se reparte el mando entre el sistema nervioso de alerta (simpático) y el de descanso (parasimpático), el mismo sistema que falla en la disautonomía.</li>
+        <li>En personas con taquicardia postural (POTS), los estudios encuentran de media una variabilidad más baja que en personas sanas.</li>
+        <li>Es un marcador, no la causa: no dice por qué se desregula el sistema, pero sí cuándo está más cargado.</li>
+        <li>Lo útil es tu tendencia: si antes de tus episodios la variabilidad baja varias noches seguidas, podrá servir de aviso. Por eso se comparan tus noches anteriores a cada episodio con tu media de la misma fase del ciclo (en la observación de arriba).</li>
+        <li>Oura la mide solo durante el sueño, con el método RMSSD. No se puede comparar con la de otro aparato ni con la de otras personas.</li>
+      </ul>
+    </Explica>
+  )
+}

@@ -21,10 +21,12 @@ const resumen = (t?: string | null) => {
   return s.length > 70 ? s.slice(0, 70).trimEnd() + '…' : s
 }
 
-export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie, debajo }: {
+export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie, debajo, encima }: {
   modulo: string; titulo: string; h1: string; ico: string; vacio: string; nombre: string; placeholder: string; pie: string
   /** Lo que va debajo de las anotaciones (en Ejercicio, lo que llega del reloj y del anillo). */
   debajo?: (date: string) => ReactNode
+  /** Lo que va encima de las anotaciones (en Ejercicio, la energía del día). */
+  encima?: (date: string) => ReactNode
 }) {
   const date = useParams().date ?? todayStr()
   const { value: d, set, state, retry } = useDaily<AnotacionesDia>(modulo, date)
@@ -38,6 +40,7 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
     <div>
       <h1>{h1}</h1>
       <DateNav date={date} base={'/' + modulo} sub={estado} />
+      {encima?.(date)}
       {state === 'error' && (
         <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>
       )}
