@@ -8,7 +8,7 @@ import { useOuraDia } from '../oura/useOuraDia'
 import { ConectarReloj } from '../reloj/Conectar'
 import { PulsoDelDia } from '../reloj/PulsoDelDia'
 import { useRelojDia } from '../reloj/useRelojDia'
-import { VfcDias } from '../reloj/VfcDias'
+import { HojaVfc } from '../reloj/HojaVfc'
 import { Constantes } from './Constantes'
 import { Editor } from './Editor'
 import { Grupos } from './Grupos'
@@ -20,8 +20,8 @@ import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, grupo
 import { useGrupos } from './useGrupos'
 
 /** Hojas de Disautonomía (desde la 0.26.0), en su orden. */
-type Hoja = 'pots' | 'hipotension' | 'tsi' | 'fc' | 'episodio'
-const HOJAS: [Hoja, string][] = [['pots', 'POTS'], ['hipotension', 'Hipotensión'], ['tsi', 'TSI'], ['fc', 'FC del día'], ['episodio', 'Episodio']]
+type Hoja = 'pots' | 'hipotension' | 'tsi' | 'fc' | 'vfc' | 'episodio'
+const HOJAS: [Hoja, string][] = [['pots', 'POTS'], ['hipotension', 'Hipotensión'], ['tsi', 'TSI'], ['fc', 'FC del día'], ['vfc', 'VFC'], ['episodio', 'Episodio']]
 const CLAVE_HOJA = 'nv-disautonomia-hoja'
 function hojaGuardada(): Hoja {
   try { const h = localStorage.getItem(CLAVE_HOJA) as Hoja | null; return h && HOJAS.some(([k]) => k === h) ? h : 'pots' } catch { return 'pots' }
@@ -95,11 +95,12 @@ export default function Disautonomia() {
           <Taquicardias d={d} set={set} date={date} reloj={reloj} />
         </fieldset>
         {!reloj && !oura && <p className="muted small">Sin pulso del reloj ni de Oura este día.</p>}
-        <VfcDias hasta={date} />
         <Section title="⌚ Conectar el reloj">
           <ConectarReloj />
         </Section>
       </>}
+
+      {hoja === 'vfc' && <HojaVfc date={date} reloj={reloj} relojAyer={relojAyer} oura={oura} />}
 
       {hoja === 'episodio' && <>
         <Grupos grupos={episodios} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />

@@ -46,6 +46,17 @@ function vfcOura(o: OuraDia | null): (number | null)[] {
   return suma.map((s, i) => (n[i] ? Math.round(s / n[i]) : null))
 }
 
+/** Curva de la variabilidad de la noche (de las 18:00 del día anterior a las 18:00), reloj y Oura. La usan el pulso del día
+ *  y la hoja «VFC» de Disautonomía (desde la 0.37.0). Sin datos, nada. */
+export function VfcNoche({ reloj: r, oura: o, relojAyer = null }: { reloj: RelojDia | null; oura: OuraDia | null; relojAyer?: RelojDia | null }) {
+  const vR0 = vfcReloj(r, relojAyer), vO0 = vfcOura(o)
+  const con = vR0.map((v, i) => (v != null || vO0[i] != null ? i : -1)).filter((i) => i >= 0)
+  if (!con.length) return null
+  const desde = Math.max(0, con[0] - 3), hasta = Math.min(VFC_N, con[con.length - 1] + 4)
+  return <CurvaDoble titulo="Variabilidad (VFC) de la noche" unidad="ms" inicio={horaMas('18:00', desde * VFC_PASO)} paso={VFC_PASO} alto={110}
+    series={[{ nombre: 'Reloj', valores: vR0.slice(desde, hasta), color: COLOR_RELOJ, unir: true, cerca: 3 }, { nombre: 'Oura', valores: vO0.slice(desde, hasta), color: COLOR_OURA }]} />
+}
+
 /** Pulso del día minuto a minuto (1440 casillas desde las 00:00). */
 const DIA_MIN = 1440
 /** Pulso a partir del cual una lectura se marca aparte en la curva (como los ratos de la tabla). */

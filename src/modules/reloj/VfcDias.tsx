@@ -7,7 +7,7 @@ import type { OuraDia } from '../oura/tipos'
 import { episodiosDe, gruposDe, sigla, type SintCfg, type SintDia } from '../sintomas/logica'
 import type { RelojDia } from './tipos'
 
-const PERIODOS: [number, string][] = [[14, '14 días'], [30, '30 días'], [60, '60 días']]
+const PERIODOS: [number, string][] = [[7, '7 días'], [14, '14 días'], [30, '30 días'], [60, '60 días']]
 const media = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null)
 
 /**
@@ -16,7 +16,7 @@ const media = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + 
  * y la de la víspera, para ver si la VFC baja antes de las disautonomías. Que coincida no demuestra la causa.
  */
 export function VfcDias({ hasta }: { hasta: string }) {
-  const [dias, setDias] = useState(30)
+  const [dias, setDias] = useState(7)
   const desde = addDays(hasta, -(dias - 1))
   const [datos, setDatos] = useState<{ oura: Daily<OuraDia>[]; reloj: Daily<RelojDia>[]; sint: Daily<SintDia>[] } | null>(null)
   const [cfg] = useSettings<SintCfg>('sintomas')
@@ -51,7 +51,7 @@ export function VfcDias({ hasta }: { hasta: string }) {
 
   const ms = (v: number | null) => (v == null ? '—' : `${v} ms`)
   return (
-    <Plegable id="vfc-dias" title="📈 Variabilidad (VFC) por días">
+    <Plegable id="vfc-dias" title="📈 Variabilidad (VFC) por días" abierto>
       <div className="seg sm" role="group" aria-label="Periodo">
         {PERIODOS.map(([n, l]) => <button type="button" key={n} className={dias === n ? 'on' : ''} aria-pressed={dias === n} onClick={() => setDias(n)}>{l}</button>)}
       </div>
@@ -59,14 +59,14 @@ export function VfcDias({ hasta }: { hasta: string }) {
         <>
           <div className="table-wrap" style={{ marginTop: '.6rem' }}>
             <table className="table vfc-resumen">
-              <thead><tr><th></th><th>Días con episodio</th><th>Víspera del episodio</th><th>Días sin episodio</th></tr></thead>
+              <thead><tr><th></th><th>Con episodio</th><th>Víspera</th><th>Sin episodio</th></tr></thead>
               <tbody>
                 <tr><td><strong>Oura</strong> <span className="muted small">(noche)</span></td><td>{ms(res.oura.con)}</td><td>{ms(res.oura.vispera)}</td><td>{ms(res.oura.sin)}</td></tr>
                 <tr><td><strong>Reloj</strong> <span className="muted small">(media del día)</span></td><td>{ms(res.reloj.con)}</td><td>{ms(res.reloj.vispera)}</td><td>{ms(res.reloj.sin)}</td></tr>
               </tbody>
             </table>
           </div>
-          <p className="muted small">{res.nCon ? `${res.nCon} ${res.nCon === 1 ? 'día' : 'días'} con episodio en el periodo.` : 'Ningún episodio en el periodo.'} Una VFC más baja de lo habitual suele indicar más carga para el sistema nervioso. Compara cada aparato consigo mismo: Oura mide de noche y el reloj en lecturas sueltas, y sus cifras no son intercambiables.</p>
+          <p className="muted small">{res.nCon ? `${res.nCon} ${res.nCon === 1 ? 'día' : 'días'} con episodio en el periodo.` : 'Ningún episodio en el periodo.'} «Víspera»: el día anterior a un episodio. Una VFC más baja de lo habitual suele indicar más carga para el sistema nervioso. Compara cada aparato consigo mismo: Oura mide de noche y el reloj en lecturas sueltas, y sus cifras no son intercambiables.</p>
           <div className="vfc-dias">
             {res.filas.map((f) => (
               <div key={f.day} className={'vfc-fila' + (f.eps ? ' con-ep' : '')}>
