@@ -23,9 +23,8 @@ export const pilares: PilarDef[] = [
   { id: 'diagnosticos', name: 'Diagnósticos', ico: '🩺', path: 'diagnosticos' },
   { id: 'analiticas', name: 'Analíticas', ico: '🧪', path: 'analiticas' },
   { id: 'microbiota', name: 'Microbiota', ico: '🦠', path: 'microbiota' },
-  // Biohacking y Trabajo introspectivo son módulos diarios (src/modules) que se abren desde aquí; sus rutas las crea la lista de módulos.
+  // Biohacking es un módulo diario (src/modules) que se abre desde aquí; su ruta la crea la lista de módulos.
   { id: 'biohacking', name: 'Biohacking', ico: '🌙', path: 'biohacking', enModulos: true },
-  { id: 'introspeccion', name: 'Trabajo introspectivo', ico: '💛', path: 'introspeccion', enModulos: true },
   { id: 'calendario', name: 'Calendario', ico: '📅', path: 'calendario', Page: Calendario },
   { id: 'pendientes', name: 'Pendientes', ico: '☑️', path: 'pendientes', Page: Pendientes },
   { id: 'preguntas', name: 'Preguntas', ico: '💬', path: 'preguntas', Page: Preguntas },

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSettings } from '../../store/useSettings'
-import { MENUS, aplicarAjuste, leerAjuste, leerCfg, type MenuId, type NutriCfg } from './logica'
+import { MENUS, aplicarAjuste, leerAjuste, leerCfg, nombreMenu, type MenuId, type NutriCfg } from './logica'
 
 /** Texto de un enlace de configuración (base64 para direcciones) a texto normal. */
 function descifrar(datos: string): string | null {
@@ -27,7 +27,7 @@ export default function CargarNutricion() {
     setEstado('guardando')
     try { await saveCfg(nuevo); nav('/nutricion', { replace: true }) } catch { setEstado('error') }
   }
-  const menus = (Object.keys(nuevo?.menus ?? {}) as MenuId[]).map((k) => `${MENUS[k] ?? k} (${nuevo!.menus![k]!.dias.length} días)`)
+  const menus = (Object.keys(nuevo?.menus ?? {}) as MenuId[]).map((k) => `${nombreMenu(nuevo, k)} (${nuevo!.menus![k]!.dias.length} días)`)
 
   return (
     <div>
@@ -73,6 +73,7 @@ export function CargarAjusteNutricion() {
   if (res?.platos) cambios.push(aj?.platos_partes && !aj.platos_kcal ? `reparto de las kilocalorías de ${res.platos} platos (verdura, proteína e hidratos)` : `kilocalorías de ${res.platos} platos`)
   if (aj?.tomas && res) for (const t of cfg?.tomas ?? []) { const c = aj.tomas[t.id]; if (c) cambios.push(`${t.nombre}: ${Object.entries(c).map(([k, v]) => `${k === 'hora' ? 'hora' : k === 'hasta' ? 'hasta' : k} ${v}`).join(', ')}`) }
   if (aj?.menu_fijo !== undefined) cambios.push(aj.menu_fijo ? `enseñar siempre el ${MENUS[aj.menu_fijo].toLowerCase()}` : 'enseñar el menú según el ciclo')
+  if (aj?.menu_pauta) cambios.push(`${aj.menu_pauta.nombre ?? MENUS.pauta}: ${aj.menu_pauta.dias.length} días, ${Object.keys(aj.menu_pauta.platos ?? {}).length} platos (sustituye a los menús folicular y lúteo en pantalla; tus tomas y horarios no cambian)`)
   if (aj?.kcal_min !== undefined) cambios.push(aj.kcal_min ? `cifra diaria pautada: ${aj.kcal_min} kcal` : 'sin cifra diaria pautada')
 
   return (

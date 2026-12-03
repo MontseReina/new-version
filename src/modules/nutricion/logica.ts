@@ -5,8 +5,11 @@ import { addDays, diffDays, fmtDate } from '../../lib/dates'
 import type { InfoDia } from '../ciclo/logica'
 import type { HidraDia } from '../hidratacion/logica'
 
-export type MenuId = 'folicular' | 'luteo'
-export const MENUS: { [k in MenuId]: string } = { folicular: 'Menú folicular', luteo: 'Menú lúteo' }
+/** 'pauta' (desde la 0.33.0): el menú semanal que pauta su nutricionista; si existe, manda sobre los dos menús por fase. */
+export type MenuId = 'folicular' | 'luteo' | 'pauta'
+export const MENUS: { [k in MenuId]: string } = { folicular: 'Menú folicular', luteo: 'Menú lúteo', pauta: 'Menú pautado' }
+/** Nombre de un menú: el del menú pautado lo pone la usuaria al cargarlo. */
+export const nombreMenu = (cfg: NutriCfg | null | undefined, id: MenuId) => (id === 'pauta' && cfg?.menu_pauta_nombre) || MENUS[id] || id
 
 export type TomaDef = {
   id: string
@@ -41,6 +44,8 @@ export type NutriCfg = {
   kcal_min?: number | null
   /** Menú que se enseña siempre, sea cual sea la fase del ciclo. Sin valor, el que toca según el ciclo. */
   menu_fijo?: MenuId | null
+  /** Nombre del menú pautado (p. ej. el de su nutricionista). */
+  menu_pauta_nombre?: string | null
   cena_fin_max?: string
   ayuno_max_h?: number
   agua_margen?: { antes_min?: number; despues_min?: number }
@@ -126,6 +131,12 @@ export interface MenuHoy { id: MenuId; menu: Menu | null; porque: string; indice
 /** Qué menú toca un día y por qué. Folicular desde la regla hasta la ovulación; lúteo desde la ovulación hasta la regla. */
 export function menuDe(cfg: NutriCfg, info: InfoDia | null, date: string): MenuHoy {
   const dow = (new Date(date + 'T12:00:00').getDay() + 6) % 7
+  // Menú pautado (desde la 0.33.0): uno por día de la semana, sea cual sea la fase del ciclo.
+  const pauta = cfg.menus?.pauta
+  if (pauta?.dias.length) {
+    const semana = info ? (Math.floor((info.dia - 1) / 7) % 2) + 1 : 1
+    return { id: 'pauta', menu: pauta, porque: `${nombreMenu(cfg, 'pauta')}: cada día de la semana, el suyo.`, indice: pauta.tipo === 'semana' ? dow % pauta.dias.length : 0, semana }
+  }
   const fijo = cfg.menu_fijo === 'folicular' || cfg.menu_fijo === 'luteo' ? cfg.menu_fijo : null
   const id: MenuId = fijo ?? (info?.fase === 'lutea' ? 'luteo' : 'folicular')
   const menu = cfg.menus?.[id] ?? null
@@ -339,6 +350,10 @@ export type AjusteCfg = {
   tomas?: { [id: string]: Partial<TomaDef> }
   menu_fijo?: MenuId | null
   kcal_min?: number | null
+  /** Menú pautado nuevo (desde la 0.33.0): sus platos y, por cada día de lunes a domingo, los platos de cada toma
+   *  por el NOMBRE de la toma. Una referencia que empieza por «=» es un plato que ya tiene, por su nombre.
+   *  Sustituye solo el menú pautado: tomas, horarios y los demás menús se conservan. */
+  menu_pauta?: { nombre?: string; nota?: string; platos?: { [id: string]: Plato }; dias: { [toma: string]: string[] }[] }
 }
 
 export function leerAjuste(texto: string): AjusteCfg | null {
@@ -351,7 +366,8 @@ export function leerAjuste(texto: string): AjusteCfg | null {
   if (x.platos_prot !== undefined && (!esObj(x.platos_prot) || Object.values(x.platos_prot).some((v) => v !== null && (typeof v !== 'number' || v < 0)))) return null
   if (x.proteina !== undefined && x.proteina !== null && !esObj(x.proteina)) return null
   if (x.tomas !== undefined && (!esObj(x.tomas) || Object.values(x.tomas).some((v) => !esObj(v)))) return null
-  if (x.menu_fijo !== undefined && x.menu_fijo !== null && x.menu_fijo !== 'folicular' && x.menu_fijo !== 'luteo') return null
+  if (x.menu_fijo !== undefined && x.menu_fijo !== null && x.menu_fijo !== 'folicular' && x.menu_fijo !== 'luteo' && x.menu_fijo !== 'pauta') return null
+  if (x.menu_pauta !== undefined && (!esObj(x.menu_pauta) || !Array.isArray(x.menu_pauta.dias) || x.menu_pauta.dias.some((d) => !esObj(d)))) return null
   return x as AjusteCfg
 }
 
@@ -397,5 +413,24 @@ export function aplicarAjuste(cfg: NutriCfg, aj: AjusteCfg): { patch: Partial<Nu
   }
   if (aj.menu_fijo !== undefined) patch.menu_fijo = aj.menu_fijo
   if (aj.kcal_min !== undefined) patch.kcal_min = aj.kcal_min
+  if (aj.menu_pauta) {
+    const mp = aj.menu_pauta
+    const todos = { ...(patch.platos ?? cfg.platos ?? {}), ...(mp.platos ?? {}) }
+    const porNombre = (n: string) => Object.entries(todos).find(([, p]) => p.nombre.toLowerCase() === n.toLowerCase())?.[0]
+    const idToma = (n: string) => (cfg.tomas ?? []).find((t) => t.nombre.toLowerCase() === n.toLowerCase() || t.id === n)?.id
+    const dias: MenuDia[] = mp.dias.map((d) => {
+      const out: MenuDia = {}
+      for (const [toma, refs] of Object.entries(d)) {
+        const id = idToma(toma)
+        if (!id) { if (!ignorados.includes(toma)) ignorados.push(toma); continue }
+        out[id] = refs.flatMap((r) => { const pid = r.startsWith('=') ? porNombre(r.slice(1)) : todos[r] ? r : undefined; if (!pid) { ignorados.push(r); return [] } return [pid] })
+      }
+      return out
+    })
+    patch.platos = todos
+    patch.menus = { ...(cfg.menus ?? {}), pauta: { tipo: 'semana', dias, ...(mp.nota ? { nota: mp.nota } : {}) } }
+    if (mp.nombre) patch.menu_pauta_nombre = mp.nombre
+    platos += Object.keys(mp.platos ?? {}).length
+  }
   return { patch, platos, tomas, ignorados }
 }

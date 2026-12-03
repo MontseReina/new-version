@@ -4,13 +4,12 @@ import { nowHM, todayStr } from '../../lib/dates'
 import { getDaily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
 import type { HidraCfg } from '../hidratacion/logica'
-import type { IntroCfg } from '../introspeccion/logica'
 import { aMin, type NutriCfg } from '../nutricion/logica'
 import type { SintCfg } from '../sintomas/logica'
 import type { SuplCfg } from '../suplementos/logica'
 import { apartadosDelDia, type DatosDia, type EstadoApartado } from './logica'
 
-const MODULOS = ['sintomas', 'suplementos', 'nutricion', 'hidratacion', 'introspeccion'] as const
+const MODULOS = ['sintomas', 'suplementos', 'nutricion', 'hidratacion'] as const
 type Dias = Pick<DatosDia, (typeof MODULOS)[number]>
 
 /** Lo que queda por rellenar hoy, apartado por apartado, como en Huma: una sola lista con lo pendiente y,
@@ -38,11 +37,10 @@ export function RegistroHoy() {
   const [suplCfg] = useSettings<SuplCfg>('suplementos')
   const [nutriCfg] = useSettings<NutriCfg>('nutricion')
   const [hidraCfg] = useSettings<HidraCfg>('hidratacion')
-  const [introCfg] = useSettings<IntroCfg>('introspeccion')
-  const listos = dias && sintCfg && suplCfg && nutriCfg && hidraCfg && introCfg
+  const listos = dias && sintCfg && suplCfg && nutriCfg && hidraCfg
   const apartados = useMemo(
-    () => (listos ? apartadosDelDia({ ...dias!, sintCfg, suplCfg, nutriCfg, hidraCfg, introCfg }, hoy, ahora) : []),
-    [listos, dias, sintCfg, suplCfg, nutriCfg, hidraCfg, introCfg, hoy, ahora],
+    () => (listos ? apartadosDelDia({ ...dias!, sintCfg, suplCfg, nutriCfg, hidraCfg }, hoy, ahora) : []),
+    [listos, dias, sintCfg, suplCfg, nutriCfg, hidraCfg, hoy, ahora],
   )
   if (!listos) return <section className="card hoy-ahora"><div className="hoy-ahora-head"><h2>Registro de hoy</h2></div><p className="muted small" style={{ padding: '0 .9rem .8rem' }}>Cargando…</p></section>
 

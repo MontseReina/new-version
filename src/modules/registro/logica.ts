@@ -2,8 +2,6 @@
  *  No cambia qué cuenta como registrado en cada área: solo lo reúne. Sin datos personales. */
 import type { HidraCfg, HidraDia } from '../hidratacion/logica'
 import { levantarHecho, objetivo, total } from '../hidratacion/logica'
-import type { IntroCfg, IntroDia } from '../introspeccion/logica'
-import { ejercicioActivo, escritas, paginas, PAGINAS } from '../introspeccion/logica'
 import type { NutriCfg, NutriDia } from '../nutricion/logica'
 import { hecha, limite, tomasDe, GRACIA_MIN } from '../nutricion/logica'
 import type { SintCfg, SintDia } from '../sintomas/logica'
@@ -31,7 +29,6 @@ export interface DatosDia {
   suplementos: SuplDia; suplCfg: SuplCfg | null
   nutricion: NutriDia; nutriCfg: NutriCfg | null
   hidratacion: HidraDia; hidraCfg: HidraCfg | null
-  introspeccion: IntroDia; introCfg: IntroCfg | null
 }
 
 type Base = Pick<EstadoApartado, 'id' | 'to' | 'ico' | 'nombre'>
@@ -99,17 +96,5 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
     out.push(partes.length ? { ...base, completo: false, faltan: partes.length, falta: partes.join(' · ') } : hecho(base))
   }
 
-  // Trabajo introspectivo: diario de la mañana, tres agradecimientos y el ejercicio de ahora.
-  {
-    const base = { id: 'introspeccion', to: 'introspeccion', ico: '💛', nombre: 'Trabajo introspectivo' }
-    const partes: string[] = []
-    const p = paginas(x.introspeccion.diario)
-    if (p < PAGINAS) partes.push(p > 0 ? `diario (${Math.floor(p)} de ${PAGINAS} páginas)` : 'diario de la mañana')
-    const g = escritas(x.introspeccion)
-    if (g < 3) partes.push(`agradecimientos (${g} de 3)`)
-    const act = ejercicioActivo(x.introCfg)
-    if (act && !x.introspeccion.hechos?.[act.id]) partes.push('ejercicio de ahora')
-    out.push(partes.length ? { ...base, completo: false, faltan: partes.length, falta: `Falta: ${enumera(partes)}` } : hecho(base))
-  }
   return out
 }

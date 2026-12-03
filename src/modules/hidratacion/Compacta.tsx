@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CHUPITO_ML, TAZA_ML, filaLevantar, levantarHecho, type PautaFila } from './logica'
+import { CHUPITO_ML, TAZA_ML, filaLevantar, levantarHecho, pastillas, type PautaFila } from './logica'
 import type { useHidra } from './useHidra'
 
 export type Hidra = ReturnType<typeof useHidra>
 
 /** Cantidades de agua de los botones rápidos (ml). */
-const VASOS = [100, 250, 300, 500]
+const VASOS = [100, 200, 250, 300, 500]
 
 /** Hidratación reducida, dentro de Nutrición e hidratación (desde la 0.33.0; antes en Disautonomía): el total del día, la pauta en el orden en que se toma
  *  (un toque la anota con su hora) y los botones rápidos. El desglose y la semana siguen en su pantalla; la pauta se edita al final de Nutrición e hidratación. */
@@ -17,6 +17,7 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
   const marTope = cfg?.mar_tope_ml ?? 0
   const pct = Math.min(100, Math.round((t / obj) * 100))
   const conCantidad = pauta.map((f, i) => [f, i] as const).filter(([f]) => f.agua_ml || f.mar_ml)
+  const pas = pastillas(cfg, d)
 
   return (
     <div className="card sint-grupo hidra-mini">
@@ -52,6 +53,10 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
 
         <div className="vaso-botones tres" style={{ marginTop: '.5rem' }}>
           {VASOS.map((ml) => <button type="button" key={ml} className="btn sm secondary" onClick={() => h.sumar('agua', `${ml} ml de agua`, ml)}>💧 + {ml} ml</button>)}
+        </div>
+        <div className="row between hidra-pastillas" style={{ marginTop: '.5rem' }}>
+          <button type="button" className="btn sm secondary" onClick={() => h.sumar('electrolito', 'pastilla de electrolitos')}>⚡ + pastilla de electrolitos</button>
+          <span className="small"><strong>{pas.total}</strong> {pas.total === 1 ? 'pastilla' : 'pastillas'} hoy{pas.pauta ? <span className="muted"> ({pas.pauta} de la pauta)</span> : null}</span>
         </div>
         <div className="vaso-botones" style={{ marginTop: '.35rem' }}>
           <button type="button" className="btn sm secondary" onClick={() => h.sumar('mar', 'chupito de agua de mar')}>🌊 + chupito de mar</button>

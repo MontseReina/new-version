@@ -4,7 +4,7 @@ import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
 import { CHUPITO_ML, TAZA_ML, nivel, objetivo, tocarLevantar, total, type HidraCfg, type HidraDia } from './logica'
 
-export type Bebida = 'agua' | 'mar' | 'caldo' | 'infusion' | 'cardo'
+export type Bebida = 'agua' | 'mar' | 'caldo' | 'infusion' | 'cardo' | 'electrolito'
 
 /** Registro de hidratación de un día y sus acciones (botones rápidos, pauta, al levantarse, deshacer).
  *  Lo comparten la pantalla de Hidratación y el bloque reducido de Nutrición e hidratación. */
@@ -32,11 +32,13 @@ export function useHidra(date: string) {
     if (k === 'caldo') aplicar({ caldo_tazas: (d.caldo_tazas ?? 0) + 1 }, TAZA_ML, txt, k)
     if (k === 'infusion') aplicar({ infusion_tazas: (d.infusion_tazas ?? 0) + 1 }, TAZA_ML, txt, k)
     if (k === 'cardo') aplicar({ cardo_tazas: (d.cardo_tazas ?? 0) + 1 }, TAZA_ML, txt, k)
+    // Una pastilla de electrolitos: se cuenta aparte y no suma mililitros.
+    if (k === 'electrolito') aplicar({ electrolitos: (d.electrolitos ?? 0) + 1 }, 0, txt, k)
   }
   const deshacer = () => {
     if (!ultimo) return
     const p = ultimo.previo
-    set({ agua_ml: p.agua_ml ?? null, mar_ml: p.mar_ml ?? null, caldo_tazas: p.caldo_tazas ?? null, infusion_tazas: p.infusion_tazas ?? null, cardo_tazas: p.cardo_tazas ?? null, total_ml: p.total_ml ?? null, pauta: p.pauta ?? {}, horas: p.horas ?? [], al_levantar: p.al_levantar ?? false })
+    set({ agua_ml: p.agua_ml ?? null, mar_ml: p.mar_ml ?? null, caldo_tazas: p.caldo_tazas ?? null, infusion_tazas: p.infusion_tazas ?? null, cardo_tazas: p.cardo_tazas ?? null, total_ml: p.total_ml ?? null, pauta: p.pauta ?? {}, horas: p.horas ?? [], al_levantar: p.al_levantar ?? false, electrolitos: p.electrolitos ?? null })
     setUltimo(null)
   }
   // Pauta: un toque anota las cantidades de esa fila; otro toque las quita.

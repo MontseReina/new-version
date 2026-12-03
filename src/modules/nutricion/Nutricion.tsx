@@ -15,7 +15,7 @@ import { useHidra } from '../hidratacion/useHidra'
 import type { SintDia } from '../sintomas/logica'
 import { horaLevantarse } from '../sintomas/levantarse'
 import {
-  AGUA_ANTES_POR_DEFECTO, AGUA_DESPUES_POR_DEFECTO, AYUNO_MAX_POR_DEFECTO, CENA_MAX_POR_DEFECTO, GRACIA_MIN, MENUS, estadosDe,
+  AGUA_ANTES_POR_DEFECTO, AGUA_DESPUES_POR_DEFECTO, AYUNO_MAX_POR_DEFECTO, CENA_MAX_POR_DEFECTO, GRACIA_MIN, nombreMenu, estadosDe,
   aMin, aHora, aguaDe, modeloDe, platoMarcado, PLATO_MODELOS, protObjetivo, anotada, avisosDe, ayuno, duracion, hecha, horarios, leerCfg, limite, menuDe, nivelDia, platosDe, semana, tomasDe,
   type Estado, type MenuId, type PlatoHoy, type NutriCfg, type NutriDia, type TomaDef, type TomaDia,
 } from './logica'
@@ -108,7 +108,7 @@ export default function Nutricion() {
       <div className={'card vaso-card ' + lv} style={{ gridTemplateColumns: '1fr' }}>
         <div>
           <div className="row between">
-            <strong>{MENUS[d.menu ?? menu.id]}</strong>
+            <strong>{nombreMenu(c, d.menu ?? menu.id)}</strong>
             <span className="vaso-total"><strong>{h.hechas}</strong> de {h.total} tomas</span>
           </div>
           <div className="muted small">{menu.porque}</div>
@@ -124,7 +124,7 @@ export default function Nutricion() {
 
       {avisosDe(c, date).map((a) => <div className="notice small" key={a}>{a}</div>)}
       {menu.menu?.nota && <p className="muted small">{menu.menu.nota}</p>}
-      {!menu.menu && <div className="notice small">No hay {MENUS[menu.id].toLowerCase()} cargado. Puedes registrar las tomas igualmente.</div>}
+      {!menu.menu && <div className="notice small">No hay {nombreMenu(c, menu.id).toLowerCase()} cargado. Puedes registrar las tomas igualmente.</div>}
 
       <fieldset className="sint" disabled={state === 'cargando'}>
         {defs.map((t) => <Ficha key={t.id} t={t} x={d.tomas?.[t.id]} cfg={c} hidra={hidra}
@@ -161,12 +161,8 @@ export default function Nutricion() {
         <p className="muted small">Cena: hora a la que empezaste y a la que terminaste (máximo {cenaMax}). Ayuno: del final de la cena a la primera toma del día (máximo {ayunoMax} h).</p>
       </Plegable>
 
-      <Plegable id="nutri-peso" title="Peso y composición corporal">
-        <Peso />
-      </Plegable>
-
-      {(['folicular', 'luteo'] as MenuId[]).map((id) => c.menus?.[id] && (
-        <Plegable key={id} id={'nutri-menu-' + id} title={MENUS[id] + ' completo'}>
+      {(c.menus?.pauta ? ['pauta'] as MenuId[] : ['folicular', 'luteo'] as MenuId[]).map((id) => c.menus?.[id] && (
+        <Plegable key={id} id={'nutri-menu-' + id} title={nombreMenu(c, id) + ' completo'}>
           <TablaMenu cfg={c} id={id} hoyIdx={menu.id === id ? menu.indice : -1} />
         </Plegable>
       ))}
@@ -196,15 +192,18 @@ export default function Nutricion() {
           <Field label="Sin agua antes de comer (min)"><input type="number" inputMode="numeric" min={0} defaultValue={c.agua_margen?.antes_min ?? AGUA_ANTES_POR_DEFECTO} key={'ma' + c.agua_margen?.antes_min} onBlur={(e) => void saveCfg({ agua_margen: { ...(c.agua_margen ?? {}), antes_min: Number(e.target.value) } })} /></Field>
           <Field label="Sin agua después de comer (min)"><input type="number" inputMode="numeric" min={0} defaultValue={c.agua_margen?.despues_min ?? AGUA_DESPUES_POR_DEFECTO} key={'md' + c.agua_margen?.despues_min} onBlur={(e) => void saveCfg({ agua_margen: { ...(c.agua_margen ?? {}), despues_min: Number(e.target.value) } })} /></Field>
         </div>
-        <Field label="Menú que se enseña">
+        {!c.menus?.pauta && <Field label="Menú que se enseña">
           <select value={c.menu_fijo ?? ''} onChange={(e) => void saveCfg({ menu_fijo: (e.target.value || null) as MenuId | null })}>
             <option value="">El que toca según el ciclo</option>
             <option value="folicular">Siempre el menú folicular</option>
             <option value="luteo">Siempre el menú lúteo</option>
           </select>
-        </Field>
+        </Field>}
         <h3>Cargar mis menús</h3>
         <Cargador guardar={saveCfg} />
+      </Plegable>
+      <Plegable id="nutri-peso" title="Peso y composición corporal">
+        <Peso />
       </Plegable>
     </div>
   )

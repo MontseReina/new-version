@@ -17,9 +17,11 @@ export type HidraDia = {
   horas?: Toque[]
   /** Vaso de agua y chupito de mar al levantarse, cuando la pauta no tiene una fila para ello. */
   al_levantar?: boolean
+  /** Pastillas de electrolitos tomadas con el botón (desde la 0.33.0), aparte de las de la pauta. */
+  electrolitos?: number | null
 }
 
-/** Un toque con su hora (HH:MM): qué se bebió (`agua`, `mar`, `caldo`, `infusion`, `cardo` o `pauta:<fila>`) y cuánto. */
+/** Un toque con su hora (HH:MM): qué se bebió (`agua`, `mar`, `caldo`, `infusion`, `cardo`, `electrolito` o `pauta:<fila>`) y cuánto. */
 export type Toque = { h: string; k: string; ml: number }
 
 export type PautaFila = { momento: string; que: string; agua_ml?: number; mar_ml?: number }
@@ -44,6 +46,16 @@ export const suma = (d: HidraDia) =>
   (d.agua_ml ?? 0) + (d.mar_ml ?? 0) + ((d.caldo_tazas ?? 0) + (d.infusion_tazas ?? 0) + (d.cardo_tazas ?? 0)) * TAZA_ML
 export const total = (d: HidraDia) => d.total_ml ?? suma(d)
 export const nivel = (t: number, obj: number): Nivel => (t >= obj ? 'verde' : t >= obj * 0.7 ? 'amarillo' : 'rojo')
+
+// ---------- Electrolitos ----------
+/** ¿Lleva la fila de la pauta una pastilla de electrolitos? */
+export const filaConPastilla = (f: PautaFila) => /pastilla|comprimido|electrol/i.test(f.que)
+/** Pastillas de electrolitos del día: las de las filas de la pauta ya anotadas y las del botón. */
+export function pastillas(c: HidraCfg | null, d: HidraDia) {
+  const pauta = (c?.pauta ?? []).filter((f, i) => d.pauta?.[i] && filaConPastilla(f)).length
+  const boton = d.electrolitos ?? 0
+  return { pauta, boton, total: pauta + boton }
+}
 
 // ---------- Al levantarse ----------
 /** Fila de la pauta que corresponde al momento de levantarse, o -1 si la pauta no tiene ninguna. */
