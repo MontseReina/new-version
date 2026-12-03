@@ -7,7 +7,7 @@ import { CHUPITO_ML, TAZA_ML, nivel, objetivo, tocarLevantar, total, type HidraC
 export type Bebida = 'agua' | 'mar' | 'caldo' | 'infusion' | 'cardo'
 
 /** Registro de hidratación de un día y sus acciones (botones rápidos, pauta, al levantarse, deshacer).
- *  Lo comparten la pantalla de Hidratación y el bloque reducido de Disautonomía. */
+ *  Lo comparten la pantalla de Hidratación y el bloque reducido de Nutrición e hidratación. */
 export function useHidra(date: string) {
   const daily = useDaily<HidraDia>('hidratacion', date)
   const { value: d, set } = daily

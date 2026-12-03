@@ -51,9 +51,10 @@ const NOMBRE_MOMENTO: { [k: string]: string } = Object.fromEntries(MOMENTOS)
 export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | null): EstadoApartado[] {
   const out: EstadoApartado[] = []
 
-  // Disautonomía y Ciclo menstrual: los apartados de cada pantalla que piden respuesta cada día.
+  // Disautonomía, Signos y síntomas y Ciclo menstrual: los apartados de cada pantalla que piden respuesta cada día.
   for (const [pagina, base] of [
     ['disautonomia', { id: 'disautonomia', to: 'disautonomia', ico: '🫀', nombre: 'Disautonomía' }],
+    ['sintomas', { id: 'signos', to: 'signos', ico: '🩺', nombre: 'Signos y síntomas' }],
     ['ciclo', { id: 'sintomas', to: 'sintomas', ico: '🌸', nombre: 'Ciclo menstrual' }],
   ] as const) {
     const c = cumplSintomas(gruposDePagina(gruposDe(x.sintCfg), pagina), x.sintomas)
@@ -90,7 +91,7 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
 
   // Hidratación: el objetivo del día y el vaso con el chupito de mar al levantarse.
   {
-    const base = { id: 'hidratacion', to: 'disautonomia', ico: '💧', nombre: 'Hidratación' }
+    const base = { id: 'hidratacion', to: 'nutricion', ico: '💧', nombre: 'Hidratación' }
     const obj = objetivo(x.hidraCfg), tot = total(x.hidratacion)
     const partes: string[] = []
     if (!levantarHecho(x.hidraCfg, x.hidratacion)) partes.push('vaso y chupito al levantarte')

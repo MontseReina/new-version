@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
 import { Section } from '../../components/ui'
 import { addDays, todayStr } from '../../lib/dates'
 import { useDaily } from '../../store/useDaily'
-import { useSettings } from '../../store/useSettings'
-import { EditarPauta, HidraCompacta } from '../hidratacion/Compacta'
-import { useHidra } from '../hidratacion/useHidra'
 import { useOuraDia } from '../oura/useOuraDia'
 import { ConectarReloj } from '../reloj/Conectar'
 import { PulsoDelDia } from '../reloj/PulsoDelDia'
@@ -18,10 +15,8 @@ import { ReposoTSI } from './ReposoTSI'
 import { Taquicardias } from './Taquicardias'
 import { TensionesDia } from './TensionesDia'
 import { TestOrtostatico } from './TestOrtostatico'
-import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, conGruposNuevos, gruposDe, gruposDePagina, enlazarNauseas, type SintCfg, type SintDia } from './logica'
-
-/** Los grupos nuevos se añaden una sola vez por sesión, aunque la pantalla se pinte varias veces. */
-let anadidos = false
+import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, gruposDePagina, enlazarNauseas, type SintDia } from './logica'
+import { useGrupos } from './useGrupos'
 
 /** Hojas de Disautonomía (desde la 0.26.0), en su orden. */
 type Hoja = 'pots' | 'hipotension' | 'tsi' | 'fc' | 'episodio'
@@ -34,24 +29,17 @@ function hojaGuardada(): Hoja {
 /**
  * Disautonomía, en cinco hojas (desde la 0.26.0):
  * POTS (test de pie: tomas, FC y resultado) · Hipotensión (tensión del test, tensiones del día y su resultado) · TSI (FC en reposo)
- * · FC del día (pulso del reloj y de Oura, ratos altos y «Siento taquicardia ahora») · Episodio (episodios, los demás grupos del día e hidratación reducida).
+ * · FC del día (pulso del reloj y de Oura, ratos altos y «Siento taquicardia ahora») · Episodio (episodios y los demás grupos del día).
+ * La hidratación pasó a Nutrición e hidratación en la 0.33.0.
  * Escribe en el mismo registro diario que Ciclo menstrual ('sintomas'): lo ya anotado se conserva.
  */
 export default function Disautonomia() {
   const date = useParams().date ?? todayStr()
   const { value: d, set, state, retry } = useDaily<SintDia>('sintomas', date)
-  const [cfg, saveCfg] = useSettings<SintCfg>('sintomas')
-  useEffect(() => {
-    const nuevos = conGruposNuevos(cfg)
-    if (!nuevos || anadidos) return
-    anadidos = true
-    void saveCfg(nuevos)
-  }, [cfg, saveCfg])
-  const hidra = useHidra(date)
+  const { cfg, saveCfg, todos } = useGrupos()
   const oura = useOuraDia(date)
   const reloj = useRelojDia(date)
   const relojAyer = useRelojDia(addDays(date, -1))
-  const todos = gruposDe(cfg)
   /** Cambios de los grupos con «Náuseas» enlazada entre Digestión, Ehlers-Danlos y el episodio (0.29.1). */
   const setGrupos = (patch: SintDia | ((actual: SintDia) => SintDia)) =>
     set((a) => enlazarNauseas(a, { ...a, ...(typeof patch === 'function' ? patch(a) : patch) }, todos))
@@ -114,10 +102,6 @@ export default function Disautonomia() {
       {hoja === 'episodio' && <>
         <Grupos grupos={episodios} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
         <Grupos grupos={resto} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
-        <HidraCompacta date={date} h={hidra} />
-        <Section title="Editar mi pauta">
-          <EditarPauta h={hidra} />
-        </Section>
         <Section title="Editar mis grupos">
           <Editor grupos={todos} acciones={cfg?.acciones ?? []} guardar={(g) => void saveCfg({ grupos: g })} guardarAcciones={(a) => void saveCfg({ acciones: a })} />
         </Section>

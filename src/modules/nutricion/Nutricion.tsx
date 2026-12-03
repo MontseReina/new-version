@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState, Fragment } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
 import { Plato } from '../../components/Plato'
-import { Field, Plegable } from '../../components/ui'
+import { Field, Plegable, Section } from '../../components/ui'
 import { addDays, fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { getDaily, listDaily, type Daily } from '../../store/repo'
 import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
 import { infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
+import { EditarPauta, HidraCompacta } from '../hidratacion/Compacta'
 import type { HidraCfg, HidraDia } from '../hidratacion/logica'
+import { useHidra } from '../hidratacion/useHidra'
 import type { SintDia } from '../sintomas/logica'
 import { horaLevantarse } from '../sintomas/levantarse'
 import {
@@ -24,13 +26,16 @@ import { Reloj } from './Reloj'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
-/** Nutrición: el menú que toca según el ciclo, una ficha por toma con su estado y sus horas, y las reglas de horario. */
+/** Nutrición e hidratación: el menú que toca según el ciclo, una ficha por toma con su estado y sus horas, la hidratación
+ *  del día (desde la 0.33.0, antes en Disautonomía) y las reglas de horario. */
 export default function Nutricion() {
   const date = useParams().date ?? todayStr()
   const hoy = todayStr()
   const { value: d, set, state, rev, retry } = useDaily<NutriDia>('nutricion', date)
   const [cfg, saveCfg] = useSettings<NutriCfg>('nutricion')
-  const { value: hidra } = useDaily<HidraDia>('hidratacion', date)
+  // Hidratación (desde la 0.33.0 vive aquí): un solo registro para el bloque y para el agua junto a las comidas.
+  const hid = useHidra(date)
+  const hidra = hid.value
   const { value: sint } = useDaily<SintDia>('sintomas', date)
   const [hidraCfg] = useSettings<HidraCfg>('hidratacion')
   const { modelo, mapa } = useCiclo()
@@ -60,8 +65,8 @@ export default function Nutricion() {
     return () => { alive = false }
   }, [date, rev])
 
-  if (!cfg) return <div><h1>Nutrición</h1><p className="muted">Cargando…</p></div>
-  if (!defs.length) return <div><h1>Nutrición</h1><Vacio guardar={saveCfg} /></div>
+  if (!cfg) return <div><h1>Nutrición e hidratación</h1><p className="muted">Cargando…</p></div>
+  if (!defs.length) return <div><h1>Nutrición e hidratación</h1><Vacio guardar={saveCfg} /><HidraCompacta date={date} h={hid} /><Section title="Editar mi pauta de hidratación"><EditarPauta h={hid} /></Section></div>
 
   const h = horarios(c, d, date, hoy, ahoraMin)
   const kc = kcalDia(c, d, menu, date === hoy ? ahoraMin : null)
@@ -91,7 +96,7 @@ export default function Nutricion() {
 
   return (
     <div>
-      <h1>Nutrición</h1>
+      <h1>Nutrición e hidratación</h1>
       <DateNav date={date} base="/nutricion" sub={estado} />
       {state === 'error' && (
         <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>
@@ -127,6 +132,8 @@ export default function Nutricion() {
           pendiente={date === hoy && !d.tomas?.[t.id]?.estado && !anotada(d.tomas?.[t.id]) && limite(t) != null && ahoraMin > limite(t)! + GRACIA_MIN}
           esHoy={date === hoy} marcar={(e) => marcar(t, e)} poner={(p) => poner(t, p)} />)}
       </fieldset>
+
+      <HidraCompacta date={date} h={hid} />
 
       <Plegable id="nutri-semana" title="Resumen de la semana">
         <div className="table-wrap">
@@ -165,6 +172,9 @@ export default function Nutricion() {
       ))}
 
       <Equivalencias cfg={c} pr={pr} guardar={saveCfg} />
+      <Plegable id="nutri-pauta-hidra" title="Editar mi pauta de hidratación">
+        <EditarPauta h={hid} />
+      </Plegable>
       <Plegable id="nutri-ajustes" title="Mis horarios y reglas">
         <h3>Hora prevista de cada toma</h3>
         {defs.map((t, i) => (

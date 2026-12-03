@@ -3,7 +3,7 @@ import { SI_NO_EPISODIO, UNIDADES, type Detalle, type Tiempo } from './logica'
 type U = NonNullable<Tiempo['u']>
 
 /** Un tiempo: número y unidad («20» + min). Sin unidad elegida cuenta como la primera de `unidades`. */
-function CampoTiempo({ t, unidades, label, poner }: { t?: Tiempo | null; unidades: U[]; label: string; poner: (t: Tiempo | null) => void }) {
+export function CampoTiempo({ t, unidades, label, poner }: { t?: Tiempo | null; unidades: U[]; label: string; poner: (t: Tiempo | null) => void }) {
   const u = t?.u ?? unidades[0]
   return (
     <div className="epi-tiempo">

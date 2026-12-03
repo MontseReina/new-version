@@ -144,7 +144,7 @@ export default function Hidratacion() {
           <Field label="Agua de mar: tope (ml)"><input type="number" inputMode="numeric" step={10} min={0} defaultValue={marTope} key={'t' + marTope} onBlur={(e) => { const v = Number(e.target.value); if (v !== marTope) void saveCfg({ mar_tope_ml: v }) }} /></Field>
         </div>
         <p className="muted small">Pon 0 en el agua de mar si no quieres objetivo.</p>
-        <p className="muted small">La pauta se edita en Disautonomía, en «Hidratación» → «Editar mi pauta».</p>
+        <p className="muted small">La pauta se edita en Nutrición e hidratación, en «Editar mi pauta de hidratación».</p>
       </Section>
     </div>
   )

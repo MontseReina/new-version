@@ -8,8 +8,8 @@ export type Hidra = ReturnType<typeof useHidra>
 /** Cantidades de agua de los botones rápidos (ml). */
 const VASOS = [100, 250, 300, 500]
 
-/** Hidratación reducida, dentro de Disautonomía: el total del día, la pauta en el orden en que se toma
- *  (un toque la anota con su hora) y los botones rápidos. El desglose y la semana siguen en su pantalla; la pauta se edita al final de Disautonomía. */
+/** Hidratación reducida, dentro de Nutrición e hidratación (desde la 0.33.0; antes en Disautonomía): el total del día, la pauta en el orden en que se toma
+ *  (un toque la anota con su hora) y los botones rápidos. El desglose y la semana siguen en su pantalla; la pauta se edita al final de Nutrición e hidratación. */
 export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
   const { value: d, cfg, obj, t, lv, pauta, state } = h
   const mar = d.mar_ml ?? 0
@@ -66,7 +66,7 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
   )
 }
 
-/** «Editar mi pauta», al final de Disautonomía junto a «Editar mis grupos». */
+/** «Editar mi pauta de hidratación», al final de Nutrición e hidratación. */
 export function EditarPauta({ h }: { h: Hidra }) {
   return <EditorPauta pauta={h.pauta} guardar={(p, antes) => { void h.saveCfg({ pauta: p }); if (antes) h.recolocar(antes) }} />
 }

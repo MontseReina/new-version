@@ -22,12 +22,15 @@ export type Grupo = {
   /** En grupos con escala: qué significan el 0 y el 10. */
   min_txt?: string
   max_txt?: string
-  /** Pantalla en la que sale el grupo. Sin decir nada, los grupos 'detalle' van a Disautonomía y el resto a Ciclo menstrual. */
+  /** Pantalla en la que sale el grupo. Sin decir nada: los grupos 'detalle' van a Disautonomía; digestión, hambre, heces,
+   *  micciones y los de texto libre, a Signos y síntomas (desde la 0.33.0); el resto, a Ciclo menstrual. */
   pagina?: Pagina
 }
-export type Pagina = 'disautonomia' | 'ciclo'
-export const PAGINAS: [Pagina, string][] = [['disautonomia', 'Disautonomía'], ['ciclo', 'Ciclo menstrual']]
-export const paginaDe = (g: Grupo): Pagina => g.pagina ?? (g.tipo === 'detalle' ? 'disautonomia' : 'ciclo')
+export type Pagina = 'disautonomia' | 'sintomas' | 'ciclo'
+export const PAGINAS: [Pagina, string][] = [['disautonomia', 'Disautonomía'], ['sintomas', 'Signos y síntomas'], ['ciclo', 'Ciclo menstrual']]
+/** Grupos que, desde la 0.33.0, viven en Signos y síntomas: digestión, hambre, heces, micciones y texto libre. */
+export const esDeSignos = (g: Grupo) => ['hambre', 'heces', 'micciones', 'texto'].includes(g.tipo) || /^digest/.test(g.id) || /^digest/i.test(slug(g.nombre))
+export const paginaDe = (g: Grupo): Pagina => g.pagina ?? (g.tipo === 'detalle' ? 'disautonomia' : esDeSignos(g) ? 'sintomas' : 'ciclo')
 export const gruposDePagina = (gs: Grupo[], p: Pagina) => gs.filter((g) => paginaDe(g) === p)
 export type SintCfg = {
   grupos?: Grupo[]
@@ -345,6 +348,8 @@ export type SintDia = {
   texto?: { [grupo: string]: string }
   /** Tomas de constantes del día (frecuencia cardíaca, tensión, glucosa, saturación), cada una con su hora. */
   constantes?: Medida[]
+  /** Reacciones al comer (desde la 0.33.0): qué comí, cuánto después empezó, qué noté por aparatos, intensidad y qué hice. */
+  reacciones?: Reaccion[]
   /** Observaciones de los ratos a 100 lpm o más del pulso del día (reloj u Oura), por clave `reloj|HH:MM` u `oura|HH:MM`. */
   obs_ratos?: { [clave: string]: string }
 }
@@ -383,7 +388,9 @@ const NUEVAS_0291: { id: string; nombre: string; tras: string }[] = [
   { id: 'nauseas', nombre: 'Náuseas', tras: 'saciedad_precoz' },
   { id: 'dolor_de_cuello', nombre: 'Dolor de cuello', tras: 'dolor_articular' },
 ]
-/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1 y la 0.29.1 añadidas una sola vez, o null si no hay nada
+/** 0.33.0: digestión, hambre, heces, micciones y texto libre pasan de Ciclo menstrual a Signos y síntomas. */
+export const EXTRAS_0330 = 'signos-0.33.0'
+/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1, la 0.29.1 y la 0.33.0 añadidas una sola vez, o null si no hay nada
  *  que añadir (o si aún no tiene grupos guardados). */
 export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
   if (!c || !Array.isArray(c.grupos)) return null
@@ -416,6 +423,10 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
       return { ...g, opciones: ops }
     })
     extras.push(EXTRAS_0291)
+  }
+  if (!extras.includes(EXTRAS_0330)) {
+    grupos = grupos.map((g) => (g.tipo !== 'detalle' && esDeSignos(g) && (g.pagina ?? 'ciclo') === 'ciclo' ? { ...g, pagina: 'sintomas' as Pagina } : g))
+    extras.push(EXTRAS_0330)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
@@ -760,4 +771,55 @@ export function enlazarNauseas(antes: SintDia, despues: SintDia, grupos: Grupo[]
     det = { ...(det ?? {}), [e.g]: { ...(det?.[e.g] ?? {}), [e.o]: xs } }
   }
   return { ...despues, sel, det }
+}
+
+/** Una reacción al comer (desde la 0.33.0). Pensado para ver patrones de alimentos y de aparatos afectados. */
+export type Reaccion = {
+  /** Hora a la que empezó lo que notaste. */
+  hora?: string | null
+  /** Qué comiste o bebiste, con tus palabras. */
+  comida?: string | null
+  /** Cuánto después de comer empezó (clave de `REACCION_TRAS`). */
+  tras?: string | null
+  /** Signos y síntomas marcados (ids de `REACCION_SINTOMAS`). */
+  sintomas?: string[] | null
+  /** Otros signos y síntomas, con tus palabras. */
+  otros?: string | null
+  intensidad?: number | null
+  duracion?: Tiempo | null
+  /** Qué hice o qué tomé (antihistamínico, tumbarme…) y si mejoró. */
+  hice?: string | null
+  notas?: string | null
+  /** Plegada con «Guardar»; solo afecta a cómo se ve. */
+  guardado?: boolean | null
+}
+export const REACCION_TRAS: [string, string][] = [
+  ['15', 'menos de 15 min'], ['30', '15–30 min'], ['60', '30–60 min'], ['120', '1–2 h'], ['240', '2–4 h'], ['mas', 'más de 4 h'],
+]
+/** Signos y síntomas por aparato. Agrupados así porque los criterios de activación mastocitaria
+ *  piden síntomas en dos o más aparatos a la vez. */
+export const REACCION_APARATOS: { id: string; nombre: string; ico: string; sintomas: [string, string][] }[] = [
+  { id: 'piel', nombre: 'Piel', ico: '🌺', sintomas: [['rubor', 'Rubor o enrojecimiento'], ['sofoco', 'Sofoco o calor'], ['picor', 'Picor'], ['habones', 'Habones (ronchas)'], ['dermografismo', 'Dermografismo'], ['hinchazon_cara', 'Hinchazón de labios o párpados']] },
+  { id: 'digestivo', nombre: 'Digestivo', ico: '🫃', sintomas: [['dolor_abdominal', 'Dolor abdominal o cólico'], ['nauseas', 'Náuseas'], ['vomitos', 'Vómitos'], ['diarrea', 'Diarrea o urgencia'], ['hinchazon', 'Hinchazón o gases'], ['reflujo', 'Ardor o reflujo'], ['picor_boca', 'Picor en boca o garganta']] },
+  { id: 'cardio', nombre: 'Cardiovascular', ico: '🫀', sintomas: [['taquicardia', 'Taquicardia o palpitaciones'], ['mareo', 'Mareo'], ['presincope', 'Sensación de desmayo'], ['hipotension', 'Tensión baja']] },
+  { id: 'respiratorio', nombre: 'Respiratorio', ico: '🫁', sintomas: [['congestion', 'Congestión o goteo nasal'], ['estornudos', 'Estornudos'], ['carraspeo', 'Carraspeo o garganta cerrada'], ['falta_aire', 'Falta de aire o pitos']] },
+  { id: 'neuro', nombre: 'Neurológico y general', ico: '🧠', sintomas: [['cefalea', 'Dolor de cabeza'], ['niebla', 'Niebla mental'], ['ansiedad', 'Ansiedad o sensación de alarma'], ['fatiga', 'Cansancio brusco'], ['frio', 'Escalofríos o frío']] },
+]
+export const REACCION_SINTOMAS: [string, string][] = REACCION_APARATOS.flatMap((a) => a.sintomas)
+/** Señales de alarma: con ellas, urgencias (112) sin esperar. */
+export const REACCION_ALARMA = ['falta_aire', 'carraspeo', 'hinchazon_cara', 'presincope']
+/** Aparatos afectados en una reacción. */
+export const aparatosDe = (r: Reaccion) => REACCION_APARATOS.filter((a) => a.sintomas.some(([k]) => (r.sintomas ?? []).includes(k)))
+/** Una reacción en una línea, para resúmenes e informes. */
+export function textoReaccion(r: Reaccion): string {
+  const nombres = (r.sintomas ?? []).map((k) => REACCION_SINTOMAS.find(([x]) => x === k)?.[1] ?? k)
+  return [
+    r.hora,
+    r.comida && `tras ${r.comida}`,
+    r.tras && `(${REACCION_TRAS.find(([k]) => k === r.tras)?.[1] ?? r.tras} después)`,
+    nombres.length && nombres.join(', ').toLowerCase(),
+    r.otros,
+    r.intensidad != null && `intensidad ${r.intensidad}/10`,
+    textoTiempo(r.duracion) && `duró ${textoTiempo(r.duracion)}`,
+  ].filter(Boolean).join(' · ') || 'sin datos'
 }
