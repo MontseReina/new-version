@@ -79,6 +79,9 @@ type Doc = {
   fc_altas?: { hora: string; fc: number; min: number }[]
   vfc?: Punto[]
   spo2?: Punto[]
+  /** Pasos: [HH:MM, pasos de ese intervalo] y su suma del día (desde la 0.36.0). */
+  pasos_puntos?: Punto[]
+  pasos?: number
   fuentes?: string[]
   actualizado?: string
 }
@@ -119,6 +122,7 @@ function rehacer(d: Doc): Doc {
     }
     d.fc_altas = altas.map(({ fin: _f, ...a }) => a)
   }
+  if (d.pasos_puntos?.length) d.pasos = Math.round(d.pasos_puntos.reduce((a, p) => a + p[1], 0))
   if (d.ta?.length && fp.length) {
     d.ta = d.ta.map((t) => {
       if (t.fc != null) return t
@@ -168,6 +172,14 @@ function repartir(cuerpo: any): { porDia: Record<string, Doc>; metricas: string[
         const v = numero(p.qty)
         if (v == null) continue
         ;(doc(t.dia).vfc ??= []).push([t.hora, Math.round(v)])
+      } else if (nombre === 'step_count') {
+        // Pasos de cada intervalo; en el mismo minuto se suman.
+        const v = numero(p.qty)
+        if (v == null) continue
+        const pp = (doc(t.dia).pasos_puntos ??= [])
+        const mismo = pp.find((x) => x[0] === t.hora)
+        if (mismo) mismo[1] += v
+        else pp.push([t.hora, v])
       } else if (nombre === 'blood_oxygen_saturation' || nombre === 'oxygen_saturation') {
         let v = numero(p.qty)
         if (v == null) continue
@@ -197,6 +209,7 @@ async function guardar(userId: string, porDia: Record<string, Doc>) {
       fc_puntos: nuevo.fc_puntos ? unir(viejo.fc_puntos, nuevo.fc_puntos, (x) => x[0]) : viejo.fc_puntos,
       vfc: nuevo.vfc ? unir(viejo.vfc, nuevo.vfc, (x) => x[0]) : viejo.vfc,
       spo2: nuevo.spo2 ? unir(viejo.spo2, nuevo.spo2, (x) => x[0]) : viejo.spo2,
+      pasos_puntos: nuevo.pasos_puntos ? unir(viejo.pasos_puntos, nuevo.pasos_puntos, (x) => x[0]) : viejo.pasos_puntos,
       fc: { ...viejo.fc, ...nuevo.fc },
       fuentes: [...new Set([...(viejo.fuentes ?? []), ...(nuevo.fuentes ?? [])])],
       actualizado: ahora,

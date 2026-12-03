@@ -19,6 +19,9 @@ export type RelojDia = {
   vfc?: [string, number][]
   /** Saturación de oxígeno: [hora, %]. */
   spo2?: [string, number][]
+  /** Pasos (desde la 0.36.0): [hora, pasos de ese intervalo] y su suma del día. */
+  pasos_puntos?: [string, number][]
+  pasos?: number
   /** Apps de las que llegaron los datos (p. ej. Health Sync, HUAWEI Health). */
   fuentes?: string[]
   actualizado?: string

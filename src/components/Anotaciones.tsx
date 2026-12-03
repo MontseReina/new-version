@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { DateNav } from './DateNav'
 import { nowHM, todayStr } from '../lib/dates'
@@ -13,8 +13,10 @@ export type AnotacionesDia = { actividades?: Anotacion[] }
  * cada una guarda en su propio registro diario (`modulo`), con la lista en `actividades`.
  * Sirve para cruzarlo después con los episodios de Disautonomía de ese día.
  */
-export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie }: {
+export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie, debajo }: {
   modulo: string; titulo: string; h1: string; ico: string; vacio: string; nombre: string; placeholder: string; pie: string
+  /** Lo que va debajo de las anotaciones (en Ejercicio, lo que llega del reloj y del anillo). */
+  debajo?: (date: string) => ReactNode
 }) {
   const date = useParams().date ?? todayStr()
   const { value: d, set, state, retry } = useDaily<AnotacionesDia>(modulo, date)
@@ -59,6 +61,7 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
           </div>
         </div>
       </fieldset>
+      {debajo?.(date)}
       <p className="muted small">{pie}</p>
     </div>
   )

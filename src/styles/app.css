@@ -996,3 +996,4 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .hist-chip .dot { width: 9px; height: 9px; }
 .hist-anadir input { flex: 1; min-width: 9rem; }
 .hist-seguidas { list-style: none; padding: 0; margin: .3rem 0 0; } .hist-seguidas li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.ej-num { font-size: 1.4rem; } .ej-lista { list-style: none; padding: 0; margin: .25rem 0 0; } .ej-lista li { padding: .2rem 0; }

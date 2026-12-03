@@ -5,7 +5,7 @@ interface Respuesta { activo?: boolean; url?: string; ultima?: string | null; re
 
 const NOMBRES: Record<string, string> = {
   blood_pressure: 'tensión', heart_rate: 'pulso', resting_heart_rate: 'pulso en reposo',
-  heart_rate_variability: 'variabilidad', blood_oxygen_saturation: 'saturación',
+  heart_rate_variability: 'variabilidad', blood_oxygen_saturation: 'saturación', step_count: 'pasos',
 }
 const cuando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
 
@@ -61,7 +61,7 @@ export function ConectarReloj() {
           <ol className="small" style={{ paddingLeft: '1.2rem' }}>
             <li>En Health Auto Export: <b>Automatizaciones</b> → <b>Nueva automatización</b> → tipo <b>REST API</b>.</li>
             <li>En <b>URL</b>, pega la dirección. Formato <b>JSON</b>.</li>
-            <li>En <b>Datos</b>, elige Tensión arterial, Frecuencia cardíaca, Frecuencia cardíaca en reposo, Variabilidad de la frecuencia cardíaca y Saturación de oxígeno.</li>
+            <li>En <b>Datos</b>, elige Tensión arterial, Frecuencia cardíaca, Frecuencia cardíaca en reposo, Variabilidad de la frecuencia cardíaca, Saturación de oxígeno y Pasos (salen en Ejercicio).</li>
             <li>Activa la automatización y toca <b>Sincronizar ahora</b> para probar.</li>
           </ol>
         </div>
