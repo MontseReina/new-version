@@ -22,6 +22,8 @@ import {
 import { cantidadPara, FUENTE_POR_DEFECTO, FUENTES_PROTEINA } from './proteinas'
 import { fmtKcal, kcalConPlato, kcalDia, kcalOtro, protDia, RANGO_POR_DEFECTO } from './kcal'
 import { Peso } from './Peso'
+import { HistaminaDia, HistaminaToma } from './Histamina'
+import { catalogo, diaH, tomaH, type DiaH } from './histamina'
 import { Reloj } from './Reloj'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -72,6 +74,8 @@ export default function Nutricion() {
   const kc = kcalDia(c, d, menu, date === hoy ? ahoraMin : null)
   const pr = protDia(c, d, menu)
   const ay = ayuno(c, ayer, d)
+  const hist = diaH(c, d, (t) => platosDe(c, menu, t.id))
+  const cat = catalogo(c)
   const lv = nivelDia(h, ay)
   const cenaMax = c.cena_fin_max ?? CENA_MAX_POR_DEFECTO
   const ayunoMax = c.ayuno_max_h ?? AYUNO_MAX_POR_DEFECTO
@@ -103,7 +107,7 @@ export default function Nutricion() {
       )}
 
       {date === hoy && <Reloj cfg={c} ayer={ayer} dia={d} levantar={horaLevantarse(sint, hidraCfg, hidra)} />}
-      <Balance cfg={c} pr={pr} kc={kc} esHoy={date === hoy} />
+      <Balance cfg={c} pr={pr} kc={kc} esHoy={date === hoy} hist={hist} />
 
       <div className={'card vaso-card ' + lv} style={{ gridTemplateColumns: '1fr' }}>
         <div>
@@ -130,7 +134,8 @@ export default function Nutricion() {
         {defs.map((t) => <Ficha key={t.id} t={t} x={d.tomas?.[t.id]} cfg={c} hidra={hidra}
           tocaba={d.tomas?.[t.id]?.nombres?.map((nombre, i) => ({ id: d.tomas![t.id].platos?.[i] ?? nombre, nombre })) ?? platosDe(c, menu, t.id)}
           pendiente={date === hoy && !d.tomas?.[t.id]?.estado && !anotada(d.tomas?.[t.id]) && limite(t) != null && ahoraMin > limite(t)! + GRACIA_MIN}
-          esHoy={date === hoy} marcar={(e) => marcar(t, e)} poner={(p) => poner(t, p)} />)}
+          esHoy={date === hoy} marcar={(e) => marcar(t, e)} poner={(p) => poner(t, p)} guardarCfg={saveCfg}
+          hist={tomaH(c, t, d.tomas?.[t.id], d.tomas?.[t.id]?.nombres?.map((nombre, i) => ({ id: d.tomas![t.id].platos?.[i] ?? nombre, nombre })) ?? platosDe(c, menu, t.id), cat)} />)}
       </fieldset>
 
       <HidraCompacta date={date} h={hid} />
@@ -138,11 +143,11 @@ export default function Nutricion() {
       <Plegable id="nutri-semana" title="Resumen de la semana">
         <div className="table-wrap">
           <table className="table nutri-sem">
-            <thead><tr><th>Día</th><th>Tomas</th><th>Saltadas</th><th>Cena</th><th>Ayuno</th></tr></thead>
+            <thead><tr><th>Día</th><th>Tomas</th><th>Saltadas</th><th>Cena</th><th>Ayuno</th><th>Histamina</th></tr></thead>
             <tbody>
               {semana(date).map((dia) => {
                 const v = porDia.get(dia)
-                if (!v || !Object.keys(v.tomas ?? {}).length) return <tr key={dia}><td><Link to={`/nutricion/${dia}`}>{fmtDate(dia)}</Link></td><td className="muted" colSpan={4}>Sin registrar</td></tr>
+                if (!v || !Object.keys(v.tomas ?? {}).length) return <tr key={dia}><td><Link to={`/nutricion/${dia}`}>{fmtDate(dia)}</Link></td><td className="muted" colSpan={5}>Sin registrar</td></tr>
                 const hh = horarios(c, v, dia, hoy, ahoraMin)
                 const aa = ayuno(c, porDia.get(addDays(dia, -1)) ?? null, v)
                 return (
@@ -152,13 +157,14 @@ export default function Nutricion() {
                     <td className="small">{hh.saltadas.length || '—'}</td>
                     <td className="small">{hh.cenaFin || hh.cenaIni ? <>{hh.cenaOk === false && <span className="dot amarillo" />}{hh.cenaIni ?? '—'}–{hh.cenaFin ?? '—'}</> : '—'}</td>
                     <td className="small">{aa.min != null ? <>{aa.ok ? '' : <span className="dot amarillo" />}{duracion(aa.min)}</> : '—'}</td>
+                    {(() => { const hh2 = diaH(c, v, (t) => platosDe(c, menuDe(c, infoDia(modelo, mapa, dia), dia), t.id)); return <td className="small" title={hh2.conH.map((q) => q.que).join(', ')}><span className={'dot ' + hh2.color} />{hh2.conH.length || ''}</td> })()}
                   </tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-        <p className="muted small">Cena: hora a la que empezaste y a la que terminaste (máximo {cenaMax}). Ayuno: del final de la cena a la primera toma del día (máximo {ayunoMax} h).</p>
+        <p className="muted small">Cena: hora a la que empezaste y a la que terminaste (máximo {cenaMax}). Ayuno: del final de la cena a la primera toma del día (máximo {ayunoMax} h). Histamina: alimentos con histamina y marcas de riesgo del día (verde ninguno, amarillo uno, rojo dos o más).</p>
       </Plegable>
 
       {(c.menus?.pauta ? ['pauta'] as MenuId[] : ['folicular', 'luteo'] as MenuId[]).map((id) => c.menus?.[id] && (
@@ -215,7 +221,7 @@ const coma = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2
 
 /** Lo que llevas del día, debajo de los relojes: proteína frente a la que pide el día (g/kg × peso deseado) y,
  *  debajo, las kilocalorías frente a la referencia. Las dos son un suelo que alcanzar, nunca un tope. */
-function Balance({ cfg, pr, kc, esHoy }: { cfg: NutriCfg; pr: ReturnType<typeof protDia>; kc: ReturnType<typeof kcalDia>; esHoy: boolean }) {
+function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<typeof protDia>; kc: ReturnType<typeof kcalDia>; esHoy: boolean; hist: DiaH }) {
   const obj = protObjetivo(cfg)
   const pct = obj ? Math.min(1, pr.comida / obj) : 0
   const llega = obj != null && pr.comida >= obj
@@ -248,6 +254,7 @@ function Balance({ cfg, pr, kc, esHoy }: { cfg: NutriCfg; pr: ReturnType<typeof 
           <Kcal kc={kc} esHoy={esHoy} />
         </>
       )}
+      <HistaminaDia h={hist} />
     </div>
   )
 }
@@ -312,9 +319,9 @@ function Kcal({ kc, esHoy }: { kc: ReturnType<typeof kcalDia>; esHoy: boolean })
 }
 
 /** Ficha de una toma: lo que tocaba, los cuatro toques y el bloque de horas. */
-function Ficha({ t, x, cfg, hidra, tocaba, pendiente, esHoy, marcar, poner }: {
+function Ficha({ t, x, cfg, hidra, tocaba, pendiente, esHoy, marcar, poner, guardarCfg, hist }: {
   t: TomaDef; x?: TomaDia; cfg: NutriCfg; hidra: HidraDia | null; tocaba: PlatoHoy[]; pendiente: boolean; esHoy: boolean
-  marcar: (e: Estado) => void; poner: (p: TomaDia) => void
+  marcar: (e: Estado) => void; poner: (p: TomaDia) => void; guardarCfg: (p: Partial<NutriCfg>) => Promise<void>; hist: ReturnType<typeof tomaH>
 }) {
   const e = x?.estado ?? null
   const agua = t.principal && hecha(x) ? aguaDe(cfg, x, hidra) : null
@@ -359,6 +366,7 @@ function Ficha({ t, x, cfg, hidra, tocaba, pendiente, esHoy, marcar, poner }: {
         </label>
       )}
       {e !== 'no' && x?.otro?.trim() && <OtroKcal o={kcalOtro(t, x, modeloDe(cfg, x))} conPlato={!!t.plato} />}
+      {e !== 'no' && <HistaminaToma h={hist} x={x} cfg={cfg} guardarCfg={guardarCfg} poner={poner} nombre={t.nombre} />}
       <div className="seg" role="group" aria-label={`Cómo ha ido: ${t.nombre}`}>
         {(t.plato && e && e !== 'hecha' && e !== 'no' ? [...estadosDe(t), [e, e === 'media' ? 'Media' : e === 'tres_cuartos' ? '¾' : 'Entera'] as const] : estadosDe(t)).map(([k, l]) => <button type="button" key={k} className={(e === k ? 'on ' : '') + 'e-' + k} aria-pressed={e === k} aria-label={k === 'tres_cuartos' ? 'Tres cuartos' : l} onClick={() => marcar(k)}>{l}</button>)}
       </div>

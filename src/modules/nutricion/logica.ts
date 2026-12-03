@@ -57,6 +57,9 @@ export type NutriCfg = {
   plato_modelo?: PlatoModelo | null
   /** Proteína mínima del día: gramos por kilo de peso deseado. Como las kilocalorías, es un suelo, nunca un tope. */
   proteina?: { g_kg?: number | null; peso_kg?: number | null; fuente?: string | null } | null
+  /** Semáforo de histamina (desde la 0.34.0): alimentos que la usuaria ha añadido o reclasificado
+   *  (mb muy baja · b baja · g zona gris · a alta). Mandan sobre el catálogo de `histamina.ts`. */
+  histamina?: { [alimento: string]: 'mb' | 'b' | 'g' | 'a' | null }
 }
 
 /** Gramos de proteína que pide el día (g/kg × peso deseado), o `null` si falta alguno de los dos. */
@@ -99,6 +102,8 @@ export type TomaDia = {
   plato?: PlatoDia
   /** Postres de la toma, por id de plato: `si` tomado, `no` no tomado. */
   postre?: { [id: string]: 'si' | 'no' | null }
+  /** Marcas de riesgo de histamina de la toma (desde la 0.34.0): 'sobras', 'conserva', 'descongelado'. */
+  hist?: string[] | null
 }
 export type NutriDia = {
   menu?: MenuId | null

@@ -986,3 +986,13 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .minuto.ok { border-color: color-mix(in srgb, var(--green) 50%, var(--line)); }
 .minuto.ok .minuto-dato { color: var(--green); font-weight: 700; }
 .minuto.on { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); }
+
+/* Semáforo de histamina (0.34.0) */
+.hist-dia { margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.hist-toma { margin: .35rem 0 .45rem; }
+.hist-toma > summary { cursor: pointer; list-style: none; }
+.hist-toma > summary::-webkit-details-marker { display: none; }
+.hist-cuerpo { padding: .4rem 0 .1rem; }
+.hist-chip .dot { width: 9px; height: 9px; }
+.hist-anadir input { flex: 1; min-width: 9rem; }
+.hist-seguidas { list-style: none; padding: 0; margin: .3rem 0 0; } .hist-seguidas li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
