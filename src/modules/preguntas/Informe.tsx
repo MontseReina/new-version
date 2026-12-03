@@ -98,8 +98,9 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
   const constantes = dias.flatMap((d) => (d.value.constantes ?? []).map((m) => ({ dia: d.day, m }))).filter(({ m }) => lineaMedida(m))
     .sort((a, b) => (a.dia + (a.m.hora ?? '')).localeCompare(b.dia + (b.m.hora ?? '')))
   const notas = grupos.filter((g) => g.tipo === 'texto').flatMap((g) =>
-    dias.filter((d) => d.value.texto?.[g.id]?.trim()).map((d) => ({ dia: d.day, texto: d.value.texto![g.id].trim() })),
-  )
+    dias.filter((d) => d.value.texto?.[g.id]?.trim()).map((d) => ({ dia: d.day, grupo: g.nombre, texto: d.value.texto![g.id].trim() })),
+  ).sort((a, b) => a.dia.localeCompare(b.dia))
+  const variasNotas = new Set(notas.map((n) => n.grupo)).size > 1
 
   // Suplementos
   const productos = (cfgSupl?.lista ?? []).filter((p) => vigente(p, hasta))
@@ -174,7 +175,7 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
         {notas.length > 0 && (
           <>
             <h3>Otros signos y síntomas</h3>
-            <ul className="small">{notas.map((n) => <li key={n.dia}>{fmtDate(n.dia)}: {n.texto}</li>)}</ul>
+            <ul className="small">{notas.map((n) => <li key={n.dia + n.grupo}>{fmtDate(n.dia)}{variasNotas && <span className="muted"> ({n.grupo})</span>}: {n.texto}</li>)}</ul>
           </>
         )}
 

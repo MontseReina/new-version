@@ -379,6 +379,7 @@ export const GRUPOS_DISAUTONOMIA: Grupo[] = [
     'Rubor o enrojecimiento', 'Sofocos', 'Picor', 'Habones (ronchas)', 'Dermografismo (marcas al rascar)', 'Congestión nasal',
     'Subluxación o luxación', 'Dolor articular', 'Dolor de cuello', 'Hematomas sin golpe', 'Piernas o manos moradas de pie', 'Manos y pies fríos',
   ) },
+  { id: 'signos_disautonomia', nombre: 'Signos y síntomas', tipo: 'texto', pagina: 'disautonomia' },
 ]
 /** 0.27.1: «Disfagia» en «Ehlers-Danlos y compresiones», detrás de «Vómitos después de comer». */
 export const EXTRAS_0271 = 'disautonomia-0.27.1-disfagia'
@@ -390,7 +391,9 @@ const NUEVAS_0291: { id: string; nombre: string; tras: string }[] = [
 ]
 /** 0.33.0: digestión, hambre, heces, micciones y texto libre pasan de Ciclo menstrual a Signos y síntomas. */
 export const EXTRAS_0330 = 'signos-0.33.0'
-/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1, la 0.29.1 y la 0.33.0 añadidas una sola vez, o null si no hay nada
+/** 0.35.0: texto libre «Signos y síntomas» en Disautonomía, justo debajo de «Ehlers-Danlos y compresiones». */
+export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
+/** Grupos de la usuaria con las novedades de la 0.24.0, la 0.27.1, la 0.29.1, la 0.33.0 y la 0.35.0 añadidas una sola vez, o null si no hay nada
  *  que añadir (o si aún no tiene grupos guardados). */
 export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
   if (!c || !Array.isArray(c.grupos)) return null
@@ -427,6 +430,15 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
   if (!extras.includes(EXTRAS_0330)) {
     grupos = grupos.map((g) => (g.tipo !== 'detalle' && esDeSignos(g) && (g.pagina ?? 'ciclo') === 'ciclo' ? { ...g, pagina: 'sintomas' as Pagina } : g))
     extras.push(EXTRAS_0330)
+  }
+  if (!extras.includes(EXTRAS_0350)) {
+    const nuevo = GRUPOS_DISAUTONOMIA.find((g) => g.id === 'signos_disautonomia')!
+    if (!grupos.some((g) => g.id === nuevo.id)) {
+      const tras = grupos.findIndex((g) => g.id === 'eds_compresiones')
+      grupos = [...grupos]
+      grupos.splice(tras < 0 ? grupos.length : tras + 1, 0, nuevo)
+    }
+    extras.push(EXTRAS_0350)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
