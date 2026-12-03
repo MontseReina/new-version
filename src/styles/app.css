@@ -998,3 +998,14 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .hist-anadir input { flex: 1; min-width: 9rem; }
 .hist-seguidas { list-style: none; padding: 0; margin: .3rem 0 0; } .hist-seguidas li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .ej-num { font-size: 1.4rem; } .ej-lista { list-style: none; padding: 0; margin: .25rem 0 0; } .ej-lista li { padding: .2rem 0; }
+/* VFC por días (0.37.0) */
+.vfc-dias { margin-top: .5rem; }
+.vfc-fila { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) 4.6rem 3.4rem; gap: .4rem; align-items: center; padding: .15rem 0; border-bottom: 1px solid var(--line); }
+.vfc-fila.con-ep { background: #fbe4e4; }
+.vfc-barras { display: grid; gap: 2px; }
+.vfc-barra { display: block; height: 6px; border-radius: 3px; }
+.vfc-barra.oura, .vfc-leyenda.oura { background: var(--green); }
+.vfc-barra.reloj, .vfc-leyenda.reloj { background: var(--red); }
+.vfc-leyenda { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.vfc-o { color: var(--green); } .vfc-r { color: var(--red); }
+.vfc-ep { color: var(--red); font-weight: 700; }

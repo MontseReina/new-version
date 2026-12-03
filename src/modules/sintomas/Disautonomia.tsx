@@ -8,6 +8,7 @@ import { useOuraDia } from '../oura/useOuraDia'
 import { ConectarReloj } from '../reloj/Conectar'
 import { PulsoDelDia } from '../reloj/PulsoDelDia'
 import { useRelojDia } from '../reloj/useRelojDia'
+import { VfcDias } from '../reloj/VfcDias'
 import { Constantes } from './Constantes'
 import { Editor } from './Editor'
 import { Grupos } from './Grupos'
@@ -94,6 +95,7 @@ export default function Disautonomia() {
           <Taquicardias d={d} set={set} date={date} reloj={reloj} />
         </fieldset>
         {!reloj && !oura && <p className="muted small">Sin pulso del reloj ni de Oura este día.</p>}
+        <VfcDias hasta={date} />
         <Section title="⌚ Conectar el reloj">
           <ConectarReloj />
         </Section>
