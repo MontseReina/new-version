@@ -5,14 +5,22 @@ import { nowHM, todayStr } from '../lib/dates'
 import { useDaily } from '../store/useDaily'
 
 /** Una anotación del día: la hora y lo que pasó, con mis palabras. */
-export type Anotacion = { hora?: string | null; que?: string | null }
+export type Anotacion = { hora?: string | null; que?: string | null; guardado?: boolean | null }
 export type AnotacionesDia = { actividades?: Anotacion[] }
 
 /**
  * Pantalla de anotaciones libres con hora, una por cosa (desde la 0.33.0). La usan Ejercicio y Emocional:
  * cada una guarda en su propio registro diario (`modulo`), con la lista en `actividades`.
  * Sirve para cruzarlo después con los episodios de Disautonomía de ese día.
+ * Desde la 0.37.0 cada anotación se pliega con «Guardar» y se abre con «Desplegar», como los episodios de Disautonomía.
  */
+/** Lo que se ve con la anotación plegada: el principio del texto, en una línea. */
+const resumen = (t?: string | null) => {
+  const s = (t ?? '').replace(/\s+/g, ' ').trim()
+  if (!s) return 'Sin texto'
+  return s.length > 70 ? s.slice(0, 70).trimEnd() + '…' : s
+}
+
 export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie, debajo }: {
   modulo: string; titulo: string; h1: string; ico: string; vacio: string; nombre: string; placeholder: string; pie: string
   /** Lo que va debajo de las anotaciones (en Ejercicio, lo que llega del reloj y del anillo). */
@@ -37,7 +45,14 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
         <div className="card sint-grupo">
           <h3>{ico} {titulo}</h3>
           {lista.length === 0 && <p className="muted small" style={{ marginTop: 0 }}>{vacio}</p>}
-          {lista.map((x, i) => (
+          {lista.map((x, i) => x.guardado ? (
+            <div className="depo epi-plegado" key={i}>
+              <div className="row between">
+                <span className="small anot-resumen"><strong>🕐 {x.hora || 'Sin hora'}</strong>{' · '}{resumen(x.que)}</span>
+                <button type="button" className="linkbtn" aria-expanded={false} aria-label={`Desplegar ${nombre} ${i + 1}`} onClick={() => poner(i, { guardado: null })}>Desplegar ▾</button>
+              </div>
+            </div>
+          ) : (
             <div className="depo" key={i}>
               <div className="row between">
                 <label className="row small" style={{ gap: '.4rem' }}>
@@ -54,6 +69,9 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
               </div>
               <textarea rows={3} aria-label={`Qué pasó en ${nombre} ${i + 1}`} placeholder={placeholder} style={{ width: '100%', marginTop: '.4rem' }}
                 value={x.que ?? ''} onChange={(e) => poner(i, { que: e.target.value || null })} />
+              <div className="row epi-guardar">
+                <button type="button" className="btn sm" aria-label={`Guardar y plegar ${nombre} ${i + 1}`} onClick={() => poner(i, { guardado: true })}>Guardar</button>
+              </div>
             </div>
           ))}
           <div className="row" style={{ marginTop: '.5rem' }}>
