@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fmtDate, fmtDateTime } from '../../lib/dates'
 import { DEMO } from '../../store/repo'
-import { conectar, desconectar, sincronizar, type EstadoOura } from './conexion'
+import { atajo, conectar, desconectar, sincronizar, type EstadoOura } from './conexion'
 
-const HORAS = 'Se actualiza al abrir la app, a las 10:30 y a las 22:00.'
+const HORAS = 'Se actualiza al abrir la app, a las 10:30, a las 22:00 y, con el atajo del iPhone, al cerrar la app de Oura.'
 
 /** Tarjeta de arriba de Oura Ring: estado de la conexión con el anillo. */
 export function TarjetaOura({ o, onDemo }: { o: EstadoOura; onDemo: () => void }) {
@@ -70,7 +70,56 @@ export function TarjetaOura({ o, onDemo }: { o: EstadoOura; onDemo: () => void }
             : 'Sin conectar. Al conectar, Oura te pide permiso; la app solo lee tus datos, no cambia nada en tu cuenta de Oura.'}
         </p>
       )}
+      {o.conectado && <AtajoIphone o={o} />}
       {o.error && <p className="error small" style={{ margin: '.3rem 0 0' }}>{o.error}</p>}
+    </div>
+  )
+}
+
+/**
+ * Atajo del iPhone (0.41.0): al cerrar la app de Oura, una automatización de Atajos llama a la dirección de la usuaria
+ * y La Loba trae los datos en ese momento (como el reloj con Health Auto Export). La dirección completa solo se ve al crearla.
+ */
+function AtajoIphone({ o }: { o: EstadoOura }) {
+  const [abierto, setAbierto] = useState(false)
+  const [url, setUrl] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [copiado, setCopiado] = useState(false)
+  const llamar = async (accion: 'atajo_activar' | 'atajo_desactivar') => {
+    setOcupado(true)
+    const u = await atajo(accion)
+    setUrl(u); setOcupado(false)
+  }
+  const copiar = async () => {
+    if (!url) return
+    try { await navigator.clipboard.writeText(url); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { /* sin portapapeles: se copia a mano */ }
+  }
+  return (
+    <div style={{ marginTop: '.5rem' }}>
+      <button type="button" className="linkbtn small" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        📲 Atajo del iPhone: {o.atajo || DEMO ? 'activo' : 'sin crear'}{o.atajoUltima ? ` · última llamada ${fmtDateTime(o.atajoUltima)}` : ''} {abierto ? '▴' : '▾'}
+      </button>
+      {abierto && <div className="small">
+        <p style={{ margin: '.3rem 0' }}>Al cerrar la app de Oura en el iPhone, La Loba trae tus datos en ese momento: no hay que esperar a las 10:30.</p>
+        {url ? <div className="reloj-url">
+          <div><b>Tu dirección</b> (funciona como una contraseña, no la compartas):</div>
+          <code className="small">{url}</code>
+          <div className="row" style={{ gap: '.5rem', marginTop: '.4rem' }}>
+            <button type="button" className="btn sm" onClick={() => void copiar()}>{copiado ? 'Copiada ✓' : 'Copiar dirección'}</button>
+          </div>
+          <ol style={{ paddingLeft: '1.2rem' }}>
+            <li>En <b>Atajos</b> → <b>Automatización</b> → <b>Nueva automatización</b> → <b>App</b> → elige <b>Oura</b> → marca <b>«Se cierra»</b> (quita «Se abre») → <b>Ejecutar inmediatamente</b> → <b>Siguiente</b> → <b>Nuevo atajo en blanco</b>.</li>
+            <li>Añade <b>Esperar</b> → 10 segundos (para que Oura termine de subir la noche).</li>
+            <li>Añade <b>Obtener contenido de URL</b> y pega la dirección. Toca la flechita → <b>Método: POST</b>.</li>
+            <li>Si quieres ver el resultado: añade <b>Obtener valor del diccionario</b> → clave <b>mensaje</b>, y después <b>Mostrar notificación</b> con ese valor. Te dirá tu disposición y tu sueño de hoy, o que Oura aún no tiene la noche.</li>
+            <li>Pruébalo: abre Oura, espera a que salgan las puntuaciones y ciérrala.</li>
+          </ol>
+        </div> : <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn sm" disabled={ocupado} onClick={() => void llamar('atajo_activar')}>{o.atajo ? 'Crear una dirección nueva' : 'Crear mi dirección'}</button>
+          {o.atajo && <button type="button" className="btn sm secondary" disabled={ocupado} onClick={() => void llamar('atajo_desactivar')}>Quitar el atajo</button>}
+        </div>}
+        {o.atajo && !url && <p className="muted" style={{ margin: '.3rem 0 0' }}>Crear una dirección nueva deja sin valor la anterior: habría que pegar la nueva en el atajo.</p>}
+      </div>}
     </div>
   )
 }

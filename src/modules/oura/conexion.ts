@@ -15,23 +15,28 @@ export interface EstadoOura {
   sinPermiso: string[]
   sincronizando: boolean
   error: string | null
+  /** Atajo del iPhone (0.41.0): ¿tiene clave? y última vez que llamó. */
+  atajo: boolean
+  atajoUltima: string | null
   /** Sube cada vez que llegan datos nuevos: la pantalla vuelve a leer. */
   vuelta: number
 }
 interface Respuesta {
   configurado?: boolean; conectado?: boolean; ultima?: string | null; motivo?: string; url?: string
   desde?: string | null; historico_completo?: boolean; historico_hasta?: string | null; sin_permiso?: string[]
+  atajo?: boolean; atajo_ultima?: string | null
 }
 
 let estado: EstadoOura = {
   conectado: DEMO ? true : null, configurado: !DEMO, ultima: null, desde: null, historicoCompleto: true, historicoHasta: null,
-  sinPermiso: [], sincronizando: false, error: null, vuelta: 0,
+  sinPermiso: [], sincronizando: false, error: null, vuelta: 0, atajo: false, atajoUltima: null,
 }
 const subs = new Set<() => void>()
 const poner = (p: Partial<EstadoOura>) => { estado = { ...estado, ...p }; subs.forEach((f) => f()) }
 const deRespuesta = (r: Respuesta): Partial<EstadoOura> => ({
   ultima: r.ultima ?? null, desde: r.desde ?? null, historicoCompleto: r.historico_completo ?? true,
   historicoHasta: r.historico_hasta ?? null, sinPermiso: r.sin_permiso ?? [],
+  ...(r.atajo !== undefined ? { atajo: r.atajo, atajoUltima: r.atajo_ultima ?? null } : {}),
 })
 
 let enCurso: Promise<void> | null = null
@@ -90,6 +95,17 @@ export async function desconectar(): Promise<void> {
     await invocar<Respuesta>('oura', { accion: 'desconectar' })
     poner({ conectado: false, error: null })
   } catch (e) { poner({ error: (e as Error).message }) }
+}
+
+/** Crea la dirección del atajo del iPhone (la anterior deja de valer) o la borra. Devuelve la dirección nueva. */
+export async function atajo(accion: 'atajo_activar' | 'atajo_desactivar'): Promise<string | null> {
+  if (DEMO) return accion === 'atajo_activar' ? 'https://…supabase.co/functions/v1/oura?t=CLAVE-DE-EJEMPLO' : null
+  poner({ error: null })
+  try {
+    const r = await invocar<Respuesta>('oura', { accion })
+    poner(deRespuesta(r))
+    return r.url ?? null
+  } catch (e) { poner({ error: (e as Error).message }); return null }
 }
 
 export function useOura(): EstadoOura {

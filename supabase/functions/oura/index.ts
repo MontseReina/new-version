@@ -7,6 +7,8 @@
 //      'url'          dirección de Oura para dar permiso
 //      'sincronizar'  trae los 3 últimos días y un tramo más del histórico del último año (la app repite mientras falte)
 //      'desconectar'  retira el permiso
+//      'atajo_activar' / 'atajo_desactivar'  crea (o borra) la clave del atajo del iPhone (0.41.0)
+//  · POST ?t=<clave> sin sesión → atajo del iPhone al cerrar la app de Oura: sincroniza ya y devuelve `mensaje`.
 //  · POST {accion:'auto'} sin sesión → lo llama la base de datos cada 30 minutos (supabase/oura-cron.sql):
 //      sincroniza a las 10:30 y a las 22:00 de la hora de cada usuaria, y mientras falte histórico.
 //
@@ -90,6 +92,9 @@ type Estado = {
   sin_permiso?: string[]
   /** DATOS_VERSION con la que se trajo el histórico. */
   version?: number
+  /** Atajo del iPhone (0.41.0): huella SHA-256 de su clave (la clave no se guarda) y última vez que llamó. */
+  atajo_hash?: string | null
+  atajo_ultima?: string | null
 }
 type Fila = { secret: Secreto; state: Estado }
 async function leerFila(userId: string): Promise<Fila | null> {
@@ -462,6 +467,8 @@ function resumen(fila: Fila) {
     historico_completo: !!s.historico_completo,
     historico_hasta: s.historico_hasta ?? null,
     sin_permiso: s.sin_permiso ?? [],
+    atajo: !!s.atajo_hash,
+    atajo_ultima: s.atajo_ultima ?? null,
   }
 }
 
@@ -544,6 +551,38 @@ async function automatica() {
   return { sincronizadas: hechas.length }
 }
 
+// ---------- Atajo del iPhone (0.41.0) ----------
+// La automatización de Atajos «al cerrar la app de Oura» llama a POST ?t=<clave>: se sincroniza en ese momento
+// y se devuelve `mensaje` (la disposición y el sueño de hoy, o que Oura aún no tiene la noche) para enseñarlo en una notificación.
+async function huella(texto: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+const mano = (n?: number) => (n == null ? '' : n >= 85 ? ' 👍' : n >= 70 ? ' 🫳' : ' 👎')
+async function porAtajo(clave: string) {
+  if (clave.length < 20) return { ok: false, mensaje: 'La dirección del atajo no es válida. Crea una nueva en La Loba → Oura Ring.' }
+  const { data, error } = await admin.from('integrations').select('user_id,secret,state').eq('provider', PROVIDER).eq('state->>atajo_hash', await huella(clave)).maybeSingle()
+  if (error) throw new Error(error.message)
+  const f = data as (Fila & { user_id: string }) | null
+  if (!f) return { ok: false, mensaje: 'La dirección del atajo ya no vale. Crea una nueva en La Loba → Oura Ring y pégala en el atajo.' }
+  const userId = f.user_id
+  // Si se acaba de sincronizar (menos de 2 minutos), no se repite.
+  const reciente = f.state?.ultima && Date.now() - new Date(f.state.ultima).getTime() < 2 * 60 * 1000
+  if (!reciente) {
+    const r = await sincronizar(userId)
+    if (!r.conectado) return { ok: false, mensaje: 'Oura está desconectado de La Loba. Vuelve a conectarlo en La Loba → Oura Ring.' }
+  }
+  const fila = await leerFila(userId)
+  if (fila) await guardarFila(userId, { secret: fila.secret, state: { ...fila.state, atajo_ultima: new Date().toISOString() } })
+  const hoy = hoyEn(await zonaDe(userId))
+  const { data: doc } = await admin.from('entries').select('value').eq('user_id', userId).eq('module', MODULO).eq('kind', 'dia').eq('day', hoy).is('deleted_at', null).maybeSingle()
+  const v = (doc as { value?: Doc } | null)?.value as Record<string, any> | undefined
+  const disp = v?.disposicion?.puntuacion as number | undefined
+  const sue = v?.sueno?.puntuacion as number | undefined
+  if (disp == null && sue == null) return { ok: true, mensaje: 'Oura aún no tiene tu noche de hoy. Abre la app de Oura, espera a que salgan las puntuaciones y vuelve a cerrarla.' }
+  return { ok: true, mensaje: ['Oura en La Loba', disp != null ? `disposición ${disp}${mano(disp)}` : '', sue != null ? `sueño ${sue}${mano(sue)}` : ''].filter(Boolean).join(' · ') }
+}
+
 // ---------- Entrada ----------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -569,6 +608,13 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ error: 'Método no admitido' }, 405)
     const cuerpo = await req.json().catch(() => ({})) as { accion?: string }
 
+    // Atajo del iPhone: llega sin sesión, con su clave en la dirección.
+    const claveAtajo = url.searchParams.get('t')
+    if (claveAtajo !== null) {
+      if (!configurado) return json({ ok: false, mensaje: 'La conexión con Oura no está preparada en el servidor.' })
+      return json(await porAtajo(claveAtajo))
+    }
+
     if (cuerpo.accion === 'auto') {
       if (!configurado) return json({ sincronizadas: 0 })
       return json(await automatica())
@@ -590,6 +636,18 @@ Deno.serve(async (req) => {
       return json({ url: 'https://cloud.ouraring.com/oauth/authorize?' + q })
     }
     if (cuerpo.accion === 'sincronizar') return json(await sincronizar(userId))
+    if (cuerpo.accion === 'atajo_activar' || cuerpo.accion === 'atajo_desactivar') {
+      const fila = await leerFila(userId)
+      if (!fila) return json({ error: 'Primero conecta el anillo Oura.' }, 400)
+      if (cuerpo.accion === 'atajo_desactivar') {
+        await guardarFila(userId, { secret: fila.secret, state: { ...fila.state, atajo_hash: null } })
+        return json({ ...resumen({ ...fila, state: { ...fila.state, atajo_hash: null } }) })
+      }
+      const clave = b64url(crypto.getRandomValues(new Uint8Array(24)))
+      const state = { ...fila.state, atajo_hash: await huella(clave) }
+      await guardarFila(userId, { secret: fila.secret, state })
+      return json({ ...resumen({ ...fila, state }), url: `${SUPABASE_URL}/functions/v1/oura?t=${clave}` })
+    }
     if (cuerpo.accion === 'desconectar') {
       const fila = await leerFila(userId)
       if (fila?.secret?.access_token) {
