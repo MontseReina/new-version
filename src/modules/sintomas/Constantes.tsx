@@ -80,6 +80,69 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
     return enviarAEpisodio(a, i, ya ? null : { grupo: envio.grupo.id, opcion }, /postprand/i.test(envio.ops.find((o) => o.id === opcion)?.nombre ?? ''))
   })
   const nueva = () => { setEspAbierta(xs.length); set({ constantes: [...xs, horaAhora()] }) }
+  /** Toma en la que está abierto «Cambiar de momento» (clave del formulario) y aviso de dónde ha ido a parar (0.41.0). */
+  const [moviendo, setMoviendo] = useState<string | null>(null)
+  const [movida, setMovida] = useState<string | null>(null)
+  /**
+   * Reclasifica una toma ya guardada sin perder lo anotado (0.41.0): a otra medición fija (o a un minuto del test),
+   * a esporádica o a una disautonomía. Si la fija de destino ya tiene datos, la toma entra como «otra toma» de ese momento.
+   * Si estaba enviada a Episodio, se desune antes (y su episodio se quita si seguía vacío).
+   */
+  type Destino = { k: Momento; sub: number | null } | { esporadica: true } | { opcion: string }
+  const mover = (i: number, dest: Destino, nombre: string) => {
+    setMoviendo(null); setAbierta(null); setEspAbierta(null)
+    const aqui = 'k' in dest ? MOMS.some(([k]) => k === dest.k) : conEsporadicas
+    const hoja = 'k' in dest ? (esMomentoTest(dest.k) ? 'POTS' : 'Hipotensión') : 'Hipotensión'
+    setMovida(`Toma de las ${xs[i]?.hora ?? 'sin hora'} movida a «${nombre}».${aqui ? '' : ` La tienes en la hoja ${hoja}.`}${'opcion' in dest ? ' Completa el episodio en la hoja Episodio.' : ''}`)
+    set((a) => {
+      let d0: SintDia = a
+      if (a.constantes?.[i]?.episodio_de) d0 = { ...a, ...enviarAEpisodio(a, i, null) }
+      const lista = d0.constantes ?? []
+      const x = lista[i]
+      if (!x) return {}
+      const libre: Medida = { ...x, momento: null, min_de_pie: null, cuando: null, episodio_de: null }
+      if ('k' in dest) {
+        const n = lista.findIndex((z, m) => m !== i && z.momento === dest.k && (z.min_de_pie ?? null) === dest.sub)
+        const def = porDefectoMomento(dest.k, dest.sub)
+        if (n >= 0 && medidaConDatos(lista[n])) {
+          return { ...d0, constantes: lista.map((z, m) => (m === i ? { ...libre, cuando: dest.k, tipo: null, tipos: def.tipos } : z)) }
+        }
+        const nueva: Medida = { ...libre, ...def, tipo: null, posicion: def.posicion ?? x.posicion ?? null }
+        return { ...d0, constantes: lista.map((z, m) => (m === i ? nueva : z)).filter((_, m) => m !== n) }
+      }
+      if ('opcion' in dest) {
+        if (!envio) return {}
+        const post = /postprand/i.test(envio.ops.find((o) => o.id === dest.opcion)?.nombre ?? '')
+        return { ...d0, ...enviarAEpisodio({ ...d0, constantes: lista.map((z, m) => (m === i ? libre : z)) }, i, { grupo: envio.grupo.id, opcion: dest.opcion }, post) }
+      }
+      return { ...d0, constantes: lista.map((z, m) => (m === i ? libre : z)) }
+    })
+  }
+  /** Botón «Cambiar de momento» y sus opciones, para una toma ya guardada. */
+  const cambiarMomento = (x: Medida, i: number, clave: string) => {
+    const abierto = moviendo === clave
+    const actual = (k: Momento, sub: number | null) => x.momento === k && (x.min_de_pie ?? null) === sub
+    const ocupado = (k: Momento, sub: number | null) => xs.some((z, n) => n !== i && z.momento === k && (z.min_de_pie ?? null) === sub && medidaConDatos(z))
+    const fijasDest = MOMENTOS.flatMap(([k, l]) => subtomasDe(k).map((sub) => ({ k, sub, l: sub ? `${l} ${sub}′` : l })))
+      .filter((h) => !actual(h.k, h.sub))
+    const esEsp = !x.momento && !x.cuando && !x.episodio_de
+    return (
+      <div className="toma-mover">
+        <button type="button" className="linkbtn small" aria-expanded={abierto} onClick={() => setMoviendo(abierto ? null : clave)}>↔ Cambiar de momento {abierto ? '▴' : '▾'}</button>
+        {abierto && <div className="toma-bloque">
+          <p className="small muted" style={{ margin: '0 0 .3rem' }}>¿Te equivocaste al clasificarla? Elige dónde va. Se guarda todo lo anotado; solo cambia el momento. «+»: ese momento ya tiene toma y esta entra como otra toma suya.</p>
+          <div className="chips" role="group" aria-label="Mover esta toma a">
+            {fijasDest.map((h) => { const o = ocupado(h.k, h.sub); return <button type="button" key={h.k + (h.sub ?? '')} className="chip" onClick={() => mover(i, { k: h.k, sub: h.sub }, h.l)}>{h.l}{o ? ' +' : ''}</button> })}
+            {!esEsp && <button type="button" className="chip" onClick={() => mover(i, { esporadica: true }, 'Esporádicas')}>Esporádica</button>}
+          </div>
+          {envio && <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.4rem' }}>
+            <span className="small muted">¿Era una disautonomía?</span>
+            {envio.ops.filter((o) => x.episodio_de?.opcion !== o.id).map((o) => <button type="button" key={o.id} className="chip" onClick={() => mover(i, { opcion: o.id }, `Disautonomía ${o.corto.toLowerCase()}`)}>⚡ {o.corto}</button>)}
+          </div>}
+        </div>}
+      </div>
+    )
+  }
   // Al plegar una medición fija, se borran sus tomas sin nada anotado.
   const plegar = (m: Momento | null) => {
     const vacias = xs.filter((x) => abierta && x.momento === abierta && !medidaConDatos(x))
@@ -204,6 +267,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
           {i >= 0 && <button type="button" className="linkbtn small" onClick={() => quitar(i)}>{base ? 'Borrar esta toma' : 'Quitar'}</button>}
         </div>
         {i < 0 && date === todayStr() && <div className="muted small">La hora se pone sola al anotar el primer dato.</div>}
+        {i >= 0 && medidaConDatos(x) && cambiarMomento(x, i, clave)}
 
         <div className="toma-constantes">
           <div className="toma-tile">
@@ -443,6 +507,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         <span className="muted small">{hechas} de {MOMS.length} fijas</span>
       </div>
       <p className="muted small" style={{ margin: '.2rem 0 .3rem' }}>{intro ?? 'Frecuencia cardíaca, tensión arterial, glucosa y saturación. Toca un momento para rellenarlo.'}</p>
+      {movida && <div className="notice small row between" role="status">✓ {movida} <button type="button" className="linkbtn small" onClick={() => setMovida(null)}>Cerrar</button></div>}
       {conTest && <TestDePie modo="banner" tumbada={etiquetaMomento(S.tumbada)} inicio={tp.inicio ?? null} sentadaMin={tp.sentada?.min ?? null} hoy={date === todayStr()} reiniciar={(h) => ponerTest({ ...tp, inicio: h, sentada: null })} />}
       {deRelojVer.length > 0 && (
         <div className="reloj-pendientes">

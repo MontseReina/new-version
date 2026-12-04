@@ -67,10 +67,10 @@ export default function Disautonomia() {
 
       {hoja === 'pots' && <fieldset className="sint" disabled={state === 'cargando'}>
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" />
-        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST} esporadicas={false}
+        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST} esporadicas={false} grupos={episodios}
           titulo="🩺 Tomas del test" intro="Tumbada («Al levantarme») y de pie al 1, 3, 5 y 10 minutos («Poslevantarme»). En cada toma: FC, tensión y qué notas." />
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" sesion="tarde" />
-        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST_TARDE} esporadicas={false}
+        <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST_TARDE} esporadicas={false} grupos={episodios}
           titulo="🩺 Tomas del test de la tarde" intro="Tumbada («Tarde · tumbada») y de pie al 1, 3, 5 y 10 minutos («Tarde · de pie»). En cada toma: FC, tensión y qué notas." />
       </fieldset>}
 
