@@ -10,17 +10,8 @@ const LARGO = 2 * Math.PI * R
 const dos = (n: number) => String(n).padStart(2, '0')
 
 /** Un aro con el tiempo en el centro. `seg` = segundos transcurridos; sin `enMarcha` queda fijo y no enseña segundos. */
-function Aro({ seg, maxH, enMarcha, vacio, minutos }: { seg: number; maxH: number; enMarcha: boolean; vacio?: boolean; minutos?: boolean }) {
+function Aro({ seg, maxH, enMarcha, vacio }: { seg: number; maxH: number; enMarcha: boolean; vacio?: boolean }) {
   const parte = vacio ? 0 : Math.min(1, seg / (maxH * 3600))
-  if (minutos) return (
-    <svg viewBox="0 0 200 200" aria-hidden="true">
-      <circle className="reloj-fondo" cx="100" cy="100" r={R} />
-      <circle className="reloj-aro" cx="100" cy="100" r={R} strokeDasharray={LARGO} strokeDashoffset={LARGO * (1 - parte)} transform="rotate(-90 100 100)" />
-      <text className="reloj-uni" x="100" y="60" textAnchor="middle">minutos</text>
-      <text className="reloj-num" x="100" y="100" textAnchor="middle">{vacio ? '––' : Math.floor(seg / 60)}</text>
-      {!vacio && <text className="reloj-seg" x="100" y="136" textAnchor="middle">{enMarcha ? `${dos(seg % 60)} s` : 'parado'}</text>}
-    </svg>
-  )
   return (
     <svg viewBox="0 0 200 200" aria-hidden="true">
       <circle className="reloj-fondo" cx="100" cy="100" r={R} />
@@ -87,7 +78,7 @@ export function Reloj({ cfg, ayer, dia, levantar }: { cfg: NutriCfg; ayer: Nutri
   if (!levantar) {
     arriba = (
       <div className="reloj-uno ancho">
-        <Aro seg={0} maxH={LEVANTAR_MAX_MIN / 60} enMarcha={false} vacio minutos />
+        <Aro seg={0} maxH={LEVANTAR_MAX_MIN / 60} enMarcha={false} vacio />
         <div><strong>Desde que me levanté</strong><div className="muted small">Empieza al anotar tu primera tensión («Al levantarme» en Disautonomía → Constantes).</div></div>
       </div>
     )
@@ -98,8 +89,8 @@ export function Reloj({ cfg, ayer, dia, levantar }: { cfg: NutriCfg; ayer: Nutri
     const lv = seg > LEVANTAR_MAX_MIN * 60 ? 'rojo' : seg >= LEVANTAR_AVISO_MIN * 60 ? 'amarillo' : 'verde'
     const de = levantar.de === 'tension' ? 'primera tensión' : levantar.de === 'boton' ? 'botón «Me acabo de levantar»' : 'botón «al levantarme» de Hidratación'
     arriba = (
-      <div className={'reloj-uno ancho ' + lv} role="timer" aria-label={`Desde que me levanté: ${Math.floor(seg / 60)} minutos`}>
-        <Aro seg={seg} maxH={LEVANTAR_MAX_MIN / 60} enMarcha={enMarcha} minutos />
+      <div className={'reloj-uno ancho ' + lv} role="timer" aria-label={`Desde que me levanté: ${Math.floor(seg / 3600)} horas y ${Math.floor(seg / 60) % 60} minutos`}>
+        <Aro seg={seg} maxH={LEVANTAR_MAX_MIN / 60} enMarcha={enMarcha} />
         <div>
           <strong>Desde que me levanté</strong>
           <div className="small">A las {aHora(levantar.min)} ({de}).</div>
