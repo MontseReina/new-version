@@ -34,13 +34,15 @@ export function MarcaEpisodio({ m }: { m?: ReturnType<typeof marcaDia> }) {
   if (!m) return null
   return <i className={'m-epi' + (m.ingreso ? ' ingreso' : '')} aria-hidden="true">{m.siglas.join(' ')}</i>
 }
-/** Número del día; al lado, un punto blanco en la ovulación aproximada (proyección) y uno negro en la real (Oura). */
-export function NumDia({ d, aprox, real }: { d: string; aprox?: boolean; real?: boolean }) {
+/** Número del día; al lado, un punto blanco en la ovulación aproximada (proyección), uno negro en la real (Oura)
+ *  y un triángulo rojo la noche en que la temperatura pasa de negativa a positiva. */
+export function NumDia({ d, aprox, real, subida }: { d: string; aprox?: boolean; real?: boolean; subida?: boolean }) {
   return (
     <span className="num">
       {Number(d.slice(8))}
       {aprox && !real && <i className="m-ovu" aria-hidden="true" />}
       {real && <i className="m-ovu oura" aria-hidden="true" />}
+      {subida && <i className="m-sube" aria-hidden="true" />}
     </span>
   )
 }
@@ -98,6 +100,7 @@ export function pintaDia(mo: Modelo, m: Mapa, d: string) {
     info?.fertil ? 'ventana fértil' : '',
     info?.ovuAprox ? 'ovulación aproximada' : '',
     info?.ovuReal ? 'ovulación real (Oura)' : '',
+    info?.subida ? 'temperatura pasa a positivo' : '',
     info?.critica ? 'ventana crítica' : '',
   ].filter(Boolean).join(', ')
   return { info, reg, cls, txt }
@@ -115,7 +118,7 @@ export function Calendario({ mes, modelo, mapa, sel, onSel, epis }: { mes: strin
         const n = Number(d.slice(8))
         return (
           <button type="button" key={d} className={'ciclo-celda ' + cls + (d === sel ? ' sel' : '')} aria-pressed={d === sel} aria-label={`Día ${n}${txt ? ': ' + txt : ''}`} onClick={() => onSel(d)}>
-            <NumDia d={d} aprox={info?.ovuAprox} real={info?.ovuReal} />
+            <NumDia d={d} aprox={info?.ovuAprox} real={info?.ovuReal} subida={info?.subida} />
             <MarcaEpisodio m={epis?.[d]} />
             <span className="marcas" aria-hidden="true">
               {reg?.manchado && <i className={'m-man ' + reg.manchado} />}
@@ -135,6 +138,7 @@ export function Leyenda({ critica }: { critica: boolean }) {
       <span><i className="ciclo-celda fertil" /> Ventana fértil</span>
       <span><i className="m-ovu" /> Ovulación aprox. (proyección)</span>
       <span><i className="m-ovu oura" /> Ovulación real (Oura)</span>
+      <span><i className="m-sube" /> Temperatura pasa a positivo</span>
       {critica && <span><i className="ciclo-celda critica" /> Ventana crítica</span>}
       <span><i className="m-man rojo" /> Manchado</span>
     </div>

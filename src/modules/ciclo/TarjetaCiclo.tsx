@@ -56,8 +56,8 @@ export function TarjetaCiclo() {
           const m = epis.porDia[d]
           const etiqueta = `${fmtDate(d)}${p.txt ? ': ' + p.txt : ''}${m ? ', ' + textoMarca(m) : ''}`
           return d <= hoy
-            ? <button type="button" key={d} className={'ciclo-celda ' + p.cls} title={etiqueta} aria-label={etiqueta} onClick={() => abrir(d)}><NumDia d={d} aprox={p.info?.ovuAprox} real={p.info?.ovuReal} /><MarcaEpisodio m={m} /></button>
-            : <span key={d} className={'ciclo-celda ' + p.cls} title={etiqueta}><NumDia d={d} aprox={p.info?.ovuAprox} real={p.info?.ovuReal} /><MarcaEpisodio m={m} /></span>
+            ? <button type="button" key={d} className={'ciclo-celda ' + p.cls} title={etiqueta} aria-label={etiqueta} onClick={() => abrir(d)}><NumDia d={d} aprox={p.info?.ovuAprox} real={p.info?.ovuReal} subida={p.info?.subida} /><MarcaEpisodio m={m} /></button>
+            : <span key={d} className={'ciclo-celda ' + p.cls} title={etiqueta}><NumDia d={d} aprox={p.info?.ovuAprox} real={p.info?.ovuReal} subida={p.info?.subida} /><MarcaEpisodio m={m} /></span>
         })}
       </div>
       <div className="ciclo-leyenda" aria-hidden="true">
@@ -65,6 +65,7 @@ export function TarjetaCiclo() {
         <span><i className="ciclo-celda fertil" /> Fértil</span>
         <span><i className="m-ovu" /> Ovulación aprox.</span>
         <span><i className="m-ovu oura" /> Ovulación real</span>
+        <span><i className="m-sube" /> Temp. a positivo</span>
         {critica && <span><i className="ciclo-celda critica" /> Crítica</span>}
       </div>
       <LeyendaEpisodios lista={epis.lista} />

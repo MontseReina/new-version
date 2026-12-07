@@ -65,10 +65,19 @@ export interface Modelo {
   ovus: string[]
   /** Días de ovulación confirmados por la subida de temperatura de Oura, en orden. */
   ovusOura: string[]
+  /** Noches en que la temperatura de Oura pasa de negativa a positiva (triángulo rojo), en orden. */
+  subidas: string[]
 }
 
 /** Temperatura de una noche (desviación frente a la media, °C); la noche cuenta como el día en que se despierta. */
 export type Temp = { day: string; t: number | null }
+
+/** Noches en que la desviación de temperatura pasa de negativa (o 0) a positiva frente a la noche
+ *  anterior con anillo. Se marcan todas, para seguir cada paso a positivo; no confirman la ovulación. */
+export function subidasTemp(temps: Temp[]): string[] {
+  const serie = temps.filter((x): x is { day: string; t: number } => typeof x.t === 'number').sort((a, b) => a.day.localeCompare(b.day))
+  return serie.filter((p, i) => i > 0 && p.t > 0 && serie[i - 1].t <= 0).map((p) => p.day)
+}
 
 /** Subida de temperatura (adaptación de la regla «3 por encima de 6» del método sintotérmico):
  *  una noche que supera en 0,05 °C o más a la más alta de las 6 noches anteriores del mismo ciclo,
@@ -130,6 +139,7 @@ export function crearModelo(m: Mapa, cfg: CicloCfg, hoy: string, temps: Temp[] =
     critica: cfg.critica_dias ?? CRITICA_POR_DEFECTO,
     ovus: Object.keys(m).filter((k) => m[k]?.ovulacion).sort(),
     ovusOura: ovulacionesOura(temps, reglas, hoy),
+    subidas: subidasTemp(temps),
   }
 }
 
@@ -213,6 +223,8 @@ export interface InfoDia {
   /** Día de la ovulación aproximada (punto blanco) y de la real (punto negro). */
   ovuAprox: boolean
   ovuReal: boolean
+  /** La temperatura de Oura pasa esa noche de negativa a positiva. */
+  subida: boolean
   critica: boolean
 }
 
@@ -231,6 +243,7 @@ export function infoDia(mo: Modelo, m: Mapa, date: string): InfoDia | null {
     ovulacion: date === c.ovulacion,
     ovuAprox: date === c.ovuAprox,
     ovuReal: date === c.ovuReal,
+    subida: mo.subidas.includes(date),
     critica: mo.critica > 0 && date >= addDays(c.siguiente, -mo.critica) && date < c.siguiente,
   }
 }

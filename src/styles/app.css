@@ -594,6 +594,7 @@ details.pesadas > summary::after { content: '▸'; color: var(--muted); }
 .num { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .m-ovu { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text); box-sizing: border-box; flex: none; }
 .m-ovu.oura { background: var(--text); }
+.m-sube { display: inline-block; width: 0; height: 0; border-left: 5.5px solid transparent; border-right: 5.5px solid transparent; border-bottom: 10px solid var(--red); flex: none; }
 .ciclo-celda.ovu .m-ovu { border-color: var(--ink-deep); }
 .ciclo-celda.ovu .m-ovu.oura { background: var(--ink-deep); }
 .epi-titulo { font-size: .95rem; margin: .9rem 0 .3rem; }
