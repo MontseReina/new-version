@@ -907,3 +907,33 @@ export function textoReaccion(r: Reaccion): string {
     textoTiempo(r.duracion) && `duró ${textoTiempo(r.duracion)}`,
   ].filter(Boolean).join(' · ') || 'sin datos'
 }
+
+/** Minutos de margen para buscar el pulso del reloj de una tensión del reloj (0.40.3). */
+export const FC_TA_MIN = 5
+
+/** Tensiones del reloj de un día, cada una con su pulso: el que trae, o la lectura de pulso del reloj más cercana (±5 min). */
+export function tensionesRelojConPulso(reloj: { ta?: { hora: string; pas: number; pad: number; fc?: number }[]; fc_puntos?: [string, number, number][] } | null) {
+  const puntos = reloj?.fc_puntos ?? []
+  return (reloj?.ta ?? []).map((t) => {
+    if (t.fc != null) return t
+    const m = minHM(t.hora)
+    const c = puntos.filter(([h]) => Math.abs(minHM(h) - m) <= FC_TA_MIN).sort((a, b) => Math.abs(minHM(a[0]) - m) - Math.abs(minHM(b[0]) - m))[0]
+    return c ? { ...t, fc: c[1] } : t
+  })
+}
+
+/** Pone el pulso del reloj en las tomas sin FC que vienen de una tensión del reloj (guardadas desde el reloj o tecleadas con
+ *  las mismas cifras a ±5 min). No toca un pulso ya escrito. Devuelve las tomas nuevas, o null si no cambia nada. */
+export function completarPulsos(xs: Medida[], reloj: Parameters<typeof tensionesRelojConPulso>[0]): Medida[] | null {
+  const ta = tensionesRelojConPulso(reloj).filter((t) => t.fc != null)
+  if (!ta.length) return null
+  let cambia = false
+  const nuevas = xs.map((x) => {
+    if (x.fc != null) return x
+    const t = ta.find((r) => x.de_reloj === r.hora || (x.hora && x.pas === r.pas && x.pad === r.pad && Math.abs(minHM(x.hora) - minHM(r.hora)) <= 5))
+    if (!t) return x
+    cambia = true
+    return { ...x, fc: t.fc, fc_de_reloj: true }
+  })
+  return cambia ? nuevas : null
+}

@@ -1,9 +1,9 @@
 import { todayStr, nowHM } from '../../lib/dates'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, completarPulsos, tensionesRelojConPulso, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 /** Iconos de los botones de la toma (0.31.0). */
@@ -39,7 +39,14 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
   const S = SESIONES_TEST[MOMS.some(([k]) => MOMENTOS_TEST_TARDE.includes(k)) ? 'tarde' : 'manana']
   const tp = d[S.campo] ?? {}
   const ponerTest = (v: typeof tp) => set({ [S.campo]: v })
-  const reloj = relojDia?.ta ?? []
+  // Tensiones del reloj, cada una con su pulso (el del reloj de ese minuto o el más cercano, ±5 min) (0.40.3).
+  const reloj: TaReloj[] = tensionesRelojConPulso(relojDia)
+  // Las tomas que vienen del reloj y se quedaron sin pulso se completan solas. No pisa un pulso escrito a mano.
+  useEffect(() => {
+    const nuevas = completarPulsos(xs, relojDia)
+    if (nuevas) set({ constantes: nuevas })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [relojDia, xs])
   const [abierta, setAbierta] = useState<Momento | null>(null)
   const [otraDe, setOtraDe] = useState<string | null>(null)
   /** Esporádica desplegada (índice en `constantes`); las demás salen plegadas en una línea. */
