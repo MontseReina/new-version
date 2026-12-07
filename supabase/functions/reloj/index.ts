@@ -94,7 +94,13 @@ function partes(fecha: unknown): { dia: string; hora: string; hms: string } | nu
 }
 const numero = (v: unknown): number | null => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && isFinite(Number(v)) ? Number(v) : null)
 const minutos = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5))
-const deFuera = (p: any) => FUENTES_FUERA.some((re) => re.test(String(p?.source ?? '')))
+// Health Auto Export junta en un minuto las lecturas de varios aparatos y los nombra separados por «|» (p. ej. «Oura|Salud de HUAWEI»).
+// Solo se descarta el dato si TODAS sus fuentes son de fuera; si el reloj está entre ellas, se queda (0.40.4: antes se tiraba
+// el minuto entero y se perdía el pulso del reloj, también el de las tensiones, los días en que Oura pasaba su pulso a Salud).
+const deFuera = (p: any) => {
+  const fs = String(p?.source ?? '').split('|').map((x) => x.trim()).filter(Boolean)
+  return fs.length > 0 && fs.every((f) => FUENTES_FUERA.some((re) => re.test(f)))
+}
 
 /** Une listas por su hora: lo nuevo sustituye a lo que había a la misma hora. */
 function unir<T>(viejos: T[] | undefined, nuevos: T[], clave: (x: T) => string): T[] {
