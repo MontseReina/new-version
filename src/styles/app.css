@@ -1020,3 +1020,62 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .energia-consejo { margin: .5rem 0 .3rem; }
 .energia-factores { list-style: none; padding: 0; margin: .3rem 0 .4rem; }
 .energia-factores li { padding: .4rem 0; border-top: 1px solid var(--line); }
+/* Báscula de la histamina y tomas con dibujos (0.42.0) */
+.semaforo { --apagada: color-mix(in srgb, #fff 16%, var(--ink-deep)); display: inline-flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 999px; background: var(--ink-deep); flex: none; }
+.semaforo.tumbado { flex-direction: row-reverse; }
+.semaforo i { width: 13px; height: 13px; border-radius: 50%; background: var(--apagada); }
+.semaforo i.verde.on { background: color-mix(in srgb, var(--hist-verde) 72%, #7dffb4); }
+.semaforo i.amarillo.on { background: color-mix(in srgb, var(--hist-ambar) 65%, #ffe27a); }
+.semaforo i.rojo.on { background: color-mix(in srgb, var(--hist-rojo) 75%, #ff8a80); }
+.hist-dia-der { display: inline-flex; align-items: center; gap: .5rem; }
+.luces { display: inline-flex; gap: .9rem; font-variant-numeric: tabular-nums; margin: .25rem 0; }
+.luz { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: .3rem; }
+.luz.verde { background: var(--hist-verde); } .luz.amarillo { background: var(--hist-ambar); } .luz.rojo { background: var(--hist-rojo); }
+.tomas-dia { padding: 0; overflow: hidden; }
+.toma-dia { padding: .65rem .8rem; }
+.toma-dia + .toma-dia { border-top: 1px solid var(--line); }
+.toma-dia.on { background: color-mix(in srgb, var(--primary-soft) 38%, var(--card)); }
+.toma-dia-fila { display: flex; gap: .7rem; align-items: center; justify-content: space-between; }
+.toma-dia-izq { flex: 1; min-width: 0; }
+.toma-dia-nombre { display: flex; gap: .5rem; align-items: baseline; width: 100%; border: none; background: none; padding: 0 0 .25rem; text-align: left; cursor: pointer; }
+.dibujos { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; min-height: 2.3rem; }
+.dibujo { position: relative; width: 2.3rem; height: 2.3rem; padding: 0; border: none; border-bottom: 4px solid var(--hist-verde); border-radius: 8px; background: var(--hist-verde-suave); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.dibujo.amarillo { border-color: var(--hist-ambar); background: var(--hist-ambar-suave); }
+.dibujo.rojo { border-color: var(--hist-rojo); background: var(--hist-rojo-suave); }
+.dibujo.sel { outline: 2px solid var(--primary); }
+.dibujo b { position: absolute; top: -5px; right: -5px; min-width: 1.15rem; padding: 0 .2rem; border-radius: 999px; background: var(--primary); color: #fff; font-size: .7rem; line-height: 1.15rem; }
+.dibujo-texto { overflow-wrap: anywhere; }
+.racion { margin-top: .6rem; display: grid; gap: .4rem; }
+.racion .seg button { min-width: 2.6rem; }
+.toma-detalle { margin-top: .5rem; display: grid; gap: .5rem; }
+.toma-detalle .nutri-horas { margin: 0; }
+.bascula { margin: 0 0 1rem; }
+.bascula-cabeza { position: sticky; top: calc(3.1rem + env(safe-area-inset-top)); z-index: 5; background: var(--ink-deep); border-radius: var(--radius); padding: .5rem; display: grid; gap: .4rem; }
+@media (min-width: 900px) { .bascula-cabeza { top: 6.9rem; } }
+.bascula-tomas { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: .25rem; }
+.bascula-tomas button { min-width: 0; padding: .45rem .1rem; border: none; border-radius: 8px; background: color-mix(in srgb, #fff 12%, var(--ink-deep)); color: #fff; font-size: .71rem; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+.bascula-tomas button.on { background: var(--primary-soft); color: var(--ink-deep); font-weight: 700; }
+.bascula-lcd { display: flex; justify-content: space-between; gap: .6rem; padding: .3rem .6rem; border-radius: 6px; background: var(--lcd); color: var(--lcd-tinta); font-family: ui-monospace, Menlo, monospace; font-size: .88rem; }
+.bascula-lcd span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bascula-lcd span:last-child { white-space: nowrap; }
+.bascula-pasillos { display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; }
+.bascula-pasillos::-webkit-scrollbar { display: none; }
+.bascula-pasillos button { flex: none; padding: .35rem .6rem; border: none; border-radius: 999px; background: color-mix(in srgb, #fff 12%, var(--ink-deep)); color: #fff; font-size: .8rem; cursor: pointer; }
+.bascula-busca { margin: .6rem 0 0; }
+.pasillo { scroll-margin-top: 11.5rem; margin-top: .9rem; }
+@media (min-width: 900px) { .pasillo { scroll-margin-top: 15.6rem; } }
+.pasillo h3 { margin: 0 0 .15rem; color: var(--text); }
+.pasillo.altos h3 { color: var(--hist-rojo); }
+.teclas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: .5rem; margin-top: .35rem; }
+.tecla { --luz: var(--hist-verde); --suave: var(--hist-verde-suave); position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 92px; padding: .95rem .3rem .45rem; border: 2px solid var(--line); border-top: 6px solid var(--luz); border-radius: 12px; background: var(--card); cursor: pointer; text-align: center; overflow-wrap: anywhere; }
+.tecla.amarillo { --luz: var(--hist-ambar); --suave: var(--hist-ambar-suave); }
+.tecla.rojo { --luz: var(--hist-rojo); --suave: var(--hist-rojo-suave); }
+.tecla.on { border-color: var(--luz); background: var(--suave); }
+.tecla:active { transform: translateY(2px); }
+.tecla:focus-visible, .dibujo:focus-visible, .bascula-cabeza button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.tecla-n { position: absolute; top: 2px; left: 6px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tecla.on .tecla-n { top: 3px; left: 4px; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--luz); color: #fff; font-weight: 700; line-height: 1.15rem; }
+.tecla-emo { font-size: 1.75rem; line-height: 1.1; }
+.tecla-nombre { font-weight: 700; font-size: .8rem; line-height: 1.2; overflow-wrap: normal; }
+.tecla-med { font-size: .73rem; line-height: 1.2; color: var(--hist-rojo); font-weight: 700; }
+.tecla-obs { font-size: .73rem; line-height: 1.2; color: var(--muted); }

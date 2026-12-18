@@ -4,6 +4,7 @@
 import { addDays, diffDays, fmtDate } from '../../lib/dates'
 import type { InfoDia } from '../ciclo/logica'
 import type { HidraDia } from '../hidratacion/logica'
+import type { AlimDia } from './bascula'
 
 /** 'pauta' (desde la 0.33.0): el menú semanal que pauta su nutricionista; si existe, manda sobre los dos menús por fase. */
 export type MenuId = 'folicular' | 'luteo' | 'pauta'
@@ -91,6 +92,8 @@ export const modeloDe = (cfg: NutriCfg | null | undefined, x?: TomaDia): PlatoMo
 
 export type TomaDia = {
   estado?: Estado | null
+  /** Alimentos tocados en la báscula (desde la 0.42.0), en el orden en que se tocaron. */
+  alim?: AlimDia[] | null
   /** Hora a la que empieza y, en las principales, a la que termina (HH:MM). */
   ini?: string | null
   fin?: string | null
@@ -185,9 +188,33 @@ export function avisosDe(cfg: NutriCfg, date: string): string[] {
 }
 
 // ---------- Registro y horarios ----------
-export const tomasDe = (cfg: NutriCfg | null) => cfg?.tomas ?? []
-/** Anotada sin decir cuánto: tiene escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
-export const anotada = (t?: TomaDia) => !!t && !t.estado && (!!t.otro?.trim() || aMin(t.ini) != null || aMin(t.fin) != null)
+/** Las cinco tomas (desde la 0.42.0). Los ids son los de siempre («snack» es la media tarde), para que los días
+ *  anteriores se sigan leyendo; las horas salen de los ajustes de la usuaria. */
+export const TOMAS: TomaDef[] = [
+  { id: 'desayuno', nombre: 'Desayuno', hora: '10:00', principal: true },
+  { id: 'media_manana', nombre: 'Media mañana', hora: '12:00' },
+  { id: 'comida', nombre: 'Comida', hora: '14:00', principal: true },
+  { id: 'snack', nombre: 'Media tarde', hora: '17:00' },
+  { id: 'cena', nombre: 'Cena', hora: '20:00', principal: true },
+]
+/** Toma que existía antes de la báscula; solo sale en los días que la tienen. */
+const BATIDO: TomaDef = { id: 'batido', nombre: 'Batido', hora: '08:30' }
+/** Las tomas de un día. En un día con batido (anterior a la báscula), la media mañana solo cuenta si tiene algo. */
+export function tomasDe(cfg: NutriCfg | null, d?: NutriDia | null): TomaDef[] {
+  const suyas = cfg?.tomas ?? []
+  // Ajustes de antes de la báscula: el desayuno iba detrás del batido, así que su hora ya no vale.
+  const antiguos = suyas.some((t) => t.id === 'batido')
+  const defs = TOMAS.map((t): TomaDef => {
+    const c = suyas.find((x) => x.id === t.id)
+    if (!c) return t
+    return { ...c, nombre: t.nombre, principal: t.principal, ...(antiguos && t.id === 'desayuno' ? { hora: t.hora, hasta: undefined } : {}) }
+  })
+  const b = d?.tomas?.batido
+  if (!b || !(hecha(b) || b.estado === 'no')) return defs
+  return [{ ...BATIDO, ...(suyas.find((x) => x.id === 'batido') ?? {}) }, ...defs.filter((t) => t.id !== 'media_manana' || d!.tomas!.media_manana)]
+}
+/** Anotada sin decir cuánto: tiene alimentos de la báscula, escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
+export const anotada = (t?: TomaDia) => !!t && !t.estado && (!!t.alim?.length || !!t.otro?.trim() || aMin(t.ini) != null || aMin(t.fin) != null)
 export const hecha = (t?: TomaDia) => t?.estado === 'entera' || t?.estado === 'tres_cuartos' || t?.estado === 'media' || t?.estado === 'hecha' || anotada(t)
 /** Hora límite prevista de una toma, en minutos. */
 export const limite = (t: TomaDef) => aMin(t.hasta) ?? aMin(t.hora)
@@ -208,7 +235,7 @@ export interface Horarios {
 }
 
 export function horarios(cfg: NutriCfg, d: NutriDia, date: string, hoy: string, ahoraMin: number): Horarios {
-  const defs = tomasDe(cfg)
+  const defs = tomasDe(cfg, d)
   const saltadas: string[] = [], pendientes: string[] = []
   let hechas = 0
   for (const t of defs) {
@@ -234,10 +261,10 @@ export interface Ayuno {
 
 /** Ayuno nocturno: del final de la última toma hecha ayer a la primera toma hecha hoy. */
 export function ayuno(cfg: NutriCfg, ayer: NutriDia | null, d: NutriDia): Ayuno {
-  const defs = tomasDe(cfg)
+  const defs = tomasDe(cfg, d)
   const max = (cfg.ayuno_max_h ?? AYUNO_MAX_POR_DEFECTO) * 60
   let fin: number | null = null
-  for (const t of defs) { const x = ayer?.tomas?.[t.id]; if (hecha(x) && finDe(x) != null) fin = finDe(x) }
+  for (const t of tomasDe(cfg, ayer)) { const x = ayer?.tomas?.[t.id]; if (hecha(x) && finDe(x) != null) fin = finDe(x) }
   let ini: number | null = null
   for (const t of defs) { const x = d.tomas?.[t.id]; if (hecha(x) && aMin(x?.ini ?? x?.fin) != null) { ini = aMin(x?.ini ?? x?.fin); break } }
   if (fin == null) return { min: null, antesDe: null, ok: null }
@@ -251,10 +278,9 @@ export interface Ultima { nombre: string; hora: string; ayer: boolean; minutos: 
 /** La última comida con hora: la más tardía de hoy que ya haya pasado; si hoy no hay ninguna, la más tardía de ayer
  *  (la cena, si está registrada). `minutos` = los que han pasado hasta `ahoraMin`. */
 export function ultimaComida(cfg: NutriCfg, ayer: NutriDia | null, d: NutriDia, ahoraMin: number): Ultima | null {
-  const defs = tomasDe(cfg)
   const mejor = (dia: NutriDia | null, tope: number) => {
     let r: { nombre: string; fin: number } | null = null
-    for (const t of defs) { const x = dia?.tomas?.[t.id]; const f = finDe(x); if (hecha(x) && f != null && f <= tope && (!r || f >= r.fin)) r = { nombre: t.nombre, fin: f } }
+    for (const t of tomasDe(cfg, dia)) { const x = dia?.tomas?.[t.id]; const f = finDe(x); if (hecha(x) && f != null && f <= tope && (!r || f >= r.fin)) r = { nombre: t.nombre, fin: f } }
     return r
   }
   const h = mejor(d, ahoraMin)
@@ -267,9 +293,9 @@ export interface Nocturno { desdeNombre: string; desdeHora: string; finNombre: s
 /** Ayuno de la noche: desde la última comida con hora de ayer (la cena; si no, la anterior) hasta la primera
  *  toma de hoy. Mientras hoy no haya ninguna, sigue en marcha hasta `ahoraMin`; con la primera, se queda fijo. */
 export function ayunoNocturno(cfg: NutriCfg, ayer: NutriDia | null, d: NutriDia, ahoraMin: number): Nocturno | null {
-  const defs = tomasDe(cfg)
+  const defs = tomasDe(cfg, d)
   let desde: { nombre: string; fin: number } | null = null
-  for (const t of defs) { const x = ayer?.tomas?.[t.id]; const f = finDe(x); if (hecha(x) && f != null && (!desde || f >= desde.fin)) desde = { nombre: t.nombre, fin: f } }
+  for (const t of tomasDe(cfg, ayer)) { const x = ayer?.tomas?.[t.id]; const f = finDe(x); if (hecha(x) && f != null && (!desde || f >= desde.fin)) desde = { nombre: t.nombre, fin: f } }
   if (!desde) return null
   let primera: { nombre: string; ini: number } | null = null
   for (const t of defs) { const x = d.tomas?.[t.id]; const i = aMin(x?.ini) ?? aMin(x?.fin); if (hecha(x) && i != null && (!primera || i < primera.ini)) primera = { nombre: t.nombre, ini: i } }
@@ -280,7 +306,7 @@ export function ayunoNocturno(cfg: NutriCfg, ayer: NutriDia | null, d: NutriDia,
 /** Primera toma de hoy con hora (la que para el reloj de la noche y el de «desde que me levanté»). */
 export function primeraTomaHoy(cfg: NutriCfg, d: NutriDia): { nombre: string; ini: number } | null {
   let primera: { nombre: string; ini: number } | null = null
-  for (const t of tomasDe(cfg)) { const x = d.tomas?.[t.id]; const i = aMin(x?.ini) ?? aMin(x?.fin); if (hecha(x) && i != null && (!primera || i < primera.ini)) primera = { nombre: t.nombre, ini: i } }
+  for (const t of tomasDe(cfg, d)) { const x = d.tomas?.[t.id]; const i = aMin(x?.ini) ?? aMin(x?.fin); if (hecha(x) && i != null && (!primera || i < primera.ini)) primera = { nombre: t.nombre, ini: i } }
   return primera
 }
 

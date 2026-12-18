@@ -64,7 +64,7 @@ const delDia = (parte: number, day: string, D: Datos): Marca => { const g = grad
 const nocheMin = (h?: string | null) => { const m = aMin(h); return m == null ? null : m < 720 ? m + 1440 : m }
 const primeraToma = (cfg: NutriCfg, d: NutriDia) => {
   let p: number | null = null
-  for (const t of tomasDe(cfg)) { const x = d.tomas?.[t.id]; const i = aMin(x?.ini) ?? aMin(x?.fin); if (hecha(x) && i != null && (p == null || i < p)) p = i }
+  for (const t of tomasDe(cfg, d)) { const x = d.tomas?.[t.id]; const i = aMin(x?.ini) ?? aMin(x?.fin); if (hecha(x) && i != null && (p == null || i < p)) p = i }
   return p
 }
 
@@ -79,7 +79,7 @@ const ayunoJusto: Regla = (day, D) => {
   if (day !== D.hoy) return 'nada'
   // Hoy, con la última comida de ayer anotada y sin primera toma: a tiempo mientras no pase la hora justa más el margen.
   const ayer = D.nutri.get(addDays(day, -1))
-  if (!tomasDe(D.nutriCfg).some((t) => hecha(ayer?.tomas?.[t.id]) && finDe(ayer?.tomas?.[t.id]) != null)) return 'nada'
+  if (!tomasDe(D.nutriCfg, ayer).some((t) => hecha(ayer?.tomas?.[t.id]) && finDe(ayer?.tomas?.[t.id]) != null)) return 'nada'
   const tope = aMin(a.antesDe)
   return tope == null || D.ahoraMin > tope + margen ? 'no' : 'pend'
 }

@@ -17,6 +17,14 @@
   --plato-verdura: #6f8f3a;  /* partes del plato dibujado, como en Huma */
   --plato-proteina: #b8683f;
   --plato-hidrato: #c99a2e;
+  --hist-verde: #2f8a5c;   /* báscula de la histamina: luces y teclas */
+  --hist-verde-suave: #e2f3e9;
+  --hist-ambar: #d08a12;
+  --hist-ambar-suave: #fdf1d8;
+  --hist-rojo: #c62a2f;
+  --hist-rojo-suave: #fde4e3;
+  --lcd: #b9e3a5;
+  --lcd-tinta: #1e3a12;
   --bio-vago: #6FA3A6;     /* bloques de Biohacking (iconos de las tarjetas) */
   --bio-estira: #6E7650;
   --bio-luz: #A8473A;

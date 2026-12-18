@@ -2,6 +2,7 @@
  *  que se tomó. Son un suelo que alcanzar, nunca un tope. La referencia del día es la cifra pautada por
  *  nutrición clínica (`kcal_min`) o, sin ella, lo previsto en el menú de ese día. */
 import { leerAlimentos, type Grupo, type Leido } from './alimentos'
+import { aporte } from './bascula'
 import { GRACIA_MIN, hecha, limite, modeloDe, platosDe, tomasDe, type Estado, type MenuHoy, type NutriCfg, type NutriDia, type PlatoModelo, type TomaDef, type TomaDia } from './logica'
 
 export const PARTE: { [k in Estado]: number } = { entera: 1, tres_cuartos: 0.75, media: 0.5, hecha: 1, no: 0 }
@@ -101,7 +102,7 @@ const kcalDePlatos = (cfg: NutriCfg, ids: string[]) => {
 export function kcalDia(cfg: NutriCfg, d: NutriDia, menu: MenuHoy, ahoraMin: number | null): KcalDia {
   let comido = 0, previsto: number | null = 0, hasta: number | null = 0, fuera = 0
   const sinDato: string[] = [], enParte: string[] = []
-  for (const t of tomasDe(cfg)) {
+  for (const t of tomasDe(cfg, d)) {
     const x = d.tomas?.[t.id]
     const delMenu = kcalDePlatos(cfg, platosDe(cfg, menu, t.id).map((p) => p.id))
     previsto = previsto == null || delMenu == null ? null : previsto + delMenu
@@ -109,6 +110,13 @@ export function kcalDia(cfg: NutriCfg, d: NutriDia, menu: MenuHoy, ahoraMin: num
     if (tocaba) hasta = hasta == null || delMenu == null ? null : hasta + delMenu
 
     if (!x || x.estado === 'no' || !hecha(x)) continue
+    if (x.alim?.length) {
+      // Báscula (0.42.0): cada alimento por su ración, más lo escrito aparte.
+      const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro })
+      comido += a.kcal + o.total
+      if (a.sinEstimar.length || o.sinReconocer.length) enParte.push(t.nombre)
+      continue
+    }
     if (x.otro?.trim()) {
       // «Otro» sustituye a lo del menú: cuenta lo que se reconoce de lo escrito.
       const o = kcalOtro(t, x, modeloDe(cfg, x))
@@ -161,9 +169,15 @@ export interface ProtDia {
 export function protDia(cfg: NutriCfg, d: NutriDia, menu: MenuHoy): ProtDia {
   let comida = 0
   const sinDato: string[] = []
-  for (const t of tomasDe(cfg)) {
+  for (const t of tomasDe(cfg, d)) {
     const x = d.tomas?.[t.id]
     if (!x || x.estado === 'no' || !hecha(x)) continue
+    if (x.alim?.length) {
+      const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro })
+      comida += a.prot + o.prot
+      sinDato.push(...a.sinEstimar, ...o.sinReconocer)
+      continue
+    }
     if (x.otro?.trim()) {
       const o = kcalOtro(t, x, modeloDe(cfg, x))
       if (!o.items.length) sinDato.push(t.nombre)

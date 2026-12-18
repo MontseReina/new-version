@@ -75,7 +75,7 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
   // Nutrición: tomas sin anotar (hechas, en parte o «no»).
   {
     const base = { id: 'nutricion', to: 'nutricion', ico: '🥣', nombre: 'Nutrición' }
-    const defs = x.nutriCfg ? tomasDe(x.nutriCfg) : []
+    const defs = x.nutriCfg ? tomasDe(x.nutriCfg, x.nutricion) : []
     const sin = defs.filter((d) => { const v = x.nutricion.tomas?.[d.id]; return !hecha(v) && v?.estado !== 'no' })
     const tarde = ahoraMin == null ? [] : sin.filter((d) => { const l = limite(d); return l != null && ahoraMin > l + GRACIA_MIN })
     if (defs.length && sin.length) {

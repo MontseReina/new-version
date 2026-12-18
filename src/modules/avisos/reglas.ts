@@ -149,7 +149,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
   const pie = activo(cfg, 'pie') ? avisosPie(x) : []
   if (enSilencio(cfg, m)) return pie
   const out: Aviso[] = [...pie]
-  const defs = tomasDe(nc)
+  const defs = tomasDe(nc, x.nutriHoy)
   const algunaHoy = defs.some((t) => hecha(x.nutriHoy.tomas?.[t.id]))
 
   // 1. Horas sin comer: desde la última comida con hora (la cena de ayer si hoy aún no ha comido).
@@ -213,7 +213,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
         out.push({ clave: 'kcal-tarde', id: 'kcal', titulo: 'Kilocalorías', ruta: 'nutricion',
           cuerpo: ok
             ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así 💪${sin(k.sinDato)}`
-            : `Llevas unas ${fmtKcal(k.comido)} kcal. Con el snack y la cena entera te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}` })
+            : `Llevas unas ${fmtKcal(k.comido)} kcal. Con la media tarde y la cena te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}` })
       }
     }
     // Balance del día: media hora después de terminar la cena o, sin cena anotada, a la hora máxima de cenar + 30 min.

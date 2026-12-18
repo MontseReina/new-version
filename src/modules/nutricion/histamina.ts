@@ -6,9 +6,14 @@
  * Regla del semáforo: los alimentos muy bajos y bajos no cuentan. Cuenta cada alimento «con histamina»
  * (zona gris o alto) y cada marca de riesgo de la toma (sobras, conserva, descongelado en nevera).
  * 0 → verde · 1 → amarillo · 2 o más → rojo. Igual para cada toma y para el día entero.
+ *
+ * Desde la 0.42.0 las tomas se registran con la báscula (`bascula.ts`) y el semáforo va por puntos: ámbar 1, rojo 3.
+ * Toma: 0 verde · 1 amarillo · 2 o más rojo. Día: ver `colorDia`. Son cortes orientativos, no validados; los días
+ * anteriores conservan la regla de antes.
  */
 import type { NutriCfg, NutriDia, TomaDef, TomaDia } from './logica'
 import { hecha, tomasDe } from './logica'
+import { LUZ, PUNTOS, TECLAS, type Luz } from './bascula'
 
 /** mb muy baja · b baja · g zona gris (las fuentes no coinciden) · a alta (evitar). */
 export type ClaseH = 'mb' | 'b' | 'g' | 'a'
@@ -109,6 +114,14 @@ export function leerH(texto: string, cat: ReturnType<typeof catalogo>): Alimento
   return out
 }
 
+export type Luces = { [k in Luz]: number }
+const puntosDe = (l: Luces) => l.amarillo * PUNTOS.amarillo + l.rojo * PUNTOS.rojo
+/** Color del día con la báscula: rojo con algún alimento rojo o 5 puntos; amarillo con 3 o con alguna toma en rojo. */
+export const colorDia = (l: Luces, algunaTomaRoja: boolean): ColorH => {
+  const p = puntosDe(l)
+  return l.rojo > 0 || p >= 5 ? 'rojo' : p >= 3 || algunaTomaRoja ? 'amarillo' : 'verde'
+}
+
 export type TomaH = {
   /** Lo que se ha leído: lo escrito en «Otro» o los platos que tocaban (sin los postres no tomados). */
   alimentos: AlimentoH[]
@@ -116,12 +129,30 @@ export type TomaH = {
   /** Alimentos con histamina y marcas: lo que cuenta para el semáforo. */
   conH: string[]
   color: ColorH
+  /** Cuántos alimentos hay de cada luz y puntos que suman (ámbar 1, rojo 3). */
+  luces: Luces
+  puntos: number
+  /** Registrada con la báscula. */
+  bascula: boolean
   /** Hay algo que leer (platos o «Otro»). */
   hay: boolean
 }
 
 /** Histamina de una toma: de lo escrito en «Otro» si lo hay (sustituye a lo del menú) o de los platos que tocaban. */
 export function tomaH(cfg: NutriCfg, t: TomaDef, x: TomaDia | undefined, platos: { id: string; nombre: string }[], cat = catalogo(cfg)): TomaH {
+  if (x?.alim?.length) {
+    const teclas = x.alim.flatMap((a) => TECLAS.get(a.id) ?? [])
+    const escritos = x.otro?.trim() ? leerH(x.otro, cat) : []
+    const marcas = (x.hist ?? []).map((k) => MARCAS_H.find(([m]) => m === k)?.[1] ?? k)
+    const luces: Luces = { verde: 0, amarillo: marcas.length, rojo: 0 }
+    for (const k of teclas) luces[LUZ[k.clase]]++
+    for (const a of escritos) luces[a.clase === 'a' ? 'rojo' : a.clase === 'g' ? 'amarillo' : 'verde']++
+    const puntos = puntosDe(luces)
+    return {
+      alimentos: escritos, marcas, luces, puntos, bascula: true, hay: true, color: colorDe(puntos),
+      conH: [...teclas.filter((k) => LUZ[k.clase] !== 'verde').map((k) => k.nombre.toLowerCase()), ...escritos.filter((a) => cuentaH(a.clase)).map((a) => a.nombre), ...marcas.map((m) => m.toLowerCase())],
+    }
+  }
   const otro = x?.otro?.trim()
   const textos = otro ? [otro] : platos.filter((p, i) => !(t.postre && i > 0 && x?.postre?.[p.id] === 'no')).map((p) => p.nombre)
   const alimentos: AlimentoH[] = []
@@ -130,10 +161,12 @@ export function tomaH(cfg: NutriCfg, t: TomaDef, x: TomaDia | undefined, platos:
   const conAlimento = alimentos.filter((a) => cuentaH(a.clase))
   const hayAlimento = conAlimento.some((a) => !PREPARACION.has(normH(a.nombre)))
   const conH = [...conAlimento.filter((a) => !hayAlimento || !PREPARACION.has(normH(a.nombre))).map((a) => a.nombre), ...marcas.map((m) => m.toLowerCase())]
-  return { alimentos, marcas, conH, color: colorDe(conH.length), hay: textos.length > 0 }
+  const luces: Luces = { verde: alimentos.filter((a) => !cuentaH(a.clase)).length, amarillo: marcas.length, rojo: 0 }
+  for (const a of conAlimento) if (conH.includes(a.nombre)) luces[a.clase === 'a' ? 'rojo' : 'amarillo']++
+  return { alimentos, marcas, conH, color: colorDe(conH.length), luces, puntos: puntosDe(luces), bascula: false, hay: textos.length > 0 }
 }
 
-export type DiaH = { color: ColorH; conH: { toma: string; que: string }[]; tomas: number; porToma: { [id: string]: TomaH } }
+export type DiaH = { color: ColorH; luces: Luces; conH: { toma: string; que: string }[]; tomas: number; porToma: { [id: string]: TomaH } }
 
 /** Histamina del día: solo cuentan las tomas registradas como hechas (o anotadas). `platosDeToma` da lo que tocaba
  *  en cada toma si no se guardó al registrarla. */
@@ -141,17 +174,21 @@ export function diaH(cfg: NutriCfg, d: NutriDia, platosDeToma: (t: TomaDef) => {
   const cat = catalogo(cfg)
   const conH: DiaH['conH'] = []
   const porToma: DiaH['porToma'] = {}
-  let tomas = 0
-  for (const t of tomasDe(cfg)) {
+  const luces: Luces = { verde: 0, amarillo: 0, rojo: 0 }
+  let tomas = 0, bascula = false, tomaRoja = false
+  for (const t of tomasDe(cfg, d)) {
     const x = d.tomas?.[t.id]
     if (!x || x.estado === 'no' || !hecha(x)) continue
     const guardados = x.nombres?.map((nombre, i) => ({ id: x.platos?.[i] ?? nombre, nombre }))
-    const h = tomaH(cfg, t, x, guardados?.length ? guardados : platosDeToma(t), cat)
+    const h = tomaH(cfg, t, x, guardados?.length ? guardados : x.estado ? platosDeToma(t) : [], cat)
     porToma[t.id] = h
     tomas++
+    for (const k of ['verde', 'amarillo', 'rojo'] as const) luces[k] += h.luces[k]
+    bascula ||= h.bascula
+    tomaRoja ||= h.color === 'rojo'
     for (const q of h.conH) conH.push({ toma: t.nombre, que: q })
   }
-  return { color: colorDe(conH.length), conH, tomas, porToma }
+  return { color: bascula ? colorDia(luces, tomaRoja) : colorDe(conH.length), luces, conH, tomas, porToma }
 }
 
 /** Hora (minutos) en la que termina una toma: el fin si lo tiene, si no el inicio. */

@@ -1139,13 +1139,1167 @@ function leerAlimentos(texto, opciones = {}) {
 	};
 }
 //#endregion
+//#region src/modules/nutricion/bascula.ts
+/**
+* Báscula de la histamina (desde la 0.42.0): las teclas que se tocan para registrar cada toma. Catálogo genérico,
+* sin datos personales. La clase dice cuánto pesa en el semáforo; `al` enlaza con `alimentos.ts` para estimar la
+* proteína y las kilocalorías de una ración casera.
+*/
+const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]));
+let cuenta = 0;
+const teclas = (filas, numerar = true) => filas.map(([id, emo, nombre, clase, al, extra]) => ({
+	id,
+	emo,
+	nombre,
+	clase,
+	n: numerar ? ++cuenta : null,
+	...extra,
+	...al === "?" ? { sinEstimar: true } : al ? { al: POR_ID.get(al) } : {}
+}));
+const PASILLOS = [
+	{
+		id: "carnes",
+		ico: "🍗",
+		nombre: "Carnes y aves",
+		nota: "Siempre muy frescas o congeladas al momento.",
+		teclas: teclas([
+			[
+				"pollo",
+				"🍗",
+				"Pollo",
+				"muy",
+				"pollo",
+				{ obs: "sin piel" }
+			],
+			[
+				"pavo",
+				"🦃",
+				"Pavo",
+				"muy",
+				"pavo"
+			],
+			[
+				"ternera",
+				"🥩",
+				"Ternera",
+				"muy",
+				"ternera"
+			],
+			[
+				"cordero",
+				"🐑",
+				"Cordero",
+				"muy",
+				"cordero"
+			],
+			[
+				"conejo",
+				"🐇",
+				"Conejo",
+				"muy",
+				"conejo"
+			]
+		])
+	},
+	{
+		id: "pescados",
+		ico: "🐟",
+		nombre: "Pescados",
+		nota: "Pescado blanco del día y eviscerado, o congelado reciente.",
+		teclas: teclas([
+			[
+				"merluza",
+				"🐟",
+				"Merluza",
+				"muy",
+				"merluza"
+			],
+			[
+				"lenguado",
+				"🐟",
+				"Lenguado",
+				"muy",
+				"merluza"
+			],
+			[
+				"bacalao",
+				"🐟",
+				"Bacalao fresco",
+				"muy",
+				"merluza"
+			],
+			[
+				"rape",
+				"🐟",
+				"Rape",
+				"muy",
+				"merluza"
+			],
+			[
+				"dorada",
+				"🐟",
+				"Dorada",
+				"muy",
+				"dorada"
+			],
+			[
+				"lubina",
+				"🐟",
+				"Lubina",
+				"muy",
+				"lubina"
+			],
+			[
+				"abadejo",
+				"🐟",
+				"Abadejo",
+				"muy",
+				"merluza"
+			],
+			[
+				"gallo",
+				"🐟",
+				"Gallo",
+				"muy",
+				"merluza"
+			],
+			[
+				"besugo",
+				"🐟",
+				"Besugo",
+				"muy",
+				"dorada"
+			],
+			[
+				"trucha",
+				"🐠",
+				"Trucha",
+				"baja",
+				"trucha",
+				{ obs: "¿blanco o azul?" }
+			]
+		])
+	},
+	{
+		id: "huevos",
+		ico: "🥚",
+		nombre: "Huevos y lácteos",
+		teclas: teclas([
+			[
+				"yema",
+				"🍳",
+				"Yema",
+				"muy",
+				void 0,
+				{ obs: "bien cocinada" }
+			],
+			[
+				"huevo",
+				"🥚",
+				"Huevo entero",
+				"baja",
+				"huevo",
+				{ obs: "clara bien cuajada" }
+			],
+			[
+				"queso_fresco",
+				"🧀",
+				"Queso fresco cabra u oveja",
+				"baja",
+				"queso_fresco",
+				{ med: "poca cantidad" }
+			],
+			[
+				"requeson",
+				"🧀",
+				"Requesón, cottage, ricotta",
+				"baja",
+				"requeson",
+				{ med: "poca cantidad" }
+			],
+			[
+				"mozzarella",
+				"🧀",
+				"Mozzarella, burrata",
+				"baja",
+				"queso_fresco",
+				{ med: "poca cantidad" }
+			],
+			[
+				"yogur",
+				"🥛",
+				"Yogur cabra u oveja, skyr",
+				"baja",
+				"yogur",
+				{ med: "poca cantidad" }
+			]
+		])
+	},
+	{
+		id: "cereales",
+		ico: "🍚",
+		nombre: "Cereales",
+		teclas: teclas([
+			[
+				"arroz",
+				"🍚",
+				"Arroz blanco y basmati",
+				"muy",
+				"arroz"
+			],
+			[
+				"sarraceno",
+				"🌾",
+				"Trigo sarraceno",
+				"muy",
+				"cereal_cocido"
+			],
+			[
+				"quinoa",
+				"🌾",
+				"Quinoa",
+				"muy",
+				"quinoa"
+			],
+			[
+				"mijo",
+				"🌾",
+				"Mijo",
+				"muy",
+				"cereal_cocido"
+			],
+			[
+				"amaranto",
+				"🌾",
+				"Amaranto",
+				"muy",
+				"cereal_cocido"
+			],
+			[
+				"avena",
+				"🥣",
+				"Avena sin gluten",
+				"muy",
+				"avena"
+			],
+			[
+				"maiz",
+				"🌽",
+				"Maíz no envasado",
+				"baja",
+				"maiz"
+			],
+			[
+				"teff",
+				"🌾",
+				"Teff, sorgo",
+				"baja",
+				"cereal_cocido"
+			]
+		])
+	},
+	{
+		id: "tuberculos",
+		ico: "🍠",
+		nombre: "Tubérculos",
+		teclas: teclas([
+			[
+				"boniato",
+				"🍠",
+				"Boniato",
+				"muy",
+				"boniato"
+			],
+			[
+				"yuca",
+				"🍠",
+				"Yuca",
+				"muy",
+				"yuca"
+			],
+			[
+				"patata",
+				"🥔",
+				"Patata y patata morada",
+				"baja",
+				"patata",
+				{ obs: "dos opiniones" }
+			],
+			[
+				"platano_macho",
+				"🍌",
+				"Plátano macho",
+				"baja",
+				"yuca",
+				{
+					med: "poco maduro",
+					obs: "dos opiniones"
+				}
+			],
+			[
+				"tupinambo",
+				"🫚",
+				"Tupinambo",
+				"baja",
+				"patata"
+			]
+		])
+	},
+	{
+		id: "verduras",
+		ico: "🥦",
+		nombre: "Verduras",
+		teclas: teclas([
+			[
+				"calabacin",
+				"🥒",
+				"Calabacín",
+				"muy",
+				"calabacin"
+			],
+			[
+				"calabaza",
+				"🎃",
+				"Calabaza",
+				"muy",
+				"calabaza"
+			],
+			[
+				"zanahoria",
+				"🥕",
+				"Zanahoria",
+				"muy",
+				"zanahoria"
+			],
+			[
+				"pepino",
+				"🥒",
+				"Pepino",
+				"muy",
+				"pepino"
+			],
+			[
+				"chirivia",
+				"🥕",
+				"Chirivía",
+				"muy",
+				"zanahoria"
+			],
+			[
+				"nabo",
+				"🔴",
+				"Nabo, rábano",
+				"muy",
+				"pepino"
+			],
+			[
+				"remolacha",
+				"🟣",
+				"Remolacha",
+				"muy",
+				"remolacha"
+			],
+			[
+				"cebolla",
+				"🧅",
+				"Cebolla, chalota",
+				"muy",
+				"cebolla"
+			],
+			[
+				"ajo",
+				"🧄",
+				"Ajo",
+				"muy"
+			],
+			[
+				"puerro",
+				"🥬",
+				"Puerro, apio",
+				"muy",
+				"puerro"
+			],
+			[
+				"hinojo",
+				"🌿",
+				"Hinojo",
+				"muy",
+				"hinojo"
+			],
+			[
+				"lechuga",
+				"🥬",
+				"Lechuga",
+				"muy",
+				"hojas"
+			],
+			[
+				"canonigos",
+				"🥬",
+				"Canónigos, rúcula",
+				"muy",
+				"hojas"
+			],
+			[
+				"endivia",
+				"🥬",
+				"Endivia, escarola",
+				"muy",
+				"hojas"
+			],
+			[
+				"berros",
+				"🌿",
+				"Berros",
+				"muy",
+				"hojas"
+			],
+			[
+				"brocoli",
+				"🥦",
+				"Brócoli, bimi",
+				"muy",
+				"brocoli"
+			],
+			[
+				"coliflor",
+				"🥦",
+				"Coliflor",
+				"muy",
+				"coliflor"
+			],
+			[
+				"col",
+				"🥬",
+				"Col, lombarda, kale",
+				"muy",
+				"col"
+			],
+			[
+				"coles_bruselas",
+				"🥬",
+				"Coles de Bruselas",
+				"muy",
+				"coles_bruselas"
+			],
+			[
+				"pak_choi",
+				"🥬",
+				"Pak choi",
+				"muy",
+				"col_china"
+			],
+			[
+				"alcachofa",
+				"🌱",
+				"Alcachofa",
+				"muy",
+				"alcachofa"
+			],
+			[
+				"esparragos",
+				"🌱",
+				"Espárragos verdes",
+				"muy",
+				"esparragos"
+			],
+			[
+				"judias_verdes",
+				"🫛",
+				"Judías verdes",
+				"muy",
+				"judias_verdes"
+			],
+			[
+				"pimiento",
+				"🫑",
+				"Pimiento",
+				"baja",
+				"pimiento",
+				{ obs: "dos opiniones" }
+			],
+			[
+				"setas",
+				"🍄",
+				"Setas",
+				"baja",
+				"setas",
+				{ obs: "solo muy frescas" }
+			]
+		])
+	},
+	{
+		id: "legumbres",
+		ico: "🫛",
+		nombre: "Legumbres",
+		nota: "Desechar el agua del remojo y hervir 10 min a 100 °C.",
+		teclas: teclas([
+			[
+				"guisantes",
+				"🫛",
+				"Guisantes",
+				"muy",
+				"legumbres",
+				{ med: "remojo 24–72 h" }
+			],
+			[
+				"lentejas_rojas",
+				"🫘",
+				"Lentejas rojas",
+				"muy",
+				"legumbres",
+				{ med: "remojo 24–72 h" }
+			],
+			[
+				"azukis",
+				"🫘",
+				"Azukis",
+				"muy",
+				"legumbres",
+				{ med: "remojo 24–72 h" }
+			]
+		])
+	},
+	{
+		id: "frutas",
+		ico: "🍎",
+		nombre: "Frutas",
+		nota: "Nunca demasiado maduras.",
+		teclas: teclas([
+			[
+				"manzana",
+				"🍎",
+				"Manzana",
+				"muy",
+				"manzana"
+			],
+			[
+				"pera",
+				"🍐",
+				"Pera",
+				"muy",
+				"pera"
+			],
+			[
+				"arandanos",
+				"🫐",
+				"Arándanos",
+				"muy",
+				"frutos_rojos"
+			],
+			[
+				"moras",
+				"🫐",
+				"Moras",
+				"muy",
+				"frutos_rojos"
+			],
+			[
+				"uva",
+				"🍇",
+				"Uva",
+				"muy",
+				"uvas"
+			],
+			[
+				"melon",
+				"🍈",
+				"Melón",
+				"muy",
+				"melon"
+			],
+			[
+				"mango",
+				"🥭",
+				"Mango",
+				"muy",
+				"mango"
+			],
+			[
+				"cerezas",
+				"🍒",
+				"Cerezas",
+				"muy",
+				"frutos_rojos"
+			],
+			[
+				"melocoton",
+				"🍑",
+				"Melocotón, nectarina",
+				"muy",
+				"melocoton"
+			],
+			[
+				"albaricoque",
+				"🍑",
+				"Albaricoque",
+				"muy",
+				"melocoton"
+			],
+			[
+				"granada",
+				"🔴",
+				"Granada",
+				"muy",
+				"granada"
+			],
+			[
+				"higos",
+				"🟣",
+				"Higos frescos",
+				"muy",
+				"higos"
+			],
+			[
+				"lichi",
+				"⚪",
+				"Lichi",
+				"muy",
+				"ciruela"
+			],
+			[
+				"grosellas",
+				"🔴",
+				"Grosellas",
+				"muy",
+				"frutos_rojos"
+			],
+			[
+				"coco",
+				"🥥",
+				"Coco",
+				"muy",
+				"coco",
+				{ med: "¼ de taza" }
+			],
+			[
+				"platano_verde",
+				"🍌",
+				"Plátano verde",
+				"baja",
+				"platano",
+				{ obs: "el maduro, aparte" }
+			],
+			[
+				"ciruela",
+				"🟣",
+				"Ciruela",
+				"baja",
+				"ciruela"
+			],
+			[
+				"pitaya",
+				"🩷",
+				"Pitaya",
+				"baja",
+				"fruta"
+			]
+		])
+	},
+	{
+		id: "frutos_secos",
+		ico: "🌰",
+		nombre: "Frutos secos y semillas",
+		teclas: teclas([
+			[
+				"frutos_secos",
+				"🌰",
+				"Macadamia, pistachos, avellanas, almendras",
+				"baja",
+				"frutos_secos",
+				{ med: "10 unidades" }
+			],
+			[
+				"castanas",
+				"🌰",
+				"Castañas",
+				"baja",
+				void 0,
+				{ med: "1 puñado" }
+			],
+			[
+				"pinones",
+				"🌰",
+				"Piñones, sésamo",
+				"baja",
+				"semillas",
+				{ med: "1 cucharada" }
+			],
+			[
+				"pipas",
+				"🌻",
+				"Pipas de calabaza o girasol",
+				"baja",
+				"semillas",
+				{ med: "2 cucharadas" }
+			],
+			[
+				"chia",
+				"🌱",
+				"Chía, lino",
+				"baja",
+				"semillas",
+				{ med: "2 cucharadas" }
+			]
+		])
+	},
+	{
+		id: "grasas",
+		ico: "🫒",
+		nombre: "Grasas, hierbas y especias",
+		teclas: teclas([
+			[
+				"aove",
+				"🫒",
+				"AOVE",
+				"muy",
+				"aceite"
+			],
+			[
+				"aceite_coco",
+				"🥥",
+				"Aceite de coco",
+				"muy",
+				"aceite"
+			],
+			[
+				"ghee",
+				"🧈",
+				"Ghee",
+				"muy",
+				"mantequilla"
+			],
+			[
+				"perejil",
+				"🌿",
+				"Perejil, cilantro, albahaca",
+				"muy"
+			],
+			[
+				"tomillo",
+				"🌿",
+				"Tomillo, romero, orégano",
+				"muy"
+			],
+			[
+				"menta",
+				"🌿",
+				"Menta, laurel",
+				"muy"
+			],
+			[
+				"curcuma",
+				"🫚",
+				"Cúrcuma, jengibre fresco",
+				"muy"
+			],
+			[
+				"comino",
+				"🌱",
+				"Comino",
+				"muy"
+			],
+			[
+				"sal",
+				"🧂",
+				"Sal",
+				"muy"
+			],
+			[
+				"pimienta",
+				"⚫",
+				"Pimienta negra",
+				"baja",
+				void 0,
+				{ obs: "por consultar" }
+			],
+			[
+				"canela",
+				"🟤",
+				"Canela",
+				"baja",
+				void 0,
+				{ obs: "por consultar" }
+			]
+		])
+	},
+	{
+		id: "bebidas",
+		ico: "🍵",
+		nombre: "Bebidas y endulzantes",
+		teclas: teclas([
+			[
+				"agua",
+				"💧",
+				"Agua",
+				"muy"
+			],
+			[
+				"infusiones",
+				"🍵",
+				"Infusiones",
+				"muy",
+				void 0,
+				{ obs: "manzanilla, menta, rooibos" }
+			],
+			[
+				"bebida_vegetal",
+				"🥛",
+				"Bebida vegetal",
+				"muy",
+				"bebida_vegetal",
+				{ obs: "sin endulzar" }
+			],
+			[
+				"miel",
+				"🍯",
+				"Miel",
+				"muy",
+				"miel"
+			],
+			[
+				"stevia",
+				"🌱",
+				"Stevia",
+				"muy"
+			],
+			[
+				"agua_gas",
+				"🫧",
+				"Agua con gas",
+				"baja"
+			],
+			[
+				"descafeinado",
+				"☕",
+				"Café descafeinado",
+				"baja"
+			],
+			[
+				"te_blanco",
+				"🍵",
+				"Té blanco",
+				"baja"
+			]
+		])
+	},
+	{
+		id: "gris",
+		ico: "🟠",
+		nombre: "Zona gris",
+		nota: "Las fuentes no se ponen de acuerdo: cuentan como ámbar.",
+		teclas: teclas([
+			[
+				"papaya",
+				"🟠",
+				"Papaya",
+				"gris",
+				"mango"
+			],
+			[
+				"algarroba",
+				"🟤",
+				"Algarroba",
+				"gris"
+			],
+			[
+				"nueces",
+				"🌰",
+				"Nueces y anacardos",
+				"gris",
+				"frutos_secos"
+			],
+			[
+				"limon",
+				"🍋",
+				"Limón",
+				"gris"
+			],
+			[
+				"vinagre_manzana",
+				"🍏",
+				"Vinagre de manzana",
+				"gris"
+			],
+			[
+				"calamar",
+				"🐙",
+				"Pulpo, sepia, calamar",
+				"gris",
+				"calamar"
+			]
+		], false)
+	},
+	{
+		id: "altos",
+		ico: "🔴",
+		nombre: "Altos en histamina",
+		nota: "Altos o liberadores. Si los has tomado, apúntalos igual: son los que más ayudan a ver el patrón.",
+		teclas: teclas([
+			[
+				"conservas",
+				"🥫",
+				"Latas y conservas",
+				"no",
+				"?",
+				{ obs: "pescado, verdura, legumbre, tomate" }
+			],
+			[
+				"embutidos",
+				"🥓",
+				"Embutidos",
+				"no",
+				"jamon",
+				{ obs: "jamón, chorizo, salchichón, fuet" }
+			],
+			[
+				"carne_procesada",
+				"🌭",
+				"Carne procesada",
+				"no",
+				"carne_picada",
+				{ obs: "salchichas, adobados, picada envasada" }
+			],
+			[
+				"pescado_azul",
+				"🐟",
+				"Pescado azul",
+				"no",
+				"sardinas",
+				{ obs: "salmón, atún, sardina, caballa, anchoa" }
+			],
+			[
+				"ahumados",
+				"💨",
+				"Ahumados",
+				"no",
+				"salmon_ahumado",
+				{ obs: "salmón ahumado, bacon" }
+			],
+			[
+				"marisco",
+				"🦐",
+				"Marisco",
+				"no",
+				"marisco",
+				{ obs: "gambas, mejillones, cangrejo" }
+			],
+			[
+				"queso_curado",
+				"🧀",
+				"Quesos curados",
+				"no",
+				"queso",
+				{ obs: "semicurado, tierno, rallado, azul" }
+			],
+			[
+				"tomate",
+				"🍅",
+				"Tomate",
+				"no",
+				"tomate",
+				{ obs: "y salsas, ketchup, gazpacho" }
+			],
+			[
+				"espinaca",
+				"🥬",
+				"Espinaca y acelga",
+				"no",
+				"espinacas"
+			],
+			[
+				"berenjena",
+				"🍆",
+				"Berenjena",
+				"no",
+				"berenjena"
+			],
+			[
+				"aguacate",
+				"🥑",
+				"Aguacate",
+				"no",
+				"aguacate"
+			],
+			[
+				"encurtidos",
+				"🫒",
+				"Aceitunas y encurtidos",
+				"no",
+				"aceitunas",
+				{ obs: "pepinillos, chucrut, kimchi" }
+			],
+			[
+				"picantes",
+				"🌶️",
+				"Picantes",
+				"no",
+				void 0,
+				{ obs: "chile, cayena, pimentón, curry" }
+			],
+			[
+				"fresas",
+				"🍓",
+				"Fresas y frambuesas",
+				"no",
+				"fresas"
+			],
+			[
+				"citricos",
+				"🍊",
+				"Cítricos",
+				"no",
+				"naranja",
+				{ obs: "naranja, mandarina, pomelo" }
+			],
+			[
+				"kiwi",
+				"🥝",
+				"Kiwi",
+				"no",
+				"kiwi"
+			],
+			[
+				"pina",
+				"🍍",
+				"Piña",
+				"no",
+				"pina"
+			],
+			[
+				"platano_maduro",
+				"🍌",
+				"Plátano maduro",
+				"no",
+				"platano"
+			],
+			[
+				"chocolate",
+				"🍫",
+				"Chocolate y cacao",
+				"no",
+				"chocolate"
+			],
+			[
+				"alcohol",
+				"🍷",
+				"Alcohol",
+				"no",
+				"alcohol",
+				{ obs: "vino, cerveza, cava" }
+			],
+			[
+				"te_cafe",
+				"🫖",
+				"Té negro y verde, café, kombucha",
+				"no"
+			],
+			[
+				"vinagre",
+				"🍶",
+				"Vinagre y salsas fermentadas",
+				"no",
+				void 0,
+				{ obs: "soja, mostaza, mayonesa" }
+			],
+			[
+				"soja",
+				"🫘",
+				"Soja y derivados",
+				"no",
+				"tofu",
+				{ obs: "tofu, tempeh, bebida de soja" }
+			],
+			[
+				"caldo_huesos",
+				"🍲",
+				"Caldo de huesos y cubitos",
+				"no",
+				"caldo",
+				{ obs: "caldo casero: máx. 2 h" }
+			],
+			[
+				"levadura",
+				"🍞",
+				"Levadura",
+				"no",
+				"pan",
+				{ obs: "pan de levadura, levadura nutricional" }
+			],
+			[
+				"sobras",
+				"🥡",
+				"Sobras guardadas",
+				"no",
+				void 0,
+				{ obs: "de carne, pescado o queso" }
+			],
+			[
+				"precocinados",
+				"🍕",
+				"Precocinados",
+				"no",
+				"?",
+				{ obs: "y comida rápida" }
+			],
+			[
+				"aditivos",
+				"⚗️",
+				"Aditivos",
+				"no",
+				void 0,
+				{ obs: "glutamato, sulfitos, nitritos" }
+			]
+		], false)
+	}
+];
+const TECLAS = new Map(PASILLOS.flatMap((p) => p.teclas).map((t) => [t.id, t]));
+TECLAS.get("yema").propio = {
+	p: 2.7,
+	k: 55,
+	u: "1 yema"
+};
+TECLAS.get("castanas").propio = {
+	p: 2,
+	k: 190,
+	u: "1 puñado"
+};
+for (const id of ["pipas", "chia"]) TECLAS.get(id).propio = {
+	p: 4,
+	k: 100,
+	u: "2 cucharadas"
+};
+/** Proteína y kilocalorías estimadas de lo tocado. `sinEstimar`: lo que no se puede contar. */
+function aporte(alim) {
+	let prot = 0, kcal = 0;
+	const sinEstimar = [];
+	for (const a of alim) {
+		const t = TECLAS.get(a.id), r = a.r ?? 1;
+		if (!t || t.sinEstimar) {
+			sinEstimar.push(t?.nombre ?? a.id);
+			continue;
+		}
+		const u = t.al?.n ?? 1;
+		prot += (t.propio?.p ?? (t.al?.p ?? 0) * u) * r;
+		kcal += (t.propio?.k ?? (t.al?.k ?? 0) * u) * r;
+	}
+	return {
+		prot,
+		kcal: Math.round(kcal),
+		sinEstimar
+	};
+}
+//#endregion
 //#region src/modules/nutricion/logica.ts
 /** Nutrición: forma de los datos y cálculos. Sin datos personales: menús, platos, horarios y
 *  objetivos de cada usuaria viven en sus ajustes (base de datos), no en el código. */
 const MENUS = {
 	folicular: "Menú folicular",
-	luteo: "Menú lúteo"
+	luteo: "Menú lúteo",
+	pauta: "Menú pautado"
 };
+/** Nombre de un menú: el del menú pautado lo pone la usuaria al cargarlo. */
+const nombreMenu = (cfg, id) => id === "pauta" && cfg?.menu_pauta_nombre || MENUS[id] || id;
 /** ¿Tiene la toma alguna parte del plato marcada? */
 const platoMarcado = (x) => !!x?.plato && [
 	"veg",
@@ -1169,6 +2323,17 @@ const aHora = (min) => {
 /** Qué menú toca un día y por qué. Folicular desde la regla hasta la ovulación; lúteo desde la ovulación hasta la regla. */
 function menuDe(cfg, info, date) {
 	const dow = ((/* @__PURE__ */ new Date(date + "T12:00:00")).getDay() + 6) % 7;
+	const pauta = cfg.menus?.pauta;
+	if (pauta?.dias.length) {
+		const semana = info ? Math.floor((info.dia - 1) / 7) % 2 + 1 : 1;
+		return {
+			id: "pauta",
+			menu: pauta,
+			porque: `${nombreMenu(cfg, "pauta")}: cada día de la semana, el suyo.`,
+			indice: pauta.tipo === "semana" ? dow % pauta.dias.length : 0,
+			semana
+		};
+	}
 	const fijo = cfg.menu_fijo === "folicular" || cfg.menu_fijo === "luteo" ? cfg.menu_fijo : null;
 	const id = fijo ?? (info?.fase === "lutea" ? "luteo" : "folicular");
 	const menu = cfg.menus?.[id] ?? null;
@@ -1209,9 +2374,70 @@ function platosDe(cfg, m, toma) {
 		};
 	});
 }
-const tomasDe = (cfg) => cfg?.tomas ?? [];
-/** Anotada sin decir cuánto: tiene escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
-const anotada = (t) => !!t && !t.estado && (!!t.otro?.trim() || aMin$1(t.ini) != null || aMin$1(t.fin) != null);
+/** Las cinco tomas (desde la 0.42.0). Los ids son los de siempre («snack» es la media tarde), para que los días
+*  anteriores se sigan leyendo; las horas salen de los ajustes de la usuaria. */
+const TOMAS = [
+	{
+		id: "desayuno",
+		nombre: "Desayuno",
+		hora: "10:00",
+		principal: true
+	},
+	{
+		id: "media_manana",
+		nombre: "Media mañana",
+		hora: "12:00"
+	},
+	{
+		id: "comida",
+		nombre: "Comida",
+		hora: "14:00",
+		principal: true
+	},
+	{
+		id: "snack",
+		nombre: "Media tarde",
+		hora: "17:00"
+	},
+	{
+		id: "cena",
+		nombre: "Cena",
+		hora: "20:00",
+		principal: true
+	}
+];
+/** Toma que existía antes de la báscula; solo sale en los días que la tienen. */
+const BATIDO = {
+	id: "batido",
+	nombre: "Batido",
+	hora: "08:30"
+};
+/** Las tomas de un día. En un día con batido (anterior a la báscula), la media mañana solo cuenta si tiene algo. */
+function tomasDe(cfg, d) {
+	const suyas = cfg?.tomas ?? [];
+	const antiguos = suyas.some((t) => t.id === "batido");
+	const defs = TOMAS.map((t) => {
+		const c = suyas.find((x) => x.id === t.id);
+		if (!c) return t;
+		return {
+			...c,
+			nombre: t.nombre,
+			principal: t.principal,
+			...antiguos && t.id === "desayuno" ? {
+				hora: t.hora,
+				hasta: void 0
+			} : {}
+		};
+	});
+	const b = d?.tomas?.batido;
+	if (!b || !(hecha(b) || b.estado === "no")) return defs;
+	return [{
+		...BATIDO,
+		...suyas.find((x) => x.id === "batido") ?? {}
+	}, ...defs.filter((t) => t.id !== "media_manana" || d.tomas.media_manana)];
+}
+/** Anotada sin decir cuánto: tiene alimentos de la báscula, escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
+const anotada = (t) => !!t && !t.estado && (!!t.alim?.length || !!t.otro?.trim() || aMin$1(t.ini) != null || aMin$1(t.fin) != null);
 const hecha = (t) => t?.estado === "entera" || t?.estado === "tres_cuartos" || t?.estado === "media" || t?.estado === "hecha" || anotada(t);
 /** Hora límite prevista de una toma, en minutos. */
 const limite = (t) => aMin$1(t.hasta) ?? aMin$1(t.hora);
@@ -1220,10 +2446,9 @@ const finDe = (t) => aMin$1(t?.fin) ?? aMin$1(t?.ini);
 /** La última comida con hora: la más tardía de hoy que ya haya pasado; si hoy no hay ninguna, la más tardía de ayer
 *  (la cena, si está registrada). `minutos` = los que han pasado hasta `ahoraMin`. */
 function ultimaComida(cfg, ayer, d, ahoraMin) {
-	const defs = tomasDe(cfg);
 	const mejor = (dia, tope) => {
 		let r = null;
-		for (const t of defs) {
+		for (const t of tomasDe(cfg, dia)) {
 			const x = dia?.tomas?.[t.id];
 			const f = finDe(x);
 			if (hecha(x) && f != null && f <= tope && (!r || f >= r.fin)) r = {
@@ -1377,12 +2602,18 @@ const kcalDePlatos = (cfg, ids) => {
 function kcalDia(cfg, d, menu, ahoraMin) {
 	let comido = 0, previsto = 0, hasta = 0, fuera = 0;
 	const sinDato = [], enParte = [];
-	for (const t of tomasDe(cfg)) {
+	for (const t of tomasDe(cfg, d)) {
 		const x = d.tomas?.[t.id];
 		const delMenu = kcalDePlatos(cfg, platosDe(cfg, menu, t.id).map((p) => p.id));
 		previsto = previsto == null || delMenu == null ? null : previsto + delMenu;
 		if (hecha(x) || x?.estado === "no" || ahoraMin == null || limite(t) != null && ahoraMin >= limite(t) + 30) hasta = hasta == null || delMenu == null ? null : hasta + delMenu;
 		if (!x || x.estado === "no" || !hecha(x)) continue;
+		if (x.alim?.length) {
+			const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro });
+			comido += a.kcal + o.total;
+			if (a.sinEstimar.length || o.sinReconocer.length) enParte.push(t.nombre);
+			continue;
+		}
 		if (x.otro?.trim()) {
 			const o = kcalOtro(t, x, modeloDe(cfg, x));
 			if (!o.items.length) {
@@ -1588,21 +2819,30 @@ const op = (...nombres) => nombres.map((n) => ({
 function slug(t) {
 	return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "x";
 }
-const GRUPOS_DISAUTONOMIA = [{
-	id: "compresion",
-	nombre: "Compresión",
-	tipo: "varias",
-	neutra: true,
-	pagina: "disautonomia",
-	opciones: op("Sin compresión", "Medias", "Faja abdominal")
-}, {
-	id: "eds_compresiones",
-	nombre: "Ehlers-Danlos y compresiones",
-	tipo: "varias",
-	neutra: true,
-	pagina: "disautonomia",
-	opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Náuseas", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Dolor de cuello", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
-}];
+const GRUPOS_DISAUTONOMIA = [
+	{
+		id: "compresion",
+		nombre: "Compresión",
+		tipo: "varias",
+		neutra: true,
+		pagina: "disautonomia",
+		opciones: op("Sin compresión", "Medias", "Faja abdominal")
+	},
+	{
+		id: "eds_compresiones",
+		nombre: "Ehlers-Danlos y compresiones",
+		tipo: "varias",
+		neutra: true,
+		pagina: "disautonomia",
+		opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Náuseas", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Dolor de cuello", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
+	},
+	{
+		id: "signos_disautonomia",
+		nombre: "Signos y síntomas",
+		tipo: "texto",
+		pagina: "disautonomia"
+	}
+];
 [
 	op("Ok", "Dolor de estómago", "Náuseas", "Hinchazón", "Gases"),
 	op("Sin dolor", "Cólicos", "Ovulación", "Sensibilidad en los senos", "Cabeza", "Lumbares"),
@@ -1612,6 +2852,69 @@ const GRUPOS_DISAUTONOMIA = [{
 	op("Normal", "Bonito", "Seco", "Encrespado", "Con caída", "Cuero cabelludo graso", "Cuero cabelludo seco"),
 	...GRUPOS_DISAUTONOMIA
 ];
+[
+	{
+		id: "piel",
+		nombre: "Piel",
+		ico: "🌺",
+		sintomas: [
+			["rubor", "Rubor o enrojecimiento"],
+			["sofoco", "Sofoco o calor"],
+			["picor", "Picor"],
+			["habones", "Habones (ronchas)"],
+			["dermografismo", "Dermografismo"],
+			["hinchazon_cara", "Hinchazón de labios o párpados"]
+		]
+	},
+	{
+		id: "digestivo",
+		nombre: "Digestivo",
+		ico: "🫃",
+		sintomas: [
+			["dolor_abdominal", "Dolor abdominal o cólico"],
+			["nauseas", "Náuseas"],
+			["vomitos", "Vómitos"],
+			["diarrea", "Diarrea o urgencia"],
+			["hinchazon", "Hinchazón o gases"],
+			["reflujo", "Ardor o reflujo"],
+			["picor_boca", "Picor en boca o garganta"]
+		]
+	},
+	{
+		id: "cardio",
+		nombre: "Cardiovascular",
+		ico: "🫀",
+		sintomas: [
+			["taquicardia", "Taquicardia o palpitaciones"],
+			["mareo", "Mareo"],
+			["presincope", "Sensación de desmayo"],
+			["hipotension", "Tensión baja"]
+		]
+	},
+	{
+		id: "respiratorio",
+		nombre: "Respiratorio",
+		ico: "🫁",
+		sintomas: [
+			["congestion", "Congestión o goteo nasal"],
+			["estornudos", "Estornudos"],
+			["carraspeo", "Carraspeo o garganta cerrada"],
+			["falta_aire", "Falta de aire o pitos"]
+		]
+	},
+	{
+		id: "neuro",
+		nombre: "Neurológico y general",
+		ico: "🧠",
+		sintomas: [
+			["cefalea", "Dolor de cabeza"],
+			["niebla", "Niebla mental"],
+			["ansiedad", "Ansiedad o sensación de alarma"],
+			["fatiga", "Cansancio brusco"],
+			["frio", "Escalofríos o frío"]
+		]
+	}
+].flatMap((a) => a.sintomas);
 //#endregion
 //#region src/modules/avisos/reglas.ts
 /** Avisos al móvil: qué aviso toca en cada momento. Lo usa la función del servidor `avisos`, que lo revisa
@@ -1762,7 +3065,7 @@ function avisosAhora(x) {
 	const pie = activo(cfg, "pie") ? avisosPie(x) : [];
 	if (enSilencio(cfg, m)) return pie;
 	const out = [...pie];
-	const defs = tomasDe(nc);
+	const defs = tomasDe(nc, x.nutriHoy);
 	const algunaHoy = defs.some((t) => hecha(x.nutriHoy.tomas?.[t.id]));
 	if (activo(cfg, "ayuno")) {
 		const u = ultimaComida(nc, x.nutriAyer, x.nutriHoy, m);
@@ -1831,7 +3134,7 @@ function avisosAhora(x) {
 					id: "kcal",
 					titulo: "Kilocalorías",
 					ruta: "nutricion",
-					cuerpo: ok ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así 💪${sin(k.sinDato)}` : `Llevas unas ${fmtKcal(k.comido)} kcal. Con el snack y la cena entera te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}`
+					cuerpo: ok ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así 💪${sin(k.sinDato)}` : `Llevas unas ${fmtKcal(k.comido)} kcal. Con la media tarde y la cena te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}`
 				});
 			}
 		}
@@ -1915,6 +3218,12 @@ const SALTO = 9;
 /** Ciclos fuera de este intervalo no entran en la media (suele ser una regla sin registrar). */
 const MIN_CICLO = 15;
 const MAX_CICLO = 45;
+/** Noches en que la desviación de temperatura pasa de negativa (o 0) a positiva frente a la noche
+*  anterior con anillo. Se marcan todas, para seguir cada paso a positivo; no confirman la ovulación. */
+function subidasTemp(temps) {
+	const serie = temps.filter((x) => typeof x.t === "number").sort((a, b) => a.day.localeCompare(b.day));
+	return serie.filter((p, i) => i > 0 && p.t > 0 && serie[i - 1].t <= 0).map((p) => p.day);
+}
 /** Subida de temperatura (adaptación de la regla «3 por encima de 6» del método sintotérmico):
 *  una noche que supera en 0,05 °C o más a la más alta de las 6 noches anteriores del mismo ciclo,
 *  seguida de dos noches más por encima de esa línea, y la tercera al menos 0,2 °C por encima
@@ -1977,7 +3286,8 @@ function crearModelo(m, cfg, hoy, temps = []) {
 		lutea: cfg.lutea_dias || 14,
 		critica: cfg.critica_dias ?? 7,
 		ovus: Object.keys(m).filter((k) => m[k]?.ovulacion).sort(),
-		ovusOura: ovulacionesOura(temps, reglas, hoy)
+		ovusOura: ovulacionesOura(temps, reglas, hoy),
+		subidas: subidasTemp(temps)
 	};
 }
 /** Ovulación real entre `desde` (incluido) y `hasta` (sin incluir): la de la temperatura de Oura y,
@@ -2054,6 +3364,7 @@ function infoDia(mo, m, date) {
 		ovulacion: date === c.ovulacion,
 		ovuAprox: date === c.ovuAprox,
 		ovuReal: date === c.ovuReal,
+		subida: mo.subidas.includes(date),
 		critica: mo.critica > 0 && date >= addDays(c.siguiente, -mo.critica) && date < c.siguiente
 	};
 }

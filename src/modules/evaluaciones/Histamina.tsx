@@ -3,7 +3,7 @@ import { Plegable } from '../../components/ui'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { listDaily, type Daily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
-import { colorDe, diaH, finToma, NOMBRE_COLOR, type ColorH } from '../nutricion/histamina'
+import { diaH, finToma, NOMBRE_COLOR, type ColorH } from '../nutricion/histamina'
 import { menuDe, platosDe, tomasDe, type NutriCfg, type NutriDia } from '../nutricion/logica'
 import { episodiosDe, gruposDe, type SintCfg, type SintDia } from '../sintomas/logica'
 
@@ -56,7 +56,7 @@ export function HistaminaEpisodios() {
       if (!h.tomas) continue
       porColor[h.color].dias++
       if (conEpisodio.has(r.day)) porColor[h.color].conEp++
-      for (const t of tomasDe(nCfg)) {
+      for (const t of tomasDe(nCfg, r.value)) {
         const th = h.porToma[t.id]
         const fin = finToma(r.value.tomas?.[t.id])
         if (!th || fin == null) continue
@@ -64,7 +64,7 @@ export function HistaminaEpisodios() {
         // La ventana puede pasar de la medianoche: entonces mira también la madrugada del día siguiente.
         const tras = sucesos.filter((s) => (s.dia === r.day && s.min >= ini && s.min <= hasta) || (hasta > 1440 && s.dia === addDays(r.day, 1) && s.min + 1440 >= ini && s.min + 1440 <= hasta))
           .map((s) => `${hhmm(s.min)} ${s.que}`)
-        const color = colorDe(th.conH.length)
+        const color = th.color
         porColor[color].tomas++
         if (tras.length) { porColor[color].tomasCon++; seguidas.push({ dia: r.day, toma: t.nombre, color, conH: th.conH, tras }) }
       }
