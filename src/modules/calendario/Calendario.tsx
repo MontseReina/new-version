@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Empty, Field } from '../../components/ui'
 import { fmtDate, todayStr } from '../../lib/dates'
+import { porHacer, usePendientes } from '../pendientes/store'
 import { TarjetaGoogle } from './Google'
 import { borrarEvento, cuando, guardarEvento, ordenar, useEventos, type Evento } from './store'
 
@@ -33,9 +34,11 @@ function Tarjeta({ ev, conFecha, onClick }: { ev: Evento; conFecha?: boolean; on
   )
 }
 
-/** Pilar Calendario: citas y avisos con fecha, en vista de mes y en lista. */
-export default function Calendario() {
+/** Calendario: citas con fecha, en vista de mes y en lista. Vive en Mi estado (`dentro`) y enseña también los pendientes con
+ *  fecha, solo para verlos: no se copian como eventos, porque los eventos viajan a Google y los pendientes no. */
+export default function Calendario({ dentro }: { dentro?: boolean }) {
   const { lista, error } = useEventos()
+  const { lista: pendientes } = usePendientes()
   const hoy = todayStr()
   const [editando, setEditando] = useState<Evento | null>(null)
   const [mes, setMes] = useState(hoy.slice(0, 7))
@@ -46,6 +49,8 @@ export default function Calendario() {
 
   const eventos = ordenar(lista ?? [])
   const del = (d: string) => eventos.filter((e) => e.dia === d)
+  const conFecha = porHacer(pendientes ?? []).filter((p) => !p.sin_fecha)
+  const porHacerEl = (d: string) => conFecha.filter((p) => p.dia === d)
   const proximos = eventos.filter((e) => e.dia >= hoy)
   const pasados = eventos.filter((e) => e.dia < hoy).reverse()
   const [y, m] = mes.split('-').map(Number)
@@ -55,7 +60,7 @@ export default function Calendario() {
   return (
     <div>
       <div className="row between">
-        <h1>Calendario</h1>
+        {dentro ? <h2>Calendario</h2> : <h1>Calendario</h1>}
         <button className="btn sm" onClick={() => nuevo(diaSel ?? hoy)}>+ Evento</button>
       </div>
       {error && <p className="error">No se ha podido cargar: {error}</p>}
@@ -79,6 +84,7 @@ export default function Calendario() {
               <button type="button" key={d} className={'cal-dia' + (d === hoy ? ' hoy' : '') + (d === diaSel ? ' sel' : '')} aria-label={nombreDia(d) + (evs.length ? `, ${evs.length} evento${evs.length > 1 ? 's' : ''}` : '')} onClick={() => setDiaSel(d === diaSel ? null : d)}>
                 <span className="cal-num">{Number(d.slice(8))}</span>
                 {evs.slice(0, 2).map((e) => <span key={e.id} className="cal-ev">{e.titulo}</span>)}
+                {evs.length < 2 && porHacerEl(d).length > 0 && <span className="cal-ev">☑ {porHacerEl(d)[0].titulo}</span>}
                 {evs.length > 2 && <span className="cal-ev muted">+{evs.length - 2}</span>}
               </button>
             )
@@ -88,13 +94,14 @@ export default function Calendario() {
           <div className="cal-detalle">
             <strong>{nombreDia(diaSel)[0].toUpperCase() + nombreDia(diaSel).slice(1)}</strong>
             {del(diaSel).map((e) => <Tarjeta key={e.id} ev={e} onClick={() => setEditando(e)} />)}
-            {lista && !del(diaSel).length && <div className="muted small">Nada apuntado este día.</div>}
+            {porHacerEl(diaSel).map((p) => <p key={p.id} className="small">☑ Pendiente: {p.titulo}</p>)}
+            {lista && !del(diaSel).length && !porHacerEl(diaSel).length && <div className="muted small">Nada apuntado este día.</div>}
             <button type="button" className="btn sm secondary" style={{ marginTop: '.5rem' }} onClick={() => nuevo(diaSel)}>+ Evento este día</button>
           </div>
         )}
       </div>
 
-      <h2>Próximos</h2>
+      {dentro ? <h3>Próximas citas</h3> : <h2>Próximos</h2>}
       {!lista && !error && <p className="muted">Cargando…</p>}
       {lista && proximos.length === 0 && <div className="card"><Empty>No hay nada apuntado de hoy en adelante.</Empty></div>}
       {proximos.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}

@@ -1,4 +1,4 @@
-import { HashRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider'
 import { Login } from './auth/Login'
 import { Layout } from './components/Layout'
@@ -16,7 +16,15 @@ import { Datos } from './pages/Datos'
 import { EnPreparacion } from './pages/EnPreparacion'
 import { Inicio } from './pages/Inicio'
 import { Mas } from './pages/Mas'
+import CargarEstado from './modules/estado/Cargar'
+import Estado from './modules/estado/Estado'
 import { DEMO } from './store/repo'
+
+/** Rutas de antes de la 0.43.0 (accesos guardados y la vuelta de Google). */
+function AMiEstado({ calendario }: { calendario?: boolean }) {
+  const { search } = useLocation()
+  return <Navigate to={'/estado' + search} state={{ calendario }} replace />
+}
 
 function Rutas() {
   return (
@@ -31,6 +39,12 @@ function Rutas() {
         <Route path="cargar/nutricion/:datos" element={<CargarNutricion />} />
         <Route path="cargar/nutricion-ajuste/:datos" element={<CargarAjusteNutricion />} />
         <Route path="cargar/biohacking/:datos" element={<CargarBiohacking />} />
+        <Route path="estado/diagnosticos" element={<Estado ver="diagnosticos" />} />
+        <Route path="estado/hago" element={<Estado ver="hago" />} />
+        <Route path="pendientes" element={<AMiEstado />} />
+        <Route path="calendario" element={<AMiEstado calendario />} />
+        <Route path="diagnosticos" element={<Navigate to="/estado/diagnosticos" replace />} />
+        <Route path="cargar/estado/:datos" element={<CargarEstado />} />
         <Route path="cargar/:datos" element={<Cargar />} />
         <Route path="avisos" element={<Avisos />} />
         <Route path="aviso" element={<Aviso />} />

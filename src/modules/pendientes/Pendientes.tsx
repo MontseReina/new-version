@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Empty, Field } from '../../components/ui'
 import { fmtDate, fmtDateTime, todayStr } from '../../lib/dates'
 import { modules } from '..'
-import { pilares } from '../../pilares'
+import { porGrupo } from '../estado/logica'
 import { atrasado, borrarPendiente, guardarPendiente, hechos, marcar, porHacer, usePendientes, type Pendiente, type Prioridad } from './store'
 
 const PRIORIDADES: [Prioridad, string][] = [['normal', 'Normal'], ['importante', 'Importante'], ['urgente', 'Urgente']]
@@ -17,50 +17,55 @@ export function Etiquetas({ p, hoy }: { p: Pendiente; hoy: string }) {
   )
 }
 
-/** Pilar Pendientes: lo que hay que hacer, con prioridad y fecha. */
-export default function Pendientes() {
+const SITUACIONES = ['Según evolución', 'En espera', 'Pospuesta']
+
+/** Lista de pendientes dentro de Mi estado: primero lo de hoy y lo atrasado, después por grupos. */
+export function ListaPendientes({ orden }: { orden?: string[] }) {
   const { lista, error } = usePendientes()
   const [editando, setEditando] = useState<Pendiente | null>(null)
   const [verHechos, setVerHechos] = useState(false)
   const [fallo, setFallo] = useState('')
   const hoy = todayStr()
+  const nuevo = () => setEditando({ titulo: '', prioridad: 'normal', dia: hoy, estado: 'pendiente' })
 
-  if (editando) return <Formulario inicial={editando} onClose={() => setEditando(null)} />
+  if (editando) return <Formulario inicial={editando} grupos={[...new Set([...(orden ?? []), ...(lista ?? []).flatMap((p) => (p.grupo ? [p.grupo] : []))])]} onClose={() => setEditando(null)} />
 
-  const pendientes = porHacer(lista ?? [])
+  const todos = porHacer(lista ?? [])
   const realizados = hechos(lista ?? [])
+  const toca = (p: Pendiente) => atrasado(p, hoy) || (!p.sin_fecha && p.dia <= hoy) || (!!p.limite && p.limite <= hoy)
+  const grupos = [...(todos.some(toca) ? [['Para hoy', todos.filter(toca)] as [string, Pendiente[]]] : []), ...porGrupo(todos.filter((p) => !toca(p)), 'Otros pendientes', orden)]
   const cambiar = (p: Pendiente, v: boolean) => { setFallo(''); marcar(p, v).catch((e: Error) => setFallo(e.message)) }
+  const meta = (p: Pendiente) => [p.situacion, !p.sin_fecha && (p.dia === hoy ? 'Para hoy' : 'Para el ' + fecha(p.dia)), p.limite && 'límite ' + fecha(p.limite), p.area].filter(Boolean).join(' · ')
 
   return (
-    <div>
-      <div className="row between">
-        <h1>Pendientes</h1>
-        <button className="btn sm" onClick={() => setEditando({ titulo: '', prioridad: 'normal', dia: hoy, estado: 'pendiente' })}>+ Pendiente</button>
-      </div>
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>Qué me queda pendiente</h2>
       {(error || fallo) && <p className="error">No se ha podido {error ? 'cargar' : 'guardar'}: {error || fallo}</p>}
       {!lista && !error && <p className="muted">Cargando…</p>}
-      {lista && pendientes.length === 0 && <div className="card"><Empty>Nada pendiente.</Empty></div>}
-      {pendientes.map((p) => (
-        <div className="card tight pendiente" key={p.id}>
-          <input type="checkbox" checked={false} aria-label={'Marcar como hecho: ' + p.titulo} onChange={() => cambiar(p, true)} />
-          <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
-            <span><Etiquetas p={p} hoy={hoy} />{p.titulo}</span>
-            <span className="meta">
-              {p.dia === hoy ? 'Para hoy' : 'Para el ' + fmtDate(p.dia)}
-              {p.limite && ' · límite ' + fmtDate(p.limite)}
-              {p.area && ' · ' + p.area}
-            </span>
-            {p.notas && <span className="small muted">{p.notas}</span>}
-          </button>
+      {lista && todos.length === 0 && <Empty>Nada pendiente.</Empty>}
+      {grupos.map(([g, ps]) => (
+        <div key={g} className="est-grupo">
+          <h3>{g}</h3>
+          {ps.map((p) => (
+            <div className="pendiente" key={p.id}>
+              <input type="checkbox" checked={false} aria-label={'Marcar como hecho: ' + p.titulo} onChange={() => cambiar(p, true)} />
+              <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
+                <span><Etiquetas p={p} hoy={hoy} />{p.titulo}</span>
+                {meta(p) && <span className="meta">{meta(p)}</span>}
+                {p.notas && <span className="small muted">{p.notas}</span>}
+              </button>
+            </div>
+          ))}
         </div>
       ))}
+      <button type="button" className="btn secondary block" onClick={nuevo}>+ Añadir pendiente</button>
       {realizados.length > 0 && (
-        <p style={{ marginTop: '1rem' }}>
-          <button className="btn sm ghost" onClick={() => setVerHechos(!verHechos)}>{verHechos ? 'Ocultar realizados' : `Ver realizados (${realizados.length})`}</button>
+        <p style={{ marginTop: '.8rem' }}>
+          <button type="button" className="btn sm ghost" onClick={() => setVerHechos(!verHechos)}>{verHechos ? 'Ocultar realizados' : `Ver realizados (${realizados.length})`}</button>
         </p>
       )}
       {verHechos && realizados.map((p) => (
-        <div className="card tight pendiente hecho" key={p.id}>
+        <div className="pendiente hecho" key={p.id}>
           <input type="checkbox" checked aria-label={'Volver a pendiente: ' + p.titulo} onChange={() => cambiar(p, false)} />
           <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
             <span>{p.titulo}</span>
@@ -68,17 +73,20 @@ export default function Pendientes() {
           </button>
         </div>
       ))}
-    </div>
+    </section>
   )
 }
+/** Con el año solo si no es el actual. */
+const fecha = (d: string) => fmtDate(d) + (d.slice(0, 4) === todayStr().slice(0, 4) ? '' : ' de ' + d.slice(0, 4))
 
-function Formulario({ inicial, onClose }: { inicial: Pendiente; onClose: () => void }) {
+function Formulario({ inicial, grupos, onClose }: { inicial: Pendiente; grupos: string[]; onClose: () => void }) {
   const [p, setP] = useState<Pendiente>(inicial)
   const [guardando, setGuardando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [fallo, setFallo] = useState('')
   const set = <K extends keyof Pendiente>(k: K, v: Pendiente[K]) => setP((x) => ({ ...x, [k]: v }))
-  const areas = [...modules.map((m) => m.name), ...pilares.filter((x) => x.id !== 'pendientes' && !x.enModulos).map((x) => x.name)]
+  // Las áreas de antes que ya no están en la lista (Diagnósticos, Calendario…) se conservan si el pendiente las tenía.
+  const areas = [...new Set([...modules.map((m) => m.name), 'Analíticas', 'Microbiota', 'Preguntas', 'Evaluaciones', ...(inicial.area ? [inicial.area] : [])])]
   const hacer = async (f: () => Promise<void>) => {
     setGuardando(true); setFallo('')
     try { await f(); onClose() } catch (e) { setFallo((e as Error).message); setGuardando(false) }
@@ -86,7 +94,7 @@ function Formulario({ inicial, onClose }: { inicial: Pendiente; onClose: () => v
   return (
     <div>
       <div className="row between">
-        <h1>{p.id ? 'Pendiente' : 'Nuevo pendiente'}</h1>
+        <h2>{p.id ? 'Pendiente' : 'Nuevo pendiente'}</h2>
         <button className="btn sm ghost" onClick={onClose}>Cancelar</button>
       </div>
       <div className="card">
@@ -98,13 +106,29 @@ function Formulario({ inicial, onClose }: { inicial: Pendiente; onClose: () => v
           </div>
         </div>
         <div className="grid2">
-          <Field label="Día en que se hace" hint="Es el día en el que aparece en Inicio.">
-            <input type="date" value={p.dia} onChange={(e) => set('dia', e.target.value || todayStr())} />
+          <Field label="Día en que se hace" hint="Ese día sale arriba, en «Para hoy».">
+            <input type="date" value={p.dia} disabled={!!p.sin_fecha} onChange={(e) => set('dia', e.target.value || todayStr())} />
           </Field>
           <Field label="Fecha límite" hint="Último día para hacerla (opcional).">
             <input type="date" value={p.limite ?? ''} onChange={(e) => set('limite', e.target.value || null)} />
           </Field>
         </div>
+        <label className="check" style={{ borderBottom: 'none' }}>
+          <input type="checkbox" checked={!!p.sin_fecha} onChange={(e) => set('sin_fecha', e.target.checked)} />
+          <span>Sin fecha</span>
+        </label>
+        <div className="grid2">
+          <Field label="Grupo">
+            <input type="text" list="pend-grupos" value={p.grupo ?? ''} onChange={(e) => set('grupo', e.target.value || null)} />
+          </Field>
+          <Field label="Situación">
+            <select value={p.situacion ?? ''} onChange={(e) => set('situacion', e.target.value || null)}>
+              <option value="">—</option>
+              {SITUACIONES.map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </Field>
+        </div>
+        <datalist id="pend-grupos">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
         <div className="grid2">
           <Field label="Área">
             <select value={p.area ?? ''} onChange={(e) => set('area', e.target.value || null)}>

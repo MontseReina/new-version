@@ -28,8 +28,8 @@ export function Layout() {
       <header className="topbar">
         <Link to="/" className="title" style={{ color: 'inherit', textDecoration: 'none' }}>New Version</Link>
         {DEMO && <span className="badge">Demostración</span>}
-        <Link to="/pendientes" className={'badge ' + (alerta ? 'alert' : pend.length ? 'warn' : '')} title="Pendientes" aria-label={`Pendientes: ${pend.length}`}>☑ {pend.length}</Link>
-        <Link to="/calendario" className={'badge ' + (cerca ? 'warn' : '')} title="Calendario: hoy y mañana" aria-label={`Eventos de hoy y de mañana: ${cerca}`}>📅 {cerca}</Link>
+        <Link to="/estado" className={'badge ' + (alerta ? 'alert' : pend.length ? 'warn' : '')} title="Pendientes" aria-label={`Pendientes: ${pend.length}`}>☑ {pend.length}</Link>
+        <Link to="/estado" state={{ calendario: true }} className={'badge ' + (cerca ? 'warn' : '')} title="Calendario: hoy y mañana" aria-label={`Eventos de hoy y de mañana: ${cerca}`}>📅 {cerca}</Link>
       </header>
       <nav className="tabbar" aria-label="Secciones">
         <Tab to="/" ico="🏠" label="Inicio" />

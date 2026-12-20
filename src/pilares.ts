@@ -3,9 +3,8 @@
  * Un pilar sin `Page` se muestra como «en preparación».
  */
 import type { ComponentType } from 'react'
-import Calendario from './modules/calendario/Calendario'
+import Estado from './modules/estado/Estado'
 import Evaluaciones from './modules/evaluaciones/Evaluaciones'
-import Pendientes from './modules/pendientes/Pendientes'
 import Preguntas from './modules/preguntas/Preguntas'
 
 export interface PilarDef {
@@ -20,13 +19,12 @@ export interface PilarDef {
 }
 
 export const pilares: PilarDef[] = [
-  { id: 'diagnosticos', name: 'Diagnósticos', ico: '🩺', path: 'diagnosticos' },
+  // Pendientes, calendario y diagnósticos viven dentro de Mi estado (0.43.0).
+  { id: 'estado', name: 'Mi estado', ico: '📋', path: 'estado', Page: Estado },
   { id: 'analiticas', name: 'Analíticas', ico: '🧪', path: 'analiticas' },
   { id: 'microbiota', name: 'Microbiota', ico: '🦠', path: 'microbiota' },
   // Biohacking es un módulo diario (src/modules) que se abre desde aquí; su ruta la crea la lista de módulos.
   { id: 'biohacking', name: 'Biohacking', ico: '🌙', path: 'biohacking', enModulos: true },
-  { id: 'calendario', name: 'Calendario', ico: '📅', path: 'calendario', Page: Calendario },
-  { id: 'pendientes', name: 'Pendientes', ico: '☑️', path: 'pendientes', Page: Pendientes },
   { id: 'preguntas', name: 'Preguntas', ico: '💬', path: 'preguntas', Page: Preguntas },
   { id: 'evaluaciones', name: 'Evaluaciones', ico: '📊', path: 'evaluaciones', Page: Evaluaciones },
 ]

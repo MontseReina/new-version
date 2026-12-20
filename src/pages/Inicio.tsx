@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom'
 import { fmtDate, todayStr } from '../lib/dates'
-import { CalendarioHoy } from '../modules/calendario/Hoy'
-import { PendientesHoy } from '../modules/pendientes/Hoy'
 import { RegistroHoy } from '../modules/registro/Hoy'
 import { pilares } from '../pilares'
 
-/** Inicio: avisos, lo que queda por rellenar hoy (como en Huma), pendientes y citas de hoy, y los pilares. Los objetivos de la semana están en Evaluaciones. */
+/** Inicio: avisos, lo que queda por rellenar hoy (como en Huma), el acceso a Mi estado (pendientes y calendario, desde la 0.43.0) y los pilares. Los objetivos de la semana están en Evaluaciones. */
 export function Inicio() {
   const hoy = todayStr()
   return (
@@ -14,8 +12,9 @@ export function Inicio() {
       <p className="muted" style={{ textTransform: 'capitalize' }}>{fmtDate(hoy)}</p>
 
       <RegistroHoy />
-      <PendientesHoy />
-      <CalendarioHoy />
+      <Link to="/estado" className="card accent est-acceso">
+        <span><strong>Mi estado</strong>Pendientes, calendario, diagnósticos y qué hago</span><span aria-hidden="true">›</span>
+      </Link>
 
       <h2>Pilares</h2>
       <div className="grid3">
