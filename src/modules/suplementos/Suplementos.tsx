@@ -5,7 +5,7 @@ import { Empty, Field, Plegable, Section, TriButton, type TriState } from '../..
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
-import { AVISO_DIAS, DIAS, MOMENTOS, VIAS, avisosDe, cambiosDe, clave, conCambio, delDia, diasDesde, enDias, esAgendado, futuros, momentosTxt, mismaPauta, momentosDe, periodicos, proximaDe, terapia, type Producto, type SuplCfg, type SuplDia, type Toma } from './logica'
+import { AVISO_DIAS, DIAS, MOMENTOS, VIAS, avisosDe, cambiosDe, clave, conCambio, delDia, diasDesde, empezar, enDias, enEspera, esAgendado, fechasTxt, futuros, momentosTxt, mismaPauta, momentosDe, periodicos, proximaDe, terapia, terminan, tomasDe, ultimoDia, type Producto, type SuplCfg, type SuplDia, type Toma } from './logica'
 import { useUltimas } from './useUltimas'
 
 const nuevoId = () => Math.random().toString(36).slice(2, 10)
@@ -18,14 +18,20 @@ export default function Suplementos() {
   const [cfg, saveCfg] = useSettings<SuplCfg>('suplementos')
   const lista = cfg?.lista ?? []
   const tomas = d.tomas ?? {}
+  /** Con lo que se da por hecho; `tomas` es solo lo marcado a mano. */
+  const vistas = tomasDe(lista, d, date)
+  const espera = enEspera(lista)
+  const acaban = terminan(lista, date)
   const hoy = delDia(lista, date)
   const per = periodicos(lista, date)
   const ter = terapia(lista, date)
   const fut = futuros(lista, date)
   const cambios = cambiosDe(lista, date)
+  const porHecho = hoy.some((p) => p.auto && date >= p.auto)
   const resaltar = new Map(cambios.filter((x) => x.tipo !== 'termina').map((x) => [x.p.id, x.tipo === 'empieza' ? 'Empieza hoy' : 'Cambia hoy']))
   const [editando, setEditando] = useState<Producto | 'nuevo' | null>(null)
   const [retirando, setRetirando] = useState<string | null>(null)
+  const [empezando, setEmpezando] = useState<string | null>(null)
 
   const marcar = (k: string, v: TriState) => {
     const t = { ...tomas }
@@ -33,10 +39,15 @@ export default function Suplementos() {
     else delete t[k]
     set({ tomas: t })
   }
+  const ponerEspera = (p: Producto) => {
+    void saveCfg({ lista: lista.map((x) => (x.id === p.id ? { ...x, retirado: date, espera: 'En espera' } : x)) })
+    setRetirando(null)
+  }
+  const empezarHoy = (p: Producto) => void saveCfg({ lista: lista.map((x) => (x.id === p.id ? empezar(x, todayStr()) : x)) })
   const columnas = [...MOMENTOS.filter(([k]) => hoy.some((p) => p.momentos?.includes(k))), ...(hoy.some((p) => !p.momentos?.length) ? ([['demanda', 'A demanda']] as const) : [])]
   const marcarColumna = (m: string) => {
     const t = { ...tomas }
-    hoy.filter((p) => momentosDe(p).includes(m)).forEach((p) => { if (!t[clave(p, m)]) t[clave(p, m)] = 'si' })
+    hoy.filter((p) => momentosDe(p).includes(m)).forEach((p) => { if (!t[clave(p, m)] && !p.si_precisa) t[clave(p, m)] = 'si' })
     set({ tomas: t })
   }
 
@@ -78,7 +89,7 @@ export default function Suplementos() {
   const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
   const retirarLink = (p: Producto) =>
     retirando === p.id ? (
-      <span className="small">¿Retirar de la pauta? <button type="button" className="linkbtn" onClick={() => retirar(p)}>Sí, retirar</button> · <button type="button" className="linkbtn" onClick={() => setRetirando(null)}>No</button></span>
+      <span className="small">¿Retirar de la pauta? <button type="button" className="linkbtn" onClick={() => retirar(p)}>Sí, retirar</button> · <button type="button" className="linkbtn" onClick={() => ponerEspera(p)}>Dejar en espera</button> · <button type="button" className="linkbtn" onClick={() => setRetirando(null)}>No</button></span>
     ) : (
       <span className="small"><button type="button" className="linkbtn" onClick={() => setEditando(original(p))}>Modificar</button> · <button type="button" className="linkbtn" onClick={() => setRetirando(p.id)}>Retirar</button></span>
     )
@@ -100,12 +111,15 @@ export default function Suplementos() {
       {avisos.map(({ p, faltan }) => (
         <div className="notice" key={p.id}><strong>{faltan === 0 ? (esHoy ? 'Hoy toca' : 'Este día tocaba') : faltan === 1 ? 'Mañana toca' : `En ${faltan} días toca`}: {p.nombre}.</strong> {faltan > 0 && `Es el ${fmtDate(addDays(date, faltan))}. `}{p.nota}</div>
       ))}
+      {acaban.map(({ p, faltan }) => (
+        <div className="notice" key={p.id}><strong>{faltan === 0 ? 'Último día' : faltan === 1 ? 'Mañana es el último día' : `Quedan ${faltan} días`}: {p.nombre}.</strong> Después deja de salir en tus tomas.</div>
+      ))}
       {pendientes.map((p) => {
         const e = estadoPeriodico(p)
         return <div className="notice" key={p.id}><strong>Toca: {p.nombre}.</strong> {e.u ? `La última fue hace ${e.dias} días.` : 'Aún no hay ninguna registrada.'} {p.nota}</div>
       })}
 
-      {cfg && hoy.length + fut.length + per.length + ter.length === 0 && (
+      {cfg && hoy.length + fut.length + per.length + ter.length + espera.length === 0 && (
         <div className="card"><Empty>Aún no hay suplementos. Añade el primero con «+ Producto».</Empty></div>
       )}
 
@@ -157,7 +171,7 @@ export default function Suplementos() {
 
       {hoy.length + fut.length > 0 && (
         <Section title={esHoy ? 'Tomas de hoy' : `Tomas del ${fmtDate(date)}`} open>
-          <p className="muted small">Un toque: ✓ tomado · dos: ✗ no tomado · tres: NP no precisa. Toca el nombre de un momento para marcar toda su columna. Para pasar un producto a otro momento, toca «Modificar».</p>
+          <p className="muted small">Un toque: ✓ tomado · dos: ✗ no tomado · tres: NP no precisa. Toca el nombre de un momento para marcar toda su columna. Para pasar un producto a otro momento, toca «Modificar».{porHecho && ' Lo que tomas cada día ya sale marcado: tócalo solo el día que no lo tomes.'}</p>
           <div className="table-wrap">
             <table className="table tomas">
               <thead>
@@ -172,19 +186,21 @@ export default function Suplementos() {
               </thead>
               <tbody>
                 {hoy.map((p) => (
-                  <tr key={p.id} className={resaltar.has(p.id) ? 'cambio-hoy' : undefined}>
+                  <tr key={p.id} className={resaltar.has(p.id) || p.urgente ? 'cambio-hoy' : undefined}>
                     <td>
                       <div onClick={() => setEditando(original(p))} style={{ cursor: 'pointer' }}>
                         {p.nombre}
                         {resaltar.has(p.id) && <span className="tag-cambio">{resaltar.get(p.id)}</span>}
+                        {p.urgente && <span className="tag-cambio">Urgente: retomar</span>}
                         {detalle(p) && <div className="meta">{detalle(p)}</div>}
+                        <div className="meta supl-fechas">{fechasTxt(p, date)}</div>
                         {p.nota && <div className="meta">{p.nota}</div>}
                       </div>
                       {retirarLink(p)}
                     </td>
                     {columnas.map(([k, l]) => (
                       <td key={k} style={{ textAlign: 'center' }}>
-                        {momentosDe(p).includes(k) && <TriButton value={tomas[clave(p, k)] ?? null} onChange={(v) => marcar(clave(p, k), v)} label={`${p.nombre} · ${l}`} />}
+                        {momentosDe(p).includes(k) && <TriButton value={vistas[clave(p, k)] ?? null} onChange={(v) => marcar(clave(p, k), v)} label={`${p.nombre} · ${l}`} />}
                       </td>
                     ))}
                   </tr>
@@ -204,6 +220,23 @@ export default function Suplementos() {
               </tbody>
             </table>
           </div>
+        </Section>
+      )}
+
+      {espera.length > 0 && (
+        <Section title="En espera" open>
+          <p className="muted small">No cuenta en las tomas ni te avisa. Cuando lo empieces, se guarda la fecha.</p>
+          {espera.map((p) => (
+            <div className="supl-espera" key={p.id}>
+              <div>
+                <strong>{p.nombre}</strong>{detalle(p) ? <span className="muted small"> · {detalle(p)}</span> : null}
+                <div className="small">{p.espera}</div>
+              </div>
+              {esHoy && (empezando === p.id
+                ? <span className="small">¿Empezarlo hoy? <button type="button" className="linkbtn" onClick={() => { empezarHoy(p); setEmpezando(null) }}>Sí</button> · <button type="button" className="linkbtn" onClick={() => setEmpezando(null)}>No</button></span>
+                : <button type="button" className="btn sm secondary" onClick={() => setEmpezando(p.id)}>Lo empiezo hoy</button>)}
+            </div>
+          ))}
         </Section>
       )}
 
@@ -244,10 +277,13 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
   const ok = p.nombre.trim().length > 0
   const limpiar = (): Producto => {
     const out: Producto = { id: p.id, nombre: p.nombre.trim() }
-    for (const k of ['marca', 'composicion', 'dosis', 'pautado_por', 'nota', 'via', 'inicio', 'retirado'] as const) { const v = p[k]?.trim(); if (v) out[k] = v }
+    for (const k of ['marca', 'composicion', 'dosis', 'pautado_por', 'nota', 'via', 'inicio', 'retirado', 'espera'] as const) { const v = p[k]?.trim(); if (v) out[k] = v }
     if (modo === 'diario') {
       if (p.momentos?.length) out.momentos = MOMENTOS.map(([k]) => k as string).filter((k) => p.momentos!.includes(k))
       if (p.dias?.length) out.dias = [...p.dias].sort()
+      if (p.auto) out.auto = p.auto
+      if (p.si_precisa) out.si_precisa = true
+      if (p.urgente) out.urgente = true
     }
     if (modo === 'cada' && p.cada_dias) out.cada_dias = p.cada_dias
     if (modo === 'fechas') out.fechas = [...new Set(p.fechas ?? [])].sort()
@@ -286,6 +322,14 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
         </div>
         <div className="muted small">Si no se marca ninguno, todos los días.</div>
       </div>
+      <div className="field">
+        <span>Cómo se marca</span>
+        <div className="chips">
+          <button type="button" className={'chip ' + (p.auto ? 'on' : '')} aria-pressed={!!p.auto} onClick={() => cambia(p.auto ? { auto: undefined } : { auto: todayStr(), si_precisa: undefined, urgente: undefined })}>Darlo por hecho cada día</button>
+          <button type="button" className={'chip ' + (p.si_precisa ? 'on' : '')} aria-pressed={!!p.si_precisa} onClick={() => cambia(p.si_precisa ? { si_precisa: undefined } : { si_precisa: true, auto: undefined })}>Solo si precisa</button>
+          <button type="button" className={'chip ' + (p.urgente ? 'on' : '')} aria-pressed={!!p.urgente} onClick={() => cambia(p.urgente ? { urgente: undefined } : { urgente: true, auto: undefined })}>Urgente retomar</button>
+        </div>
+      </div>
       {cambiaPauta && (
         <Field label="El cambio vale desde" hint="Los días anteriores conservan la pauta que tenían. Si era un error y quieres corregir todos los días, deja la fecha vacía.">
           <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
@@ -317,6 +361,7 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
           </select>
         </Field>
         <Field label="Inicio"><input type="date" value={p.inicio ?? ''} onChange={(e) => cambia({ inicio: e.target.value })} /></Field>
+        {modo === 'diario' && <Field label="Último día (si tiene final)"><input type="date" min={p.inicio} value={ultimoDia(p) ?? ''} onChange={(e) => cambia({ retirado: e.target.value ? addDays(e.target.value, 1) : undefined })} /></Field>}
       </div>
       {modo === 'cada' && (
         <Field label="Cada cuántos días" hint="Por ejemplo 15. Avisa cuando toca y no cuenta en las tomas diarias.">

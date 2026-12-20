@@ -1,6 +1,6 @@
 /** Suplementos: forma de los datos y cálculos. La lista de cada usuaria vive en sus ajustes
  *  (base de datos), nunca en el código. */
-import { addDays, diffDays } from '../../lib/dates'
+import { addDays, diffDays, todayStr } from '../../lib/dates'
 
 export const MOMENTOS = [
   ['ayunas', 'Ayunas'],
@@ -36,6 +36,14 @@ export type Producto = {
   /** Administración en fechas concretas, puestas a mano (sueroterapia, inyecciones…).
    *  Si existe la lista, aunque esté vacía, el producto no cuenta en las tomas diarias. */
   fechas?: string[]
+  /** Se da por hecho cada día desde esta fecha, salvo que se marque otra cosa (0.46.0). */
+  auto?: string
+  /** Solo si hace falta: sin marcar no cuenta como pendiente ni en el cumplimiento. */
+  si_precisa?: boolean
+  /** Hay que retomarlo cuanto antes: sale resaltado. */
+  urgente?: boolean
+  /** En espera: motivo. Va junto con `retirado`, así no cuenta ni avisa hasta que se empiece. */
+  espera?: string
   /** Pautas anteriores: cada una valió para los días anteriores a `hasta`. */
   historial?: Pauta[]
 }
@@ -139,6 +147,7 @@ export type Cambio = { p: Producto; tipo: 'empieza' | 'cambia' | 'termina'; text
 export function cambiosDe(l: Producto[], date: string): Cambio[] {
   const ayer = addDays(date, -1)
   return l.filter((p) => !esPeriodico(p) && !esAgendado(p)).flatMap((p): Cambio[] => {
+    if (p.espera) return []
     if (p.retirado === date) return [{ p, tipo: 'termina', texto: 'lo dejas desde hoy.' }]
     if (!vigente(p, date)) return []
     const hoy = enFecha(p, date)
@@ -159,10 +168,41 @@ export const clave = (p: Producto, momento: string) => p.id + ':' + momento
 /** Sin momentos marcados se trata como una sola toma «a demanda». */
 export const momentosDe = (p: Producto) => (p.momentos?.length ? p.momentos : ['demanda'])
 
+/** Las tomas del día contando las que se dan por hechas. Lo marcado a mano manda siempre; los días futuros no se rellenan. */
+export function tomasDe(lista: Producto[], d: SuplDia, date: string): { [clave: string]: Toma } {
+  const t: { [clave: string]: Toma } = {}
+  if (date <= todayStr()) for (const p of delDia(lista, date)) if (p.auto && date >= p.auto) for (const m of momentosDe(p)) t[clave(p, m)] = 'si'
+  return { ...t, ...d.tomas }
+}
+/** Tomas que piden respuesta ese día: las «si precisa» solo cuentan cuando se han marcado. */
+export const clavesDe = (lista: Producto[], t: { [clave: string]: Toma }, date: string) =>
+  delDia(lista, date).flatMap((p) => momentosDe(p).map((m) => ({ k: clave(p, m), m, p }))).filter(({ k, p }) => !p.si_precisa || !!t[k])
+export const hayAuto = (lista: Producto[], date: string) => delDia(lista, date).some((p) => !!p.auto && date >= p.auto)
+
+export const enEspera = (l: Producto[]) => l.filter((p) => !!p.espera)
+/** Empezar hoy algo que estaba en espera. */
+export function empezar(p: Producto, date: string): Producto {
+  const { espera: _e, retirado: _r, ...resto } = p
+  return { ...resto, inicio: date }
+}
+const fechaTxt = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+/** Último día de toma, si tiene final puesto. */
+export const ultimoDia = (p: Producto) => (p.retirado && !p.espera ? addDays(p.retirado, -1) : null)
+/** Con cuántos días de antelación se avisa de que algo termina. */
+export const FIN_DIAS = 7
+/** «Desde el 1 dic 2026 · último día: 31 ene 2027 (quedan 42 días)». */
+export function fechasTxt(p: Producto, date: string) {
+  const u = ultimoDia(p), n = u ? diffDays(u, date) : 0
+  return [p.inicio ? `Desde el ${fechaTxt(p.inicio)}` : 'Sin fecha de inicio', u ? `último día: ${fechaTxt(u)} (${n === 0 ? 'es hoy' : n === 1 ? 'queda 1 día' : `quedan ${n} días`})` : ''].filter(Boolean).join(' · ')
+}
+/** Lo que se acaba en los próximos días. */
+export const terminan = (l: Producto[], date: string) =>
+  delDia(l, date).flatMap((p) => { const u = ultimoDia(p), n = u ? diffDays(u, date) : 99; return n <= FIN_DIAS ? [{ p, faltan: n }] : [] })
+
 /** Hechas sobre pautadas; las «no precisa» no cuentan como pautadas. */
 export function cumplimiento(lista: Producto[], d: SuplDia, date: string) {
-  const t = d.tomas ?? {}
-  const claves = delDia(lista, date).flatMap((p) => momentosDe(p).map((m) => clave(p, m)))
+  const t = tomasDe(lista, d, date)
+  const claves = clavesDe(lista, t, date).map(({ k }) => k)
   const pautadas = claves.filter((k) => t[k] !== 'np').length
   const hechas = claves.filter((k) => t[k] === 'si').length
   const marcadas = claves.filter((k) => t[k]).length

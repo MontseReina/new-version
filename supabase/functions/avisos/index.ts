@@ -2766,6 +2766,7 @@ const diasTxt = (p) => p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) =>
 function cambiosDe(l, date) {
 	const ayer = addDays(date, -1);
 	return l.filter((p) => !esPeriodico(p) && !esAgendado(p)).flatMap((p) => {
+		if (p.espera) return [];
 		if (p.retirado === date) return [{
 			p,
 			tipo: "termina",

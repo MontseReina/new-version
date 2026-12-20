@@ -4,7 +4,7 @@ import { addDays } from '../../lib/dates'
 import { levantarHecho, objetivo, total, type HidraCfg, type HidraDia } from '../hidratacion/logica'
 import { kcalDia } from '../nutricion/kcal'
 import { aMin, ayuno, finDe, hecha, horarios, tomasDe, type MenuHoy, type NutriCfg, type NutriDia } from '../nutricion/logica'
-import { cumplimiento, type SuplCfg, type SuplDia } from '../suplementos/logica'
+import { cumplimiento, hayAuto, type SuplCfg, type SuplDia } from '../suplementos/logica'
 import type { SintDia } from '../sintomas/logica'
 import { horaLevantarse } from '../sintomas/levantarse'
 
@@ -149,7 +149,7 @@ export function objetivosDe(lunes: string, D: Datos): Objetivo[] {
   let hechas = 0, pautadas = 0
   const supl = dias.map((d): Marca => {
     const x = D.supl.get(d)
-    if (d > D.hoy || (!x && d !== D.hoy)) return 'nada'
+    if (d > D.hoy || (!x && d !== D.hoy && !hayAuto(lista, d))) return 'nada'
     const c = cumplimiento(lista, x ?? {}, d)
     if (!c.pautadas) return 'nada'
     hechas += c.hechas; pautadas += c.pautadas

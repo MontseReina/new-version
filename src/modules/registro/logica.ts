@@ -7,7 +7,7 @@ import { hecha, limite, tomasDe, GRACIA_MIN } from '../nutricion/logica'
 import type { SintCfg, SintDia } from '../sintomas/logica'
 import { cumplimiento as cumplSintomas, gruposDe, gruposDePagina } from '../sintomas/logica'
 import type { SuplCfg, SuplDia } from '../suplementos/logica'
-import { clave, delDia, momentosDe, MOMENTOS } from '../suplementos/logica'
+import { MOMENTOS, clavesDe, tomasDe as tomasSupl } from '../suplementos/logica'
 
 export interface EstadoApartado {
   id: string
@@ -62,8 +62,9 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
   // Suplementos: tomas de hoy sin marcar (hecha, no hecha o no precisa).
   {
     const base = { id: 'suplementos', to: 'suplementos', ico: '💊', nombre: 'Suplementos' }
-    const t = x.suplementos.tomas ?? {}
-    const claves = delDia(x.suplCfg?.lista ?? [], date).flatMap((p) => momentosDe(p).map((m) => ({ k: clave(p, m), m })))
+    const lista = x.suplCfg?.lista ?? []
+    const t = tomasSupl(lista, x.suplementos, date)
+    const claves = clavesDe(lista, t, date)
     const sin = claves.filter(({ k }) => !t[k])
     if (claves.length && sin.length) {
       const orden = (m: string) => { const i = MOMENTOS.findIndex(([k]) => k === m); return i < 0 ? 99 : i }

@@ -1134,3 +1134,9 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .dictado-chip { display: inline-flex; align-items: center; gap: .3rem; border-bottom: 3px solid var(--hist-verde); }
 .dictado-chip.amarillo { border-bottom-color: var(--hist-ambar); } .dictado-chip.rojo { border-bottom-color: var(--hist-rojo); }
 .emo-svg { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+
+/* Suplementos (0.46.0): fechas y lista de espera */
+.table.tomas .supl-fechas { color: var(--text); }
+.supl-espera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding: .6rem .2rem; border-bottom: 1px solid var(--line); }
+.supl-espera:last-child { border-bottom: none; }
+.supl-espera > div { flex: 1; min-width: 11rem; }

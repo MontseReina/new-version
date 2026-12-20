@@ -6,7 +6,7 @@ import { FASES, infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
 import { objetivo, total, type HidraCfg, type HidraDia } from '../hidratacion/logica'
 import { COMIDAS, conOpciones, diaConTipo, episodiosDe, gruposDe, lineaMedida, tieneEscala, type Grupo, type SintCfg, type SintDia } from '../sintomas/logica'
-import { MOMENTOS, cumplimiento, vigente, type SuplCfg, type SuplDia } from '../suplementos/logica'
+import { MOMENTOS, cumplimiento, fechasTxt, vigente, type SuplCfg, type SuplDia } from '../suplementos/logica'
 import { pendientesDe, type Pregunta } from './store'
 
 type Dias<T> = { day: string; value: T }[]
@@ -104,7 +104,11 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
 
   // Suplementos
   const productos = (cfgSupl?.lista ?? []).filter((p) => vigente(p, hasta))
-  const cumpl = supl.map((d) => cumplimiento(cfgSupl?.lista ?? [], d.value, d.day)).filter((c) => c.marcadas > 0 && c.pautadas > 0)
+  const suplDe = new Map(supl.map((d) => [d.day, d.value]))
+  const diasSupl: string[] = []
+  for (let d = desde; d <= hasta && d <= todayStr(); d = addDays(d, 1)) diasSupl.push(d)
+  const conAuto = productos.some((p) => !!p.auto)
+  const cumpl = diasSupl.map((d) => cumplimiento(cfgSupl?.lista ?? [], suplDe.get(d) ?? {}, d)).filter((c) => c.marcadas > 0 && c.pautadas > 0)
 
   // Hidratación
   const litros = hidra.map((d) => total(d.value)).filter((t) => t > 0)
@@ -183,13 +187,13 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
         <p className="small">{litros.length ? `Media ${dec(media(litros) / 1000)} litros al día en ${pl(litros.length, 'día', 'días')}; llega al objetivo (${(obj / 1000).toString().replace('.', ',')} l) en ${litros.filter((t) => t >= obj).length}.` : 'Sin datos'}</p>
 
         <h3>Suplementos</h3>
-        <p className="small">{cumpl.length ? `Cumplimiento medio ${Math.round(media(cumpl.map((c) => c.pct)) * 100)} % de las tomas pautadas en ${pl(cumpl.length, 'día', 'días')}.` : 'Sin tomas marcadas en el periodo.'}</p>
+        <p className="small">{cumpl.length ? `Cumplimiento medio ${Math.round(media(cumpl.map((c) => c.pct)) * 100)} % de las tomas pautadas en ${pl(cumpl.length, 'día', 'días')}.` : 'Sin tomas marcadas en el periodo.'}{conAuto && ' Las tomas habituales se dan por hechas salvo que se anote lo contrario.'}</p>
         {productos.length > 0 && (
           <table className="table"><tbody>
             {productos.map((p) => (
               <tr key={p.id}>
                 <td>{p.nombre}</td>
-                <td className="small">{[p.dosis, p.fechas ? 'en fechas concretas' : p.cada_dias ? `cada ${p.cada_dias} días` : (p.momentos ?? []).map((m) => MOMENTO[m] ?? m).join(', '), p.via && p.via !== 'Oral' ? p.via : '', p.pautado_por].filter(Boolean).join(' · ')}</td>
+                <td className="small">{[p.dosis, p.fechas ? 'en fechas concretas' : p.cada_dias ? `cada ${p.cada_dias} días` : (p.momentos ?? []).map((m) => MOMENTO[m] ?? m).join(', '), p.si_precisa && !/si precisa/i.test(p.dosis ?? '') ? 'si precisa' : '', p.via && p.via !== 'Oral' ? p.via : '', p.pautado_por, fechasTxt(p, hasta)].filter(Boolean).join(' · ')}</td>
               </tr>
             ))}
           </tbody></table>
