@@ -116,10 +116,11 @@ export function leerH(texto: string, cat: ReturnType<typeof catalogo>): Alimento
 
 export type Luces = { [k in Luz]: number }
 const puntosDe = (l: Luces) => l.amarillo * PUNTOS.amarillo + l.rojo * PUNTOS.rojo
-/** Color del día con la báscula: rojo con algún alimento rojo o 5 puntos; amarillo con 3 o con alguna toma en rojo. */
+/** Color del día con la báscula: rojo desde 5 puntos; amarillo desde 3 o con alguna toma en rojo. Un solo alimento rojo
+ *  (3 puntos) deja el día en amarillo (0.45.0): si no, algo tomado a diario pondría todos los días en rojo. */
 export const colorDia = (l: Luces, algunaTomaRoja: boolean): ColorH => {
   const p = puntosDe(l)
-  return l.rojo > 0 || p >= 5 ? 'rojo' : p >= 3 || algunaTomaRoja ? 'amarillo' : 'verde'
+  return p >= 5 ? 'rojo' : p >= 3 || algunaTomaRoja ? 'amarillo' : 'verde'
 }
 
 export type TomaH = {

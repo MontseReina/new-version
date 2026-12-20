@@ -27,9 +27,11 @@ export interface Pasillo { id: string; ico: string; nombre: string; nota?: strin
 
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]))
 type Fila = [id: string, emo: string, nombre: string, clase: ClaseB, al?: string, extra?: { med?: string; obs?: string }]
+/** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
+const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro'])
 let cuenta = 0
 const teclas = (filas: Fila[], numerar = true): Tecla[] => filas.map(([id, emo, nombre, clase, al, extra]) => ({
-  id, emo, nombre, clase, n: numerar ? ++cuenta : null, ...extra,
+  id, emo, nombre, clase, n: numerar && !NUEVAS.has(id) ? ++cuenta : null, ...extra,
   ...(al === '?' ? { sinEstimar: true } : al ? { al: POR_ID.get(al) } : {}),
 }))
 
@@ -48,6 +50,7 @@ export const PASILLOS: Pasillo[] = [
     ['yema', '🍳', 'Yema', 'muy', undefined, { obs: 'bien cocinada' }], ['huevo', '🥚', 'Huevo entero', 'baja', 'huevo', { obs: 'clara bien cuajada' }],
     ['queso_fresco', '🧀', 'Queso fresco cabra u oveja', 'baja', 'queso_fresco', { med: 'poca cantidad' }], ['requeson', '🧀', 'Requesón, cottage, ricotta', 'baja', 'requeson', { med: 'poca cantidad' }],
     ['mozzarella', '🧀', 'Mozzarella, burrata', 'baja', 'queso_fresco', { med: 'poca cantidad' }], ['yogur', '🥛', 'Yogur cabra u oveja, skyr', 'baja', 'yogur', { med: 'poca cantidad' }],
+    ['queso_coco', '🥥', 'Queso de coco', 'baja', undefined, { obs: 'mira la etiqueta' }],
   ]) },
   { id: 'cereales', ico: '🍚', nombre: 'Cereales', teclas: teclas([
     ['arroz', '🍚', 'Arroz blanco y basmati', 'muy', 'arroz'], ['sarraceno', '🌾', 'Trigo sarraceno', 'muy', 'cereal_cocido'], ['quinoa', '🌾', 'Quinoa', 'muy', 'quinoa'],
@@ -62,6 +65,7 @@ export const PASILLOS: Pasillo[] = [
     ['calabacin', '🥒', 'Calabacín', 'muy', 'calabacin'], ['calabaza', '🎃', 'Calabaza', 'muy', 'calabaza'], ['zanahoria', '🥕', 'Zanahoria', 'muy', 'zanahoria'],
     ['pepino', '🥒', 'Pepino', 'muy', 'pepino'], ['chirivia', '🥕', 'Chirivía', 'muy', 'zanahoria'], ['nabo', '🔴', 'Nabo, rábano', 'muy', 'pepino'],
     ['remolacha', '🟣', 'Remolacha', 'muy', 'remolacha'], ['cebolla', '🧅', 'Cebolla, chalota', 'muy', 'cebolla'], ['ajo', '🧄', 'Ajo', 'muy'],
+    ['ajo_negro', '🧄', 'Ajo negro', 'gris', undefined, { obs: 'envejecido, sin dato claro' }],
     ['puerro', '🥬', 'Puerro, apio', 'muy', 'puerro'], ['hinojo', '🌿', 'Hinojo', 'muy', 'hinojo'], ['lechuga', '🥬', 'Lechuga', 'muy', 'hojas'],
     ['canonigos', '🥬', 'Canónigos, rúcula', 'muy', 'hojas'], ['endivia', '🥬', 'Endivia, escarola', 'muy', 'hojas'], ['berros', '🌿', 'Berros', 'muy', 'hojas'],
     ['brocoli', '🥦', 'Brócoli, bimi', 'muy', 'brocoli'], ['coliflor', '🥦', 'Coliflor', 'muy', 'coliflor'], ['col', '🥬', 'Col, lombarda, kale', 'muy', 'col'],
@@ -94,6 +98,7 @@ export const PASILLOS: Pasillo[] = [
   ]) },
   { id: 'bebidas', ico: '🍵', nombre: 'Bebidas y endulzantes', teclas: teclas([
     ['agua', '💧', 'Agua', 'muy'], ['infusiones', '🍵', 'Infusiones', 'muy', undefined, { obs: 'manzanilla, menta, rooibos' }], ['bebida_vegetal', '🥛', 'Bebida vegetal', 'muy', 'bebida_vegetal', { obs: 'sin endulzar' }],
+    ['caldo_huesos', '🍲', 'Caldo de huesos', 'no', 'caldo', { obs: 'casero: máx. 2 h' }],
     ['miel', '🍯', 'Miel', 'muy', 'miel'], ['stevia', '🌱', 'Stevia', 'muy'], ['agua_gas', '🫧', 'Agua con gas', 'baja'], ['descafeinado', '☕', 'Café descafeinado', 'baja'], ['te_blanco', '🍵', 'Té blanco', 'baja'],
   ]) },
   { id: 'gris', ico: '🟠', nombre: 'Zona gris', nota: 'Las fuentes no se ponen de acuerdo: cuentan como ámbar.', teclas: teclas([
@@ -111,7 +116,7 @@ export const PASILLOS: Pasillo[] = [
     ['pina', '🍍', 'Piña', 'no', 'pina'], ['platano_maduro', '🍌', 'Plátano maduro', 'no', 'platano'], ['chocolate', '🍫', 'Chocolate y cacao', 'no', 'chocolate'],
     ['alcohol', '🍷', 'Alcohol', 'no', 'alcohol', { obs: 'vino, cerveza, cava' }], ['te_cafe', '🫖', 'Té negro y verde, café, kombucha', 'no'],
     ['vinagre', '🍶', 'Vinagre y salsas fermentadas', 'no', undefined, { obs: 'soja, mostaza, mayonesa' }], ['soja', '🫘', 'Soja y derivados', 'no', 'tofu', { obs: 'tofu, tempeh, bebida de soja' }],
-    ['caldo_huesos', '🍲', 'Caldo de huesos y cubitos', 'no', 'caldo', { obs: 'caldo casero: máx. 2 h' }], ['levadura', '🍞', 'Levadura', 'no', 'pan', { obs: 'pan de levadura, levadura nutricional' }],
+    ['cubitos', '🧊', 'Cubitos de caldo', 'no'], ['levadura', '🍞', 'Levadura', 'no', 'pan', { obs: 'pan de levadura, levadura nutricional' }],
     ['sobras', '🥡', 'Sobras guardadas', 'no', undefined, { obs: 'de carne, pescado o queso' }], ['precocinados', '🍕', 'Precocinados', 'no', '?', { obs: 'y comida rápida' }],
     ['aditivos', '⚗️', 'Aditivos', 'no', undefined, { obs: 'glutamato, sulfitos, nitritos' }],
   ], false) },

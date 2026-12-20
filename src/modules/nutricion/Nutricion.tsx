@@ -19,7 +19,8 @@ import {
   type NutriCfg, type NutriDia, type TomaDef, type TomaDia,
 } from './logica'
 import { Bascula, Tomas } from './Bascula'
-import type { Tecla } from './bascula'
+import { Dictado } from './Dictado'
+import type { AlimDia, Tecla } from './bascula'
 import { cantidadPara, FUENTE_POR_DEFECTO, FUENTES_PROTEINA } from './proteinas'
 import { fmtKcal, kcalDia, kcalOtro, protDia, RANGO_POR_DEFECTO } from './kcal'
 import { Peso } from './Peso'
@@ -105,6 +106,22 @@ export default function Nutricion() {
     return { alim: [...alim, { id: k.id }], ...(x.estado === 'no' ? { estado: null } : {}), ...horaSola(toma, x) }
   })
 
+  /** Lo dicho en voz alta: quita lo que había puesto ese mismo dictado y pone lo de ahora, sin tocar lo marcado a mano. */
+  const dictar = (antes: string[], ahora: AlimDia[]): string[] => {
+    const aMano = new Set((d.tomas?.[toma.id]?.alim ?? []).map((a) => a.id).filter((id) => !antes.includes(id)))
+    const nuevos = ahora.filter((a) => !aMano.has(a.id))
+    if (antes.length || nuevos.length) {
+      poner(toma, (x) => {
+        const quedan = (x.alim ?? []).filter((a) => !antes.includes(a.id))
+        return {
+          alim: [...quedan, ...nuevos.filter((n) => !quedan.some((a) => a.id === n.id))],
+          ...(nuevos.length ? { ...(x.estado === 'no' ? { estado: null } : {}), ...horaSola(toma, x) } : {}),
+        }
+      })
+    }
+    return nuevos.map((a) => a.id)
+  }
+
   const porDia = new Map(filas.map((r) => [r.day, r.value]))
   porDia.set(date, d)
 
@@ -123,6 +140,7 @@ export default function Nutricion() {
 
       <fieldset className="sint" disabled={state === 'cargando'}>
         <Tomas defs={defs} dia={d.tomas} hist={hist.porToma} activa={toma.id} elegir={elegir} poner={poner}>
+          <Dictado key={date + toma.id} toma={toma.nombre} poner={dictar} escribir={(txt) => poner(toma, (x) => ({ otro: [x.otro?.trim(), txt].filter(Boolean).join(', '), ...(x.estado === 'no' ? { estado: null } : {}), ...horaSola(toma, x) }))} />
           <Detalle t={toma} x={d.tomas?.[toma.id]} cfg={c} hidra={hidra} esHoy={date === hoy} poner={(p) => poner(toma, p)} horaSola={(x) => horaSola(toma, x)} />
         </Tomas>
         <Bascula defs={defs} toma={toma} alim={d.tomas?.[toma.id]?.alim ?? []} elegir={elegir} tocar={tocar} />
@@ -132,7 +150,7 @@ export default function Nutricion() {
         <p className="small">Cada alimento verde no suma, cada ámbar suma 1 y cada rojo suma 3. «Descongelado en la nevera» suma 1.</p>
         <ul className="small">
           <li><strong>Cada toma:</strong> verde sin puntos, amarillo con 1 y rojo con 2 o más.</li>
-          <li><strong>El día:</strong> rojo con algún alimento rojo o 5 puntos; amarillo con 3 puntos o con alguna toma en rojo.</li>
+          <li><strong>El día:</strong> rojo desde 5 puntos; amarillo con 3 o 4, o con alguna toma en rojo. Un solo alimento rojo lo deja en amarillo.</li>
         </ul>
         <p className="muted small">Cuenta alimentos, no miligramos: la histamina real depende de lo fresco que esté cada uno. Los cortes son orientativos y sirven para buscar un patrón con tus síntomas, no para quitar alimentos. Los días de antes de la báscula conservan su regla.</p>
       </Plegable>

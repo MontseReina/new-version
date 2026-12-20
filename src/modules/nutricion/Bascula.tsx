@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { LUZ, PASILLOS, RACIONES, TECLAS, racionDe, racionTxt, type AlimDia, type ClaseB, type Tecla } from './bascula'
+import { coincide } from './dictado'
+import { Emo } from './Dibujos'
 import { Semaforo } from './Histamina'
 import { normH, type TomaH } from './histamina'
 import type { TomaDef, TomaDia } from './logica'
@@ -36,14 +38,14 @@ export function Tomas({ defs, dia, hist, activa, elegir, poner, children }: {
                     return q && (
                       <button type="button" key={a.id} className={'dibujo ' + LUZ[q.clase] + (s?.id === a.id ? ' sel' : '')} title={q.nombre} aria-label={`${q.nombre}, ${racionTxt(a.r)} en ${t.nombre}. Toca para cambiar la ración o quitarlo`}
                         onClick={() => { elegir(t.id); setSel(s?.id === a.id ? null : { toma: t.id, id: a.id }) }}>
-                        <span aria-hidden="true">{q.emo}</span>{(a.r ?? 1) !== 1 && <b>{racionTxt(a.r)}</b>}
+                        <Emo t={q} />{(a.r ?? 1) !== 1 && <b>{racionTxt(a.r)}</b>}
                       </button>
                     )
                   })}
                   {x?.otro?.trim() && <span className="dibujo-texto small">✍️ {x.otro.trim()}</span>}
                   {antes && <span className="muted small">{antes.join(' · ')}</span>}
                   {x?.estado === 'no' && <span className="muted small">No tomé nada</span>}
-                  {!alim.length && !x?.otro?.trim() && !antes && x?.estado !== 'no' && <button type="button" className="linkbtn small" onClick={() => elegir(t.id)}>{on ? 'Toca abajo lo que has comido' : '+ Apuntar'}</button>}
+                  {!alim.length && !x?.otro?.trim() && !antes && x?.estado !== 'no' && <button type="button" className="linkbtn small" onClick={() => elegir(t.id)}>{on ? 'Dilo o tócalo abajo' : '+ Apuntar'}</button>}
                 </div>
               </div>
               <Semaforo color={h?.hay && (h.bascula || h.alimentos.length || h.marcas.length) ? h.color : null} de={t.nombre} />
@@ -76,7 +78,7 @@ export function Bascula({ defs, toma, alim, elegir, tocar }: {
   const caja = useRef<HTMLDivElement>(null)
   const puestos = new Set(alim.map((a) => a.id))
   const busca = normH(q)
-  const pasillos = PASILLOS.map((p) => ({ ...p, teclas: busca ? p.teclas.filter((t) => normH(`${t.nombre} ${t.clase === 'no' ? t.obs ?? '' : ''}`).includes(busca)) : p.teclas })).filter((p) => p.teclas.length)
+  const pasillos = PASILLOS.map((p) => ({ ...p, teclas: busca ? p.teclas.filter((t) => coincide(t, busca)) : p.teclas })).filter((p) => p.teclas.length)
   const pulsa = (k: Tecla) => { setUlt({ k, puesto: !puestos.has(k.id) }); tocar(k) }
   const ir = (id: string) => {
     setQ('')
@@ -106,7 +108,7 @@ export function Bascula({ defs, toma, alim, elegir, tocar }: {
               return (
                 <button type="button" key={t.id} className={'tecla ' + LUZ[t.clase] + (on ? ' on' : '')} aria-pressed={on} aria-label={`${t.nombre}, ${TXT[t.clase]}`} onClick={() => pulsa(t)}>
                   <span className="tecla-n">{on ? '✓' : t.n != null ? String(t.n).padStart(2, '0') : ''}</span>
-                  <span className="tecla-emo" aria-hidden="true">{t.emo}</span>
+                  <span className="tecla-emo"><Emo t={t} /></span>
                   <span className="tecla-nombre">{t.nombre}</span>
                   {t.med && <span className="tecla-med">{t.med}</span>}
                   {t.obs && <span className="tecla-obs">{t.obs}</span>}

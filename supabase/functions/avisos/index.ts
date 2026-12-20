@@ -1146,13 +1146,19 @@ function leerAlimentos(texto, opciones = {}) {
 * proteína y las kilocalorías de una ración casera.
 */
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]));
+/** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
+const NUEVAS = /* @__PURE__ */ new Set([
+	"queso_coco",
+	"caldo_huesos",
+	"ajo_negro"
+]);
 let cuenta = 0;
 const teclas = (filas, numerar = true) => filas.map(([id, emo, nombre, clase, al, extra]) => ({
 	id,
 	emo,
 	nombre,
 	clase,
-	n: numerar ? ++cuenta : null,
+	n: numerar && !NUEVAS.has(id) ? ++cuenta : null,
 	...extra,
 	...al === "?" ? { sinEstimar: true } : al ? { al: POR_ID.get(al) } : {}
 }));
@@ -1332,6 +1338,14 @@ const PASILLOS = [
 				"baja",
 				"yogur",
 				{ med: "poca cantidad" }
+			],
+			[
+				"queso_coco",
+				"🥥",
+				"Queso de coco",
+				"baja",
+				void 0,
+				{ obs: "mira la etiqueta" }
 			]
 		])
 	},
@@ -1511,6 +1525,14 @@ const PASILLOS = [
 				"🧄",
 				"Ajo",
 				"muy"
+			],
+			[
+				"ajo_negro",
+				"🧄",
+				"Ajo negro",
+				"gris",
+				void 0,
+				{ obs: "envejecido, sin dato claro" }
 			],
 			[
 				"puerro",
@@ -1951,6 +1973,14 @@ const PASILLOS = [
 				{ obs: "sin endulzar" }
 			],
 			[
+				"caldo_huesos",
+				"🍲",
+				"Caldo de huesos",
+				"no",
+				"caldo",
+				{ obs: "casero: máx. 2 h" }
+			],
+			[
 				"miel",
 				"🍯",
 				"Miel",
@@ -2211,12 +2241,10 @@ const PASILLOS = [
 				{ obs: "tofu, tempeh, bebida de soja" }
 			],
 			[
-				"caldo_huesos",
-				"🍲",
-				"Caldo de huesos y cubitos",
-				"no",
-				"caldo",
-				{ obs: "caldo casero: máx. 2 h" }
+				"cubitos",
+				"🧊",
+				"Cubitos de caldo",
+				"no"
 			],
 			[
 				"levadura",

@@ -1122,3 +1122,15 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .est-efecto button.on.ef-no { background: #e9ebe7; border-color: var(--muted); color: var(--text); }
 .est-efecto button.on.ef-mal { background: #fbe4e4; border-color: var(--red); color: var(--red); }
 .est-iniciar { display: flex; flex-direction: column; gap: .15rem; }
+/* Decir lo comido (0.45.0) */
+.dictado { margin-top: .5rem; display: grid; gap: .4rem; }
+.dictado-fila { display: flex; gap: .4rem; align-items: stretch; }
+.dictado-fila input { flex: 1; min-width: 0; font-size: 16px; }
+.dictado-micro { flex: none; min-height: 44px; padding: 0 .8rem; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
+.dictado-micro.oyendo { background: var(--hist-rojo); animation: oyendo 1.4s ease-in-out infinite; }
+@keyframes oyendo { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .dictado-micro.oyendo { animation: none; } }
+.dictado-leido { display: grid; gap: .35rem; }
+.dictado-chip { display: inline-flex; align-items: center; gap: .3rem; border-bottom: 3px solid var(--hist-verde); }
+.dictado-chip.amarillo { border-bottom-color: var(--hist-ambar); } .dictado-chip.rojo { border-bottom-color: var(--hist-rojo); }
+.emo-svg { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
