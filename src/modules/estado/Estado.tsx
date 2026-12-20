@@ -5,8 +5,8 @@ import { useSettings } from '../../store/useSettings'
 import Calendario from '../calendario/Calendario'
 import { ListaPendientes } from '../pendientes/Pendientes'
 import { Cabecera } from './Cabecera'
-import { Fichas } from './Fichas'
-import { nuevoId, type Duda, type EstadoCfg } from './logica'
+import { Fichas, PorIniciar } from './Fichas'
+import { GRUPO_INICIAR, nuevoId, type Duda, type EstadoCfg } from './logica'
 
 export type Pestana = 'pendiente' | 'diagnosticos' | 'hago'
 const PESTANAS: [Pestana, string, string][] = [['pendiente', 'Pendiente', '/estado'], ['diagnosticos', 'Diagnósticos', '/estado/diagnosticos'], ['hago', 'Qué hago', '/estado/hago']]
@@ -32,7 +32,7 @@ export default function Estado({ ver = 'pendiente' }: { ver?: Pestana }) {
       {!cfg ? <p className="muted">Cargando…</p> : ver === 'diagnosticos' ? <Fichas key="dx" l="diagnosticos" cfg={cfg} /> : ver === 'hago' ? <Fichas key="hago" l="pautas" cfg={cfg} /> : (
         <>
           <Cabecera revision={cfg.revision} />
-          <ListaPendientes orden={cfg.grupos_pendientes} />
+          <ListaPendientes orden={cfg.grupos_pendientes} extra={{ grupo: GRUPO_INICIAR, contenido: <PorIniciar cfg={cfg} /> }} />
           <div ref={cal} className="est-cal"><Calendario dentro /></div>
           <Dudas lista={cfg.dudas ?? []} />
         </>

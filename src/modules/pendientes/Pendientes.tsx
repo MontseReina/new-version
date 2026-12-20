@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Empty, Field } from '../../components/ui'
 import { fmtDate, fmtDateTime, todayStr } from '../../lib/dates'
 import { modules } from '..'
@@ -20,7 +20,7 @@ export function Etiquetas({ p, hoy }: { p: Pendiente; hoy: string }) {
 const SITUACIONES = ['Según evolución', 'En espera', 'Pospuesta']
 
 /** Lista de pendientes dentro de Mi estado: primero lo de hoy y lo atrasado, después por grupos. */
-export function ListaPendientes({ orden }: { orden?: string[] }) {
+export function ListaPendientes({ orden, extra }: { orden?: string[]; extra?: { grupo: string; contenido: ReactNode } }) {
   const { lista, error } = usePendientes()
   const [editando, setEditando] = useState<Pendiente | null>(null)
   const [verHechos, setVerHechos] = useState(false)
@@ -33,7 +33,8 @@ export function ListaPendientes({ orden }: { orden?: string[] }) {
   const todos = porHacer(lista ?? [])
   const realizados = hechos(lista ?? [])
   const toca = (p: Pendiente) => atrasado(p, hoy) || (!p.sin_fecha && p.dia <= hoy) || (!!p.limite && p.limite <= hoy)
-  const grupos = [...(todos.some(toca) ? [['Para hoy', todos.filter(toca)] as [string, Pendiente[]]] : []), ...porGrupo(todos.filter((p) => !toca(p)), 'Otros pendientes', orden)]
+  const conExtra = extra && !(orden ?? []).includes(extra.grupo) ? [...(orden ?? []), extra.grupo] : orden
+  const grupos = [...(todos.some(toca) ? [['Para hoy', todos.filter(toca)] as [string, Pendiente[]]] : []), ...porGrupo(todos.filter((p) => !toca(p)), 'Otros pendientes', conExtra, extra ? [extra.grupo] : [])]
   const cambiar = (p: Pendiente, v: boolean) => { setFallo(''); marcar(p, v).catch((e: Error) => setFallo(e.message)) }
   const meta = (p: Pendiente) => [p.situacion, !p.sin_fecha && (p.dia === hoy ? 'Para hoy' : 'Para el ' + fecha(p.dia)), p.limite && 'límite ' + fecha(p.limite), p.area].filter(Boolean).join(' · ')
 
@@ -42,16 +43,19 @@ export function ListaPendientes({ orden }: { orden?: string[] }) {
       <h2 style={{ marginTop: 0 }}>Qué me queda pendiente</h2>
       {(error || fallo) && <p className="error">No se ha podido {error ? 'cargar' : 'guardar'}: {error || fallo}</p>}
       {!lista && !error && <p className="muted">Cargando…</p>}
-      {lista && todos.length === 0 && <Empty>Nada pendiente.</Empty>}
+      {lista && todos.length === 0 && !extra && <Empty>Nada pendiente.</Empty>}
       {grupos.map(([g, ps]) => (
         <div key={g} className="est-grupo">
           <h3>{g}</h3>
+          {g === extra?.grupo && extra.contenido}
           {ps.map((p) => (
             <div className="pendiente" key={p.id}>
               <input type="checkbox" checked={false} aria-label={'Marcar como hecho: ' + p.titulo} onChange={() => cambiar(p, true)} />
               <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
                 <span><Etiquetas p={p} hoy={hoy} />{p.titulo}</span>
                 {meta(p) && <span className="meta">{meta(p)}</span>}
+                {p.pide && <span className="small">Lo pide: {p.pide}</span>}
+                {p.para && <span className="small">Para: {p.para}</span>}
                 {p.notas && <span className="small muted">{p.notas}</span>}
               </button>
             </div>
@@ -127,6 +131,10 @@ function Formulario({ inicial, grupos, onClose }: { inicial: Pendiente; grupos: 
               {SITUACIONES.map((x) => <option key={x}>{x}</option>)}
             </select>
           </Field>
+        </div>
+        <div className="grid2">
+          <Field label="Quién lo pide"><input type="text" value={p.pide ?? ''} onChange={(e) => set('pide', e.target.value || null)} /></Field>
+          <Field label="Para qué diagnóstico"><input type="text" value={p.para ?? ''} onChange={(e) => set('para', e.target.value || null)} /></Field>
         </div>
         <datalist id="pend-grupos">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
         <div className="grid2">

@@ -1116,3 +1116,9 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .est-acceso > span:first-child { flex: 1; display: flex; flex-direction: column; }
 .est-acceso strong { font-family: var(--font-title); font-size: 1.35rem; font-weight: 600; }
 .est-acceso > span:last-child { font-size: 1.5rem; }
+.est-efecto { display: grid; grid-template-columns: 1fr 1fr; margin-top: .55rem; }
+.est-efecto button { min-height: 44px; padding: .3rem .4rem; font-size: .85rem; }
+.est-efecto button.on.ef-medias { background: #fdf0cc; border-color: var(--amber); color: #664700; }
+.est-efecto button.on.ef-no { background: #e9ebe7; border-color: var(--muted); color: var(--text); }
+.est-efecto button.on.ef-mal { background: #fbe4e4; border-color: var(--red); color: var(--red); }
+.est-iniciar { display: flex; flex-direction: column; gap: .15rem; }

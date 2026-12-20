@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Empty, Field } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { useSettings } from '../../store/useSettings'
-import { conEstado, estadosDe, nombreEstado, nuevoId, porGrupo, type EstadoCfg, type Ficha, type Lista } from './logica'
+import { EFECTOS, conEfecto, conEstado, estadosDe, nombreEfecto, nombreEstado, nuevoId, porGrupo, sinEmpezar, type EstadoCfg, type Ficha, type Lista } from './logica'
 
 export const Etiqueta = ({ l, e }: { l: Lista; e?: string | null }) => (e ? <span className={'est est-' + e}>{nombreEstado(l, e)}</span> : null)
 const conAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -45,6 +45,11 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
                 {f.nota && <span className="muted small">{f.nota}</span>}
                 {f.inicio && f.estado === 'marcha' && <span className="muted small">Desde el {conAno(f.inicio)}</span>}
               </button>
+              {!dx && f.estado === 'marcha' && (
+                <div className="seg est-efecto" role="group" aria-label={`¿Funciona? ${f.nombre}`}>
+                  {EFECTOS.map(([k, t]) => <button type="button" key={k} className={f.efecto === k ? 'on ef-' + k : ''} aria-pressed={f.efecto === k} onClick={() => { setFallo(''); guardar(conEfecto(f, k, todayStr())).catch((e: Error) => setFallo(e.message)) }}>{t}</button>)}
+                </div>
+              )}
               {!dx && f.estado === 'pautado' && (
                 <button type="button" className="btn sm block" onClick={() => { setFallo(''); guardar(conEstado(l, f, 'marcha', todayStr())).catch((e: Error) => setFallo(e.message)) }}>Lo empiezo hoy</button>
               )}
@@ -55,6 +60,29 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
       ))}
       <button type="button" className="btn secondary block" onClick={() => setAbierta({ id: nuevoId(), nombre: '', estado: dx ? 'estudio' : 'marcha' })}>{dx ? '+ Añadir diagnóstico' : '+ Añadir'}</button>
     </div>
+  )
+}
+
+/** Dentro de Pendiente: lo que está en «Qué hago» sin empezar. Es la misma ficha, no una copia. */
+export function PorIniciar({ cfg }: { cfg: EstadoCfg }) {
+  const [, save] = useSettings<EstadoCfg>('estado')
+  const [fallo, setFallo] = useState('')
+  const pautas = cfg.pautas ?? []
+  const xs = pautas.filter(sinEmpezar)
+  const empezar = (f: Ficha) => { setFallo(''); save({ pautas: pautas.map((x) => (x.id === f.id ? conEstado('pautas', x, 'marcha', todayStr()) : x)) }).catch((e: Error) => setFallo(e.message)) }
+  return (
+    <>
+      {fallo && <p className="error">No se ha podido guardar: {fallo}</p>}
+      {xs.map((f) => (
+        <div className="est-ficha est-iniciar" key={f.id}>
+          <span className="cab"><strong>{f.nombre}</strong><Etiqueta l="pautas" e={f.estado} /></span>
+          {f.detalle && <span className="small">{f.detalle}</span>}
+          {f.nota && <span className="muted small">{f.nota}</span>}
+          {f.estado === 'pautado' && <button type="button" className="btn sm secondary" onClick={() => empezar(f)}>Lo empiezo hoy</button>}
+        </div>
+      ))}
+      <p className="muted small">{xs.length ? 'Se cambian en «Qué hago».' : 'Nada por empezar.'}</p>
+    </>
   )
 }
 
@@ -114,7 +142,7 @@ function Editor({ l, inicial, grupos, onClose, onSave, onDelete }: {
         <section className="card" style={{ marginTop: '.8rem' }}>
           <h2 style={{ marginTop: 0 }}>Historial</h2>
           <dl className="ciclo-datos">
-            {inicial.historial.map((c, i) => <div key={i}><dt>{conAno(c.dia)}</dt><dd>{nombreEstado(l, c.estado)}{c.quien && <span className="muted small"> · {c.quien}</span>}</dd></div>)}
+            {inicial.historial.map((c, i) => <div key={i}><dt>{conAno(c.dia)}</dt><dd>{c.efecto ? nombreEfecto(c.efecto) : nombreEstado(l, c.estado)}{c.quien && <span className="muted small"> · {c.quien}</span>}</dd></div>)}
           </dl>
         </section>
       )}
