@@ -1,6 +1,6 @@
 /** Suplementos: forma de los datos y cálculos. La lista de cada usuaria vive en sus ajustes
  *  (base de datos), nunca en el código. */
-import { addDays, diffDays, todayStr } from '../../lib/dates'
+import { addDays, addMonths, diffDays, todayStr } from '../../lib/dates'
 
 export const MOMENTOS = [
   ['ayunas', 'Ayunas'],
@@ -27,6 +27,13 @@ export type Producto = {
   momentos?: string[]
   /** Días de la semana (0 = lunes … 6 = domingo). Vacío = todos. */
   dias?: number[]
+  /** Un día sí y otro no: primer día en que se toma (AAAA-MM-DD). Sustituye a `dias`.
+   *  En espera vale `ALTERNOS_AL_EMPEZAR`: la fecha se pone al empezar (0.49.0). */
+  alternos?: string
+  /** Solo en espera: pauta distinta durante los primeros meses. Al empezar pasa al historial. */
+  arranque?: Arranque
+  /** Solo en espera: meses que dura en total. Al empezar se convierte en el último día. */
+  meses?: number
   via?: string
   inicio?: string
   /** Si no es diario: cada cuántos días toca. */
@@ -47,7 +54,9 @@ export type Producto = {
   /** Pautas anteriores: cada una valió para los días anteriores a `hasta`. */
   historial?: Pauta[]
 }
-export type Pauta = { hasta: string; momentos?: string[]; dias?: number[]; dosis?: string }
+export type Pauta = { hasta: string; momentos?: string[]; dias?: number[]; alternos?: string; dosis?: string }
+export type Arranque = { meses: number; momentos?: string[] }
+export const ALTERNOS_AL_EMPEZAR = 'inicio'
 export type SuplCfg = { lista?: Producto[] }
 
 export type Toma = 'si' | 'no' | 'np'
@@ -63,12 +72,12 @@ export const esPeriodico = (p: Producto) => !!p.cada_dias && !esAgendado(p)
 /** El producto con la pauta (momentos, días y dosis) que tenía en una fecha. */
 export function enFecha(p: Producto, date: string): Producto {
   const v = (p.historial ?? []).filter((h) => h.hasta > date).sort((a, b) => a.hasta.localeCompare(b.hasta))[0]
-  return v ? { ...p, momentos: v.momentos, dias: v.dias, dosis: v.dosis } : p
+  return v ? { ...p, momentos: v.momentos, dias: v.dias, alternos: v.alternos, dosis: v.dosis } : p
 }
 const igual = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const lista = <T,>(x?: T[]) => (x?.length ? [...x].sort() : null)
 export const mismaPauta = (a: Producto, b: Producto) =>
-  igual(lista(a.momentos), lista(b.momentos)) && igual(lista(a.dias), lista(b.dias)) && (a.dosis ?? '') === (b.dosis ?? '')
+  igual(lista(a.momentos), lista(b.momentos)) && igual(lista(a.dias), lista(b.dias)) && (a.alternos ?? '') === (b.alternos ?? '') && (a.dosis ?? '') === (b.dosis ?? '')
 /** Guarda un cambio de pauta que vale desde `desde`: los días anteriores conservan la que tenían.
  *  Sin `desde` el cambio vale para todos los días (corrección de un error). */
 export function conCambio(antes: Producto, ahora: Producto, desde?: string): Producto {
@@ -76,7 +85,7 @@ export function conCambio(antes: Producto, ahora: Producto, desde?: string): Pro
   const previas = (antes.historial ?? []).filter((h) => h.hasta <= desde)
   if (!previas.some((h) => h.hasta === desde)) {
     const v = enFecha(antes, addDays(desde, -1))
-    previas.push({ hasta: desde, ...(v.momentos?.length ? { momentos: v.momentos } : {}), ...(v.dias?.length ? { dias: v.dias } : {}), ...(v.dosis ? { dosis: v.dosis } : {}) })
+    previas.push({ hasta: desde, ...(v.momentos?.length ? { momentos: v.momentos } : {}), ...(v.dias?.length ? { dias: v.dias } : {}), ...(v.alternos ? { alternos: v.alternos } : {}), ...(v.dosis ? { dosis: v.dosis } : {}) })
   }
   return { ...ahora, historial: previas }
 }
@@ -96,9 +105,24 @@ export function porMomento(l: Producto[]): Producto[] {
   }).map((x) => x.p)
 }
 
+/** Si ese día toca, según los días de la semana o los días alternos. `p` ya con la pauta de esa fecha. */
+export function toca(p: Producto, date: string): boolean {
+  if (p.alternos) return /^\d{4}-/.test(p.alternos) ? diffDays(date, p.alternos) % 2 === 0 : true
+  return !p.dias?.length || p.dias.includes(diaSemana(date))
+}
+const pautaDiaria = (l: Producto[], date: string) =>
+  l.filter((p) => vigente(p, date) && !esPeriodico(p) && !esAgendado(p)).map((p) => enFecha(p, date))
 /** Productos con tomas pautadas ese día, con la pauta de ese día y ordenados por momento. */
 export const delDia = (l: Producto[], date: string) =>
-  porMomento(l.filter((p) => vigente(p, date) && !esPeriodico(p) && !esAgendado(p)).map((p) => enFecha(p, date)).filter((p) => !p.dias?.length || p.dias.includes(diaSemana(date))))
+  porMomento(pautaDiaria(l, date).filter((p) => toca(p, date)))
+/** Lo que está en marcha pero ese día descansa. */
+export const descansan = (l: Producto[], date: string) => porMomento(pautaDiaria(l, date).filter((p) => !toca(p, date)))
+/** Próximo día en que toca, a partir del siguiente a `date`; `null` si termina antes. */
+export function vuelve(l: Producto[], p: Producto, date: string): string | null {
+  const o = l.find((x) => x.id === p.id) ?? p
+  for (let i = 1; i <= 7; i++) { const f = addDays(date, i); if (vigente(o, f) && toca(enFecha(o, f), f)) return f }
+  return null
+}
 const sinRetirar = (p: Producto, date: string) => !p.retirado || date < p.retirado
 /** Terapia endovenosa: lo que va en fechas puestas a mano y lo endovenoso «cada cierto número de días».
  *  Sale aunque su inicio sea futuro: así se ve cuándo empieza. */
@@ -141,7 +165,7 @@ export const proxima = (p: Producto, date: string) => [...(p.fechas ?? [])].sort
 
 const y = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : xs[0] ?? '')
 export const momentosTxt = (p: Producto) => (p.momentos?.length ? y(MOMENTOS.filter(([k]) => p.momentos!.includes(k)).map(([, l]) => l.toLowerCase())) : 'a demanda')
-const diasTxt = (p: Producto) => (p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) => DIAS[i])) : 'todos los días')
+export const diasTxt = (p: Producto) => (p.alternos ? 'a días alternos' : p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) => DIAS[i])) : 'todos los días')
 export type Cambio = { p: Producto; tipo: 'empieza' | 'cambia' | 'termina'; texto: string }
 /** Lo diario que empieza, cambia de dosis, de número de tomas, de momento o de días, o se deja, justo en `date`. */
 export function cambiosDe(l: Producto[], date: string): Cambio[] {
@@ -159,7 +183,7 @@ export function cambiosDe(l: Producto[], date: string): Cambio[] {
     const na = momentosDe(antes).length, nh = momentosDe(hoy).length
     if (na !== nh) partes.push(`pasa de ${na} a ${nh} ${nh === 1 ? 'toma' : 'tomas'} al día (${momentosTxt(hoy)})`)
     else if (momentosTxt(antes) !== momentosTxt(hoy)) partes.push(`pasa de ${momentosTxt(antes)} a ${momentosTxt(hoy)}`)
-    if (diasTxt(antes) !== diasTxt(hoy)) partes.push(`ahora va ${diasTxt(hoy) === 'todos los días' ? 'todos los días' : 'los ' + diasTxt(hoy)}`)
+    if (diasTxt(antes) !== diasTxt(hoy)) partes.push(`ahora va ${hoy.alternos || diasTxt(hoy) === 'todos los días' ? diasTxt(hoy) : 'los ' + diasTxt(hoy)}`)
     return [{ p, tipo: 'cambia', texto: partes.join('; ') + '.' }]
   })
 }
@@ -182,8 +206,25 @@ export const hayAuto = (lista: Producto[], date: string) => delDia(lista, date).
 export const enEspera = (l: Producto[]) => l.filter((p) => !!p.espera)
 /** Empezar hoy algo que estaba en espera. */
 export function empezar(p: Producto, date: string): Producto {
-  const { espera: _e, retirado: _r, ...resto } = p
-  return { ...resto, inicio: date }
+  const { espera: _e, retirado: _r, arranque: a, meses, historial: _h, ...resto } = p
+  const cambio = a ? addMonths(date, a.meses) : date
+  return {
+    ...resto, inicio: date,
+    ...(p.alternos ? { alternos: cambio } : {}),
+    ...(a ? { historial: [{ hasta: cambio, ...(a.momentos?.length ? { momentos: a.momentos } : {}), ...(p.dosis ? { dosis: p.dosis } : {}) }] } : {}),
+    ...(meses ? { retirado: addMonths(date, meses) } : {}),
+  }
+}
+const nMeses = (n: number) => (n === 1 ? '1 mes' : `${n} meses`)
+/** Pauta de lo que está en espera: «Primer mes: después de cenar, todos los días · Después: ayunas, a días alternos · 3 meses en total». */
+export function planTxt(p: Producto) {
+  const a = p.arranque
+  const despues = p.momentos?.length || p.alternos ? `${momentosTxt(p)}, ${diasTxt(p)}` : ''
+  return [
+    a ? `${a.meses === 1 ? 'Primer mes' : `Primeros ${a.meses} meses`}: ${momentosTxt({ ...p, momentos: a.momentos })}, todos los días` : '',
+    a ? `Después: ${momentosTxt(p)}, ${diasTxt(p)}` : despues,
+    p.meses ? `${nMeses(p.meses)} en total` : '',
+  ].filter(Boolean).join(' · ')
 }
 const fechaTxt = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 /** Último día de toma, si tiene final puesto. */

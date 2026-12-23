@@ -2733,12 +2733,13 @@ function enFecha(p, date) {
 		...p,
 		momentos: v.momentos,
 		dias: v.dias,
+		alternos: v.alternos,
 		dosis: v.dosis
 	} : p;
 }
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const lista = (x) => x?.length ? [...x].sort() : null;
-const mismaPauta = (a, b) => igual(lista(a.momentos), lista(b.momentos)) && igual(lista(a.dias), lista(b.dias)) && (a.dosis ?? "") === (b.dosis ?? "");
+const mismaPauta = (a, b) => igual(lista(a.momentos), lista(b.momentos)) && igual(lista(a.dias), lista(b.dias)) && (a.alternos ?? "") === (b.alternos ?? "") && (a.dosis ?? "") === (b.dosis ?? "");
 const orden = (p) => {
 	const idx = MOMENTOS.map(([k], i) => p.momentos?.includes(k) ? i : -1).filter((i) => i >= 0);
 	return idx.length ? idx : [MOMENTOS.length];
@@ -2757,11 +2758,17 @@ function porMomento(l) {
 		return a.i - b.i;
 	}).map((x) => x.p);
 }
+/** Si ese día toca, según los días de la semana o los días alternos. `p` ya con la pauta de esa fecha. */
+function toca(p, date) {
+	if (p.alternos) return /^\d{4}-/.test(p.alternos) ? diffDays(date, p.alternos) % 2 === 0 : true;
+	return !p.dias?.length || p.dias.includes(diaSemana(date));
+}
+const pautaDiaria = (l, date) => l.filter((p) => vigente(p, date) && !esPeriodico(p) && !esAgendado(p)).map((p) => enFecha(p, date));
 /** Productos con tomas pautadas ese día, con la pauta de ese día y ordenados por momento. */
-const delDia = (l, date) => porMomento(l.filter((p) => vigente(p, date) && !esPeriodico(p) && !esAgendado(p)).map((p) => enFecha(p, date)).filter((p) => !p.dias?.length || p.dias.includes(diaSemana(date))));
+const delDia = (l, date) => porMomento(pautaDiaria(l, date).filter((p) => toca(p, date)));
 const y = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0] ?? "";
 const momentosTxt = (p) => p.momentos?.length ? y(MOMENTOS.filter(([k]) => p.momentos.includes(k)).map(([, l]) => l.toLowerCase())) : "a demanda";
-const diasTxt = (p) => p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) => DIAS[i])) : "todos los días";
+const diasTxt = (p) => p.alternos ? "a días alternos" : p.dias?.length && p.dias.length < 7 ? y(p.dias.map((i) => DIAS[i])) : "todos los días";
 /** Lo diario que empieza, cambia de dosis, de número de tomas, de momento o de días, o se deja, justo en `date`. */
 function cambiosDe(l, date) {
 	const ayer = addDays(date, -1);
@@ -2786,7 +2793,7 @@ function cambiosDe(l, date) {
 		const na = momentosDe(antes).length, nh = momentosDe(hoy).length;
 		if (na !== nh) partes.push(`pasa de ${na} a ${nh} ${nh === 1 ? "toma" : "tomas"} al día (${momentosTxt(hoy)})`);
 		else if (momentosTxt(antes) !== momentosTxt(hoy)) partes.push(`pasa de ${momentosTxt(antes)} a ${momentosTxt(hoy)}`);
-		if (diasTxt(antes) !== diasTxt(hoy)) partes.push(`ahora va ${diasTxt(hoy) === "todos los días" ? "todos los días" : "los " + diasTxt(hoy)}`);
+		if (diasTxt(antes) !== diasTxt(hoy)) partes.push(`ahora va ${hoy.alternos || diasTxt(hoy) === "todos los días" ? diasTxt(hoy) : "los " + diasTxt(hoy)}`);
 		return [{
 			p,
 			tipo: "cambia",

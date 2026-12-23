@@ -6,7 +6,7 @@ import { FASES, infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
 import { objetivo, total, type HidraCfg, type HidraDia } from '../hidratacion/logica'
 import { COMIDAS, conOpciones, diaConTipo, episodiosDe, gruposDe, lineaMedida, tieneEscala, type Grupo, type SintCfg, type SintDia } from '../sintomas/logica'
-import { MOMENTOS, cumplimiento, fechasTxt, vigente, type SuplCfg, type SuplDia } from '../suplementos/logica'
+import { MOMENTOS, cumplimiento, enFecha, fechasTxt, vigente, type SuplCfg, type SuplDia } from '../suplementos/logica'
 import { pendientesDe, type Pregunta } from './store'
 
 type Dias<T> = { day: string; value: T }[]
@@ -190,10 +190,10 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
         <p className="small">{cumpl.length ? `Cumplimiento medio ${Math.round(media(cumpl.map((c) => c.pct)) * 100)} % de las tomas pautadas en ${pl(cumpl.length, 'día', 'días')}.` : 'Sin tomas marcadas en el periodo.'}{conAuto && ' Las tomas habituales se dan por hechas salvo que se anote lo contrario.'}</p>
         {productos.length > 0 && (
           <table className="table"><tbody>
-            {productos.map((p) => (
+            {productos.map((x) => enFecha(x, hasta)).map((p) => (
               <tr key={p.id}>
                 <td>{p.nombre}</td>
-                <td className="small">{[p.dosis, p.fechas ? 'en fechas concretas' : p.cada_dias ? `cada ${p.cada_dias} días` : (p.momentos ?? []).map((m) => MOMENTO[m] ?? m).join(', '), p.si_precisa && !/si precisa/i.test(p.dosis ?? '') ? 'si precisa' : '', p.via && p.via !== 'Oral' ? p.via : '', p.pautado_por, fechasTxt(p, hasta)].filter(Boolean).join(' · ')}</td>
+                <td className="small">{[p.dosis, p.fechas ? 'en fechas concretas' : p.cada_dias ? `cada ${p.cada_dias} días` : (p.momentos ?? []).map((m) => MOMENTO[m] ?? m).join(', '), p.alternos ? 'a días alternos' : '', p.si_precisa && !/si precisa/i.test(p.dosis ?? '') ? 'si precisa' : '', p.via && p.via !== 'Oral' ? p.via : '', p.pautado_por, fechasTxt(p, hasta)].filter(Boolean).join(' · ')}</td>
               </tr>
             ))}
           </tbody></table>

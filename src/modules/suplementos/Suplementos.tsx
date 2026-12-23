@@ -5,7 +5,7 @@ import { Empty, Field, Plegable, Section, TriButton, type TriState } from '../..
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
-import { AVISO_DIAS, DIAS, MOMENTOS, VIAS, avisosDe, cambiosDe, clave, conCambio, delDia, diasDesde, empezar, enDias, enEspera, esAgendado, fechasTxt, futuros, momentosTxt, mismaPauta, momentosDe, periodicos, proximaDe, terapia, terminan, tomasDe, ultimoDia, type Producto, type SuplCfg, type SuplDia, type Toma } from './logica'
+import { ALTERNOS_AL_EMPEZAR, AVISO_DIAS, DIAS, MOMENTOS, VIAS, avisosDe, cambiosDe, clave, conCambio, delDia, descansan, diasTxt, diasDesde, empezar, enDias, enEspera, enFecha, esAgendado, fechasTxt, futuros, momentosTxt, mismaPauta, momentosDe, periodicos, planTxt, proximaDe, terapia, terminan, tomasDe, ultimoDia, vuelve, type Producto, type SuplCfg, type SuplDia, type Toma } from './logica'
 import { useUltimas } from './useUltimas'
 
 const nuevoId = () => Math.random().toString(36).slice(2, 10)
@@ -23,6 +23,7 @@ export default function Suplementos() {
   const espera = enEspera(lista)
   const acaban = terminan(lista, date)
   const hoy = delDia(lista, date)
+  const libres = descansan(lista, date)
   const per = periodicos(lista, date)
   const ter = terapia(lista, date)
   const fut = futuros(lista, date)
@@ -54,7 +55,7 @@ export default function Suplementos() {
   /** `desde`: fecha desde la que vale un cambio de momentos, días o dosis (vacía = todos los días). */
   const guardarProducto = (p: Producto, desde?: string) => {
     const antes = lista.find((x) => x.id === p.id)
-    const nuevo = antes && !esAgendado(p) && !p.cada_dias ? (mismaPauta(antes, p) ? { ...p, ...(antes.historial ? { historial: antes.historial } : {}) } : conCambio(antes, p, desde)) : p
+    const nuevo = antes && !p.espera && !esAgendado(p) && !p.cada_dias ? (mismaPauta(antes, p) ? { ...p, ...(antes.historial ? { historial: antes.historial } : {}) } : conCambio(antes, p, desde)) : p
     void saveCfg({ lista: antes ? lista.map((x) => (x.id === p.id ? nuevo : x)) : [...lista, nuevo] })
     setEditando(null)
   }
@@ -95,7 +96,7 @@ export default function Suplementos() {
     )
   /** El producto tal como está hoy en la lista (la tabla puede enseñar la pauta de un día pasado). */
   const original = (p: Producto) => lista.find((x) => x.id === p.id) ?? p
-  const detalle = (p: Producto) => [p.dosis, p.marca, p.via].filter(Boolean).join(' · ')
+  const detalle = (p: Producto) => [p.dosis, !p.espera && p.alternos ? diasTxt(p) : '', p.marca, p.via].filter(Boolean).join(' · ')
 
   return (
     <div>
@@ -119,7 +120,7 @@ export default function Suplementos() {
         return <div className="notice" key={p.id}><strong>Toca: {p.nombre}.</strong> {e.u ? `La última fue hace ${e.dias} días.` : 'Aún no hay ninguna registrada.'} {p.nota}</div>
       })}
 
-      {cfg && hoy.length + fut.length + per.length + ter.length + espera.length === 0 && (
+      {cfg && hoy.length + libres.length + fut.length + per.length + ter.length + espera.length === 0 && (
         <div className="card"><Empty>Aún no hay suplementos. Añade el primero con «+ Producto».</Empty></div>
       )}
 
@@ -223,6 +224,24 @@ export default function Suplementos() {
         </Section>
       )}
 
+      {libres.length > 0 && (
+        <Section title={esHoy ? 'Hoy no toca' : 'Ese día no tocaba'} open>
+          {libres.map((p) => {
+            const v = vuelve(lista, p, date)
+            return (
+              <div className="supl-espera" key={p.id}>
+                <div>
+                  <strong>{p.nombre}</strong>{detalle(p) ? <span className="muted small"> · {detalle(p)}</span> : null}
+                  <div className="small">{v ? `Vuelve a tocar: ${fmtDate(v)} (${momentosTxt(p)})` : 'Ya no quedan más tomas'}</div>
+                  <div className="muted small">{fechasTxt(p, date)}</div>
+                </div>
+                {retirarLink(p)}
+              </div>
+            )
+          })}
+        </Section>
+      )}
+
       {espera.length > 0 && (
         <Section title="En espera" open>
           <p className="muted small">No cuenta en las tomas ni te avisa. Cuando lo empieces, se guarda la fecha.</p>
@@ -230,7 +249,9 @@ export default function Suplementos() {
             <div className="supl-espera" key={p.id}>
               <div>
                 <strong>{p.nombre}</strong>{detalle(p) ? <span className="muted small"> · {detalle(p)}</span> : null}
+                {planTxt(p) && <div className="small">{planTxt(p)}</div>}
                 <div className="small">{p.espera}</div>
+                <button type="button" className="linkbtn small" onClick={() => setEditando(p)}>Modificar</button>
               </div>
               {esHoy && (empezando === p.id
                 ? <span className="small">¿Empezarlo hoy? <button type="button" className="linkbtn" onClick={() => { empezarHoy(p); setEmpezando(null) }}>Sí</button> · <button type="button" className="linkbtn" onClick={() => setEmpezando(null)}>No</button></span>
@@ -275,12 +296,18 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
   const alternar = <T,>(arr: T[] | undefined, v: T) => ((arr ?? []).includes(v) ? (arr ?? []).filter((x) => x !== v) : [...(arr ?? []), v])
   const texto = (k: 'nombre' | 'marca' | 'dosis' | 'pautado_por' | 'nota') => ({ value: p[k] ?? '', onChange: (e: { target: { value: string } }) => cambia({ [k]: e.target.value }) })
   const ok = p.nombre.trim().length > 0
+  const enEsp = !!p.espera
+  /** Ya hay un cambio de pauta programado: el formulario enseña la futura. */
+  const cambioFuturo = producto && !enEsp ? (producto.historial ?? []).map((h) => h.hasta).filter((h) => h > todayStr()).sort().pop() : undefined
   const limpiar = (): Producto => {
     const out: Producto = { id: p.id, nombre: p.nombre.trim() }
     for (const k of ['marca', 'composicion', 'dosis', 'pautado_por', 'nota', 'via', 'inicio', 'retirado', 'espera'] as const) { const v = p[k]?.trim(); if (v) out[k] = v }
     if (modo === 'diario') {
       if (p.momentos?.length) out.momentos = MOMENTOS.map(([k]) => k as string).filter((k) => p.momentos!.includes(k))
-      if (p.dias?.length) out.dias = [...p.dias].sort()
+      if (p.alternos) out.alternos = p.alternos
+      else if (p.dias?.length) out.dias = [...p.dias].sort()
+      if (enEsp && p.arranque) out.arranque = { meses: p.arranque.meses, ...(p.arranque.momentos?.length ? { momentos: MOMENTOS.map(([k]) => k as string).filter((k) => p.arranque!.momentos!.includes(k)) } : {}) }
+      if (enEsp && p.meses) out.meses = p.meses
       if (p.auto) out.auto = p.auto
       if (p.si_precisa) out.si_precisa = true
       if (p.urgente) out.urgente = true
@@ -290,10 +317,11 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
     return out
   }
   // Solo se pregunta desde cuándo si de verdad cambian los momentos, los días o la dosis de algo diario.
-  const cambiaPauta = !!producto && modo === 'diario' && !esAgendado(producto) && !producto.cada_dias && !mismaPauta(producto, limpiar())
+  const cambiaPauta = !!producto && !enEsp && modo === 'diario' && !esAgendado(producto) && !producto.cada_dias && !mismaPauta(producto, limpiar())
   return (
     <form className="card" ref={caja} style={{ scrollMarginTop: '4rem' }} onSubmit={(e) => { e.preventDefault(); if (ok) guardar(limpiar(), cambiaPauta ? desde || undefined : undefined) }}>
       <h2 style={{ marginTop: 0 }}>{producto ? 'Editar producto' : 'Nuevo producto'}</h2>
+      {cambioFuturo && <div className="notice small">Aquí ves la pauta que empieza el {fmtDate(cambioFuturo)}. Hasta entonces: {momentosTxt(enFecha(producto!, todayStr()))}, {diasTxt(enFecha(producto!, todayStr()))}. Si cambias momentos, días o dosis con una fecha anterior, la sustituyes.</div>}
       <Field label="Nombre comercial"><input type="text" required autoFocus {...texto('nombre')} /></Field>
       <Field label="Laboratorio / marca"><input type="text" {...texto('marca')} /></Field>
       <Field label="Composición (copiar de la etiqueta)"><textarea value={p.composicion ?? ''} onChange={(e) => cambia({ composicion: e.target.value })} /></Field>
@@ -318,10 +346,32 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
       <div className="field">
         <span>Días de la semana</span>
         <div className="chips">
-          {DIAS.map((l, i) => <button type="button" key={l} className={'chip ' + (p.dias?.includes(i) ? 'on' : '')} aria-pressed={!!p.dias?.includes(i)} onClick={() => cambia({ dias: alternar(p.dias, i) })}>{l}</button>)}
+          {DIAS.map((l, i) => <button type="button" key={l} className={'chip ' + (!p.alternos && p.dias?.includes(i) ? 'on' : '')} aria-pressed={!p.alternos && !!p.dias?.includes(i)} onClick={() => cambia({ dias: alternar(p.dias, i), alternos: undefined })}>{l}</button>)}
+          <button type="button" className={'chip ' + (p.alternos ? 'on' : '')} aria-pressed={!!p.alternos} onClick={() => cambia(p.alternos ? { alternos: undefined } : { alternos: enEsp ? ALTERNOS_AL_EMPEZAR : todayStr(), dias: undefined })}>Días alternos</button>
         </div>
-        <div className="muted small">Si no se marca ninguno, todos los días.</div>
+        <div className="muted small">{p.alternos ? 'Un día sí y otro no.' : 'Si no se marca ninguno, todos los días.'}</div>
       </div>
+      {p.alternos && !enEsp && (
+        <Field label="Primer día de los alternos" hint="Ese día toca, el siguiente no, y así sucesivamente.">
+          <input type="date" required value={p.alternos} onChange={(e) => { if (e.target.value) cambia({ alternos: e.target.value }) }} />
+        </Field>
+      )}
+      {enEsp && (
+        <div className="field">
+          <span>Al empezar, otra pauta</span>
+          <div className="chips">
+            <button type="button" className={'chip ' + (p.arranque ? 'on' : '')} aria-pressed={!!p.arranque} onClick={() => cambia({ arranque: p.arranque ? undefined : { meses: 1, momentos: [] } })}>Los primeros meses son distintos</button>
+          </div>
+          {p.arranque && <>
+            <div className="chips" style={{ marginTop: '.4rem' }}>
+              {MOMENTOS.map(([k, l]) => <button type="button" key={k} className={'chip ' + (p.arranque!.momentos?.includes(k) ? 'on' : '')} aria-pressed={!!p.arranque!.momentos?.includes(k)} aria-label={`Al empezar: ${l}`} onClick={() => cambia({ arranque: { ...p.arranque!, momentos: alternar(p.arranque!.momentos, k) } })}>{l}</button>)}
+            </div>
+            <div className="muted small">Todos los días. Después pasa solo a los momentos y días de arriba.</div>
+            <Field label="Cuántos meses dura el principio"><input type="number" inputMode="numeric" min={1} value={p.arranque.meses} onChange={(e) => cambia({ arranque: { ...p.arranque!, meses: Math.max(1, Math.round(Number(e.target.value)) || 1) } })} /></Field>
+          </>}
+          <Field label="Meses en total (si tiene final)"><input type="number" inputMode="numeric" min={1} value={p.meses ?? ''} onChange={(e) => cambia({ meses: Math.round(Number(e.target.value)) || undefined })} /></Field>
+        </div>
+      )}
       <div className="field">
         <span>Cómo se marca</span>
         <div className="chips">
@@ -361,7 +411,7 @@ function Formulario({ producto, guardar, cancelar }: { producto: Producto | null
           </select>
         </Field>
         <Field label="Inicio"><input type="date" value={p.inicio ?? ''} onChange={(e) => cambia({ inicio: e.target.value })} /></Field>
-        {modo === 'diario' && <Field label="Último día (si tiene final)"><input type="date" min={p.inicio} value={ultimoDia(p) ?? ''} onChange={(e) => cambia({ retirado: e.target.value ? addDays(e.target.value, 1) : undefined })} /></Field>}
+        {modo === 'diario' && !enEsp && <Field label="Último día (si tiene final)"><input type="date" min={p.inicio} value={ultimoDia(p) ?? ''} onChange={(e) => cambia({ retirado: e.target.value ? addDays(e.target.value, 1) : undefined })} /></Field>}
       </div>
       {modo === 'cada' && (
         <Field label="Cada cuántos días" hint="Por ejemplo 15. Avisa cuando toca y no cuenta en las tomas diarias.">
