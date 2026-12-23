@@ -1154,3 +1154,12 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .supl-espera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding: .6rem .2rem; border-bottom: 1px solid var(--line); }
 .supl-espera:last-child { border-bottom: none; }
 .supl-espera > div { flex: 1; min-width: 11rem; }
+
+/* ---------- Nurosym (arriba de Oura Ring) ---------- */
+.nuro-h { margin: .8rem 0 .35rem; font-size: .9rem; }
+.nuro-linea { align-items: center; }
+.nuro-texto { width: 100%; margin-top: .5rem; }
+.nuro-que { margin: .35rem 0 0; white-space: pre-wrap; }
+.nuro-aviso { margin: .5rem 0 0; }
+.nuro-historial { margin-top: .8rem; }
+.nuro-historial .section { margin-bottom: 0; }

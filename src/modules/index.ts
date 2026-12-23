@@ -38,7 +38,7 @@ export const modules: ModuleDef[] = [
   { id: 'disautonomia', name: 'Disautonomía', ico: '🫀', path: 'disautonomia', Page: Disautonomia },
   { id: 'signos', name: 'Signos y síntomas', ico: '🩺', path: 'signos', Page: Signos },
   { id: 'sintomas', name: 'Ciclo menstrual', ico: '🌸', path: 'sintomas', Page: Sintomas, Resumen: ResumenSintomas },
-  { id: 'oura', name: 'Oura Ring', ico: '💍', path: 'oura', Page: Oura },
+  { id: 'oura', name: 'Oura Ring y Nurosym', ico: '💍', path: 'oura', Page: Oura },
   { id: 'suplementos', name: 'Suplementos', ico: '💊', path: 'suplementos', Page: Suplementos, Resumen: ResumenSuplementos },
   { id: 'nutricion', name: 'Nutrición e hidratación', ico: '🥣', path: 'nutricion', Page: Nutricion, Resumen: ResumenNutricion },
   { id: 'hidratacion', name: 'Hidratación', ico: '💧', path: 'hidratacion', Page: Hidratacion, Resumen: ResumenHidratacion, oculto: true },
