@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Plegable } from '../../components/ui'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { DEMO, listDaily } from '../../store/repo'
+import { Nurosym } from '../nurosym/Nurosym'
 import { FASES, infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
 import { useEpisodios } from '../ciclo/useEpisodios'
@@ -56,9 +57,31 @@ function frente(v: number | null | undefined, m: number | null, u: string, dec =
   return <>{signo(d, dec)} {u} frente a tu media ({num(m, dec)})</>
 }
 
-export default function Oura() {
+/** Oura Ring y Nurosym: el día y Nurosym van arriba del todo; debajo, lo del anillo. */
+export default function OuraYNurosym() {
   const hoy = todayStr()
   const [date, setDate] = useState(hoy)
+  const ciclo = useCiclo()
+  const info = useMemo(() => infoDia(ciclo.modelo, ciclo.mapa, date), [ciclo.modelo, ciclo.mapa, date])
+  return (
+    <div>
+      <h1>Oura Ring y Nurosym</h1>
+      <div className="row between" style={{ margin: '.4rem 0 .6rem' }}>
+        <button className="btn sm ghost" aria-label="Día anterior" onClick={() => setDate(addDays(date, -1))}>‹</button>
+        <div style={{ textAlign: 'center' }}>
+          <strong>{date === hoy ? 'Hoy' : fmtDate(date)}</strong>
+          {info && <div className="muted small">Día {info.dia} del ciclo · {FASES[info.fase]}</div>}
+        </div>
+        <button className="btn sm ghost" aria-label="Día siguiente" disabled={date >= hoy} onClick={() => setDate(addDays(date, 1))}>›</button>
+      </div>
+      <Nurosym date={date} />
+      <h2>💍 Oura Ring</h2>
+      <Oura date={date} hoy={hoy} ciclo={ciclo} info={info} />
+    </div>
+  )
+}
+
+function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: ReturnType<typeof useCiclo>; info: ReturnType<typeof infoDia> }) {
   const [filas, setFilas] = useState<{ day: string; value: OuraDia }[] | null>(null)
   const [aviso, setAviso] = useState('')
 
@@ -71,16 +94,14 @@ export default function Oura() {
     return () => { alive = false }
   }, [hoy, o.vuelta])
 
-  const { modelo, mapa } = useCiclo()
-  const info = useMemo(() => infoDia(modelo, mapa, date), [modelo, mapa, date])
+  const { modelo, mapa } = ciclo
   const faseDe = (day: string) => infoDia(modelo, mapa, day)?.fase ?? null
   const epis = useEpisodios(addDays(date, -31), date)
 
-  if (!filas) return <div><h1>Oura Ring</h1><p className="muted">Cargando…</p></div>
+  if (!filas) return <p className="muted">Cargando…</p>
   if (!DEMO && !filas.length) {
     return (
       <div className="oura">
-        <h1>Oura Ring</h1>
         <TarjetaOura o={o} onDemo={() => {}} />
         <p className="card muted">
           {o.conectado
@@ -136,20 +157,10 @@ export default function Oura() {
 
   return (
     <div className="oura">
-      <h1>Oura Ring</h1>
-
       <TarjetaOura o={o} onDemo={demoAviso} />
       {DEMO && <p className="muted small">Demostración con datos inventados, no son los tuyos.</p>}
       {aviso && <div className="toast">{aviso}</div>}
 
-      <div className="row between" style={{ margin: '.4rem 0 .4rem' }}>
-        <button className="btn sm ghost" onClick={() => setDate(addDays(date, -1))}>‹</button>
-        <div style={{ textAlign: 'center' }}>
-          <strong>{date === hoy ? 'Hoy' : fmtDate(date)}</strong>
-          {info && <div className="muted small">Día {info.dia} del ciclo · {FASES[info.fase]}</div>}
-        </div>
-        <button className="btn sm ghost" disabled={date >= hoy} onClick={() => setDate(addDays(date, 1))}>›</button>
-      </div>
       <LeyendaManos />
 
       {sinDatos ? <p className="card muted">Oura no tiene datos de este día.</p> : (
