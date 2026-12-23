@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { CONTEXTO_FC, type OuraDia } from '../oura/tipos'
 import { horaMas } from '../oura/graficos'
 import { CurvaDoble } from './CurvaDoble'
+import { SubidaRato } from './SubidaRato'
+import { SUBIDA_POTS, subidaDe } from './subida'
 import type { RelojDia } from './tipos'
 
 const COLOR_RELOJ = 'var(--red)'
@@ -104,9 +106,11 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
   const { valores: fcR, picos: picosR } = fcRelojMinutos(r)
   // Ratos a 100 lpm o más de los dos, por hora. Del reloj, un rato de 1 minuto es una lectura suelta.
   const ratos = [
-    ...(r?.fc_altas ?? []).map((a) => ({ ...a, de: 'Reloj' as const, color: COLOR_RELOJ, contexto: undefined as string | undefined })),
-    ...(o?.fc_altas ?? []).map((a) => ({ ...a, de: 'Oura' as const, color: COLOR_OURA, contexto: a.contexto ? CONTEXTO_FC[a.contexto] : undefined })),
+    ...(r?.fc_altas ?? []).map((a) => ({ ...a, de: 'Reloj' as const, color: COLOR_RELOJ, contexto: undefined as string | undefined, subida: subidaDe(r, relojAyer, a.hora, a.fc) })),
+    ...(o?.fc_altas ?? []).map((a) => ({ ...a, de: 'Oura' as const, color: COLOR_OURA, contexto: a.contexto ? CONTEXTO_FC[a.contexto] : undefined, subida: null })),
   ].sort((a, b) => a.hora.localeCompare(b.hora))
+  const delReloj = ratos.filter((a) => a.de === 'Reloj')
+  const comparados = delReloj.filter((a) => a.subida)
   const irA = (hm: string) => setFoco((f) => ({ casilla: Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5)), vez: (f?.vez ?? 0) + 1 }))
   const fcO = fcOuraMinutos(o)
   const vfcR = (r?.vfc ?? []).map((p) => p[1])
@@ -160,6 +164,11 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
       {ratos.length > 0 && (
         <div className="pulso-ratos">
           <strong className="small">Ratos a {FC_ALTA} lpm o más</strong>
+          {comparados.length > 0 && (
+            <p className="small" style={{ margin: '.25rem 0 0' }}>
+              Del reloj, <b>{comparados.filter((a) => a.subida!.mantenida).length} de {comparados.length}</b> con subida de {SUBIDA_POTS} o más que se mantiene.
+            </p>
+          )}
           <ul>
             {ratos.map((a, k) => {
               const c = claveRato(a.de, a.hora)
@@ -182,6 +191,7 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
                       </button>
                     )}
                   </div>
+                  {a.de === 'Reloj' && <SubidaRato s={a.subida} pico={a.fc} />}
                   {nota && !ed && <p className="pulso-rato-texto small">{nota}</p>}
                   {ed && onObs && (
                     <div className="pulso-rato-form">
@@ -196,6 +206,14 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
             })}
           </ul>
           <p className="muted small" style={{ margin: '.15rem 0 0' }}>Toca un rato para verlo en la curva{onObs ? ' y «✎ Nota» para apuntar qué pasaba' : ''}.</p>
+          {delReloj.length > 0 && (
+            <details className="small subida-ayuda">
+              <summary>Cómo leer la diferencia</summary>
+              <p>«Antes» es la mediana del pulso del reloj de 15 a 2 minutos antes de llegar a {FC_ALTA} (hasta 30 si faltan lecturas).</p>
+              <p>El reloj no sabe si estabas sentada o de pie: si no fue así, apúntalo en la nota.</p>
+              <p>Criterio de POTS en adultos (consensos HRS 2015 y NIH 2019): subida de {SUBIDA_POTS} lpm o más, mantenida, en los 10 minutos tras ponerse de pie, sin hipotensión ortostática y con síntomas desde hace 6 meses o más. Se mide partiendo de tumbada y quieta de pie; desde sentada la subida puede salir menor. Esta lista orienta; lo que vale para tu médico es el test de pie de la hoja POTS.</p>
+            </details>
+          )}
         </div>
       )}
       {(vfcR.length > 0 || o?.noche?.vfc_media != null || hayVfc) && <p className="muted small" style={{ margin: '.3rem 0 0' }}>La variabilidad del reloj y la de Oura se calculan de forma distinta: compáralas por si suben o bajan a la vez, no por la cifra.</p>}

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { nowHM, todayStr } from '../../lib/dates'
+import { SubidaRato } from '../reloj/SubidaRato'
+import { inicioDelRato, subidaDe } from '../reloj/subida'
 import type { RelojDia } from '../reloj/tipos'
 import type { Medida, SintDia } from './logica'
 
@@ -11,7 +13,7 @@ const num = (v: string) => (v === '' ? null : Number(v))
  * Cada aviso es una toma de `constantes` con `taquicardia: true`: hora, pulso y notas. Cuando llega el pulso del reloj
  * de ese momento (±5 min), se pone solo el más alto; también se puede escribir a mano.
  */
-export function Taquicardias({ d, set, date, reloj }: { d: SintDia; set: (patch: SintDia) => void; date: string; reloj: RelojDia | null }) {
+export function Taquicardias({ d, set, date, reloj, relojAyer = null }: { d: SintDia; set: (patch: SintDia) => void; date: string; reloj: RelojDia | null; relojAyer?: RelojDia | null }) {
   const xs = d.constantes ?? []
   const [abierta, setAbierta] = useState<number | null>(null)
   useEffect(() => {
@@ -50,6 +52,7 @@ export function Taquicardias({ d, set, date, reloj }: { d: SintDia; set: (patch:
               <span className="fija-resumen small">{x.fc != null ? <>FC <b>{x.fc}</b>{x.fc_de_reloj ? <span className="muted"> · reloj</span> : null}</> : <span className="muted">Esperando el pulso del reloj</span>}</span>
               <span className="fija-flecha" aria-hidden="true">{ab ? '▴' : '▾'}</span>
             </button>
+            {x.fc != null && x.hora && (reloj?.fc_puntos?.length ?? 0) > 0 && <SubidaRato s={subidaDe(reloj, relojAyer, inicioDelRato(reloj, x.hora), x.fc)} pico={x.fc} />}
             {ab && (
               <div className="medida medida-fija-form">
                 <div className="row between">

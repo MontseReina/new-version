@@ -92,7 +92,7 @@ export default function Disautonomia() {
             return { obs_ratos: o }
           })} />
         <fieldset className="sint" disabled={state === 'cargando'}>
-          <Taquicardias d={d} set={set} date={date} reloj={reloj} />
+          <Taquicardias d={d} set={set} date={date} reloj={reloj} relojAyer={relojAyer} />
         </fieldset>
         {!reloj && !oura && <p className="muted small">Sin pulso del reloj ni de Oura este día.</p>}
         <Section title="⌚ Conectar el reloj">
