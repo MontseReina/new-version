@@ -1,6 +1,8 @@
 /** Signos y síntomas: forma de los datos y cálculos. En el código solo van grupos neutros de
  *  partida; los grupos y opciones propios de cada usuaria viven en sus ajustes. */
 
+import { nombresDe, PISTAS_MASTOCITO, PISTAS_REFLEJO, pistasDe, PREVIOS } from './pistas'
+
 export type Opcion = { id: string; nombre: string }
 /**
  * 'una': se elige una opción · 'varias': las que hagan falta · 'detalle': varias, y cada una
@@ -58,6 +60,9 @@ export type Detalle = {
   nauseas?: boolean | null
   sudor_frio?: boolean | null
   desencadenantes?: string | null
+  /** Qué había pasado antes, en botones, y hacia dónde apunta (ids de pistas.ts), desde la 0.50.0. */
+  previos?: string[] | null
+  pistas?: string[] | null
   /** Episodio terminado y plegado con «Guardar» (desde la 0.27.1); solo afecta a cómo se ve. */
   guardado?: boolean | null
   /** Otros tipos del mismo episodio, además de la opción bajo la que se guarda (desde la 0.27.2):
@@ -88,7 +93,10 @@ export function textoDetalle(x: Detalle): string {
     textoTiempo(x.duracion) && `duración ${textoTiempo(x.duracion)}`,
     x.conocimiento == null ? '' : x.conocimiento ? `pérdida de conocimiento${textoTiempo(x.conocimiento_t) ? ` (${textoTiempo(x.conocimiento_t)})` : ''}` : 'sin pérdida de conocimiento',
     ...SI_NO_EPISODIO.map(([k, l]) => sn(x[k], l.toLowerCase())),
+    x.previos?.length && `antes: ${nombresDe(x.previos, PREVIOS)}`,
     x.desencadenantes && `desencadenantes: ${x.desencadenantes}`,
+    // Solo si marcó alguna pista: la de la duración, sola, ya se lee en «duración».
+    x.pistas?.length && [['reflejo vasovagal', PISTAS_REFLEJO], ['mastocito', PISTAS_MASTOCITO]].map(([n, de]) => { const t = nombresDe(pistasDe(x), de as typeof PISTAS_REFLEJO); return t && `pistas de ${n as string}: ${t}` }).filter(Boolean).join(' · '),
   ].filter(Boolean).join(' · ')
 }
 
@@ -602,7 +610,7 @@ export function leerGrupos(texto: string): Grupo[] | null {
 /** Nombre legible de una opción que ya no está en los grupos (se quitó): «taquicardia_en_reposo» → «Taquicardia en reposo». */
 export const nombreDeId = (id: string) => { const t = id.replace(/_\d+$/, '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1) }
 
-export type Episodio = { dia: string; hora: string; grupo: string; nombre: string; tipos: string[]; gravedad: number | null; urgencias: boolean; acciones: string[]; hice: string; datos: string }
+export type Episodio = { dia: string; hora: string; grupo: string; nombre: string; tipos: string[]; gravedad: number | null; urgencias: boolean; acciones: string[]; hice: string; datos: string; previos: string[] }
 /** Episodios anotados (opciones marcadas en los grupos 'detalle', como Disautonomía), en orden. */
 export function episodiosDe(grupos: Grupo[], dias: { day: string; value: SintDia }[]): Episodio[] {
   return grupos.filter((g) => g.tipo === 'detalle').flatMap((g) =>
@@ -610,7 +618,7 @@ export function episodiosDe(grupos: Grupo[], dias: { day: string; value: SintDia
       const xs = episodiosOpcion(d.value.det?.[g.id]?.[id])
       const nom = (t: string) => g.opciones?.find((o) => o.id === t)?.nombre ?? nombreDeId(t)
       // Una opción marcada sin detalle cuenta como un episodio. Con varios tipos, el nombre los une: «Mareos + Ansiedad».
-      return (xs.length ? xs : [{} as Detalle]).map((det) => { const tipos = tiposEpisodio(id, det).map(nom); return { dia: d.day, hora: det.hora ?? '', grupo: g.nombre, nombre: tipos.join(' + '), tipos, gravedad: det.gravedad ?? null, urgencias: !!det.urgencias, acciones: det.acciones ?? [], hice: det.hice ?? '', datos: textoDetalle(det) } })
+      return (xs.length ? xs : [{} as Detalle]).map((det) => { const tipos = tiposEpisodio(id, det).map(nom); return { dia: d.day, hora: det.hora ?? '', grupo: g.nombre, nombre: tipos.join(' + '), tipos, gravedad: det.gravedad ?? null, urgencias: !!det.urgencias, acciones: det.acciones ?? [], hice: det.hice ?? '', datos: textoDetalle(det), previos: det.previos ?? [] } })
     })),
   ).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora))
 }

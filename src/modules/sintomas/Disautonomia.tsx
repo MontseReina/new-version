@@ -23,6 +23,8 @@ import { useGrupos } from './useGrupos'
 type Hoja = 'pots' | 'hipotension' | 'tsi' | 'fc' | 'vfc' | 'episodio'
 const HOJAS: [Hoja, string][] = [['pots', 'POTS'], ['hipotension', 'Hipotensión'], ['tsi', 'TSI'], ['fc', 'FC del día'], ['vfc', 'VFC'], ['episodio', 'Episodio']]
 const CLAVE_HOJA = 'nv-disautonomia-hoja'
+/** Deja elegida la hoja Episodio para la próxima vez que se abra Disautonomía (botón de SAMA). */
+export function abrirEnEpisodio() { try { localStorage.setItem(CLAVE_HOJA, 'episodio') } catch { /* sin guardar la hoja */ } }
 function hojaGuardada(): Hoja {
   try { const h = localStorage.getItem(CLAVE_HOJA) as Hoja | null; return h && HOJAS.some(([k]) => k === h) ? h : 'pots' } catch { return 'pots' }
 }

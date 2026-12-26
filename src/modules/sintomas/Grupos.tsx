@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Stepper } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { Bristol } from './Bristol'
-import { DatosEpisodio } from './DatosEpisodio'
+import { DatosEpisodio, HaciaDonde } from './DatosEpisodio'
 import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo } from './logica'
 import { emojiOpcion } from './emojis'
 
@@ -164,6 +164,7 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grup
                 )}
                 <textarea aria-label={`Qué hice en el ${quien}`} rows={2} placeholder="Qué tomé, qué hice, cómo evolucionó…" value={x.hice ?? ''} onChange={(e) => detalle(g, o.id, i, { hice: e.target.value || null })} />
               </div>
+              <HaciaDonde x={x} quien={quien} poner={(patch) => detalle(g, o.id, i, patch)} />
               <div className="row epi-guardar">
                 <button type="button" className="btn sm" aria-label={`Guardar y plegar el ${quien}`} onClick={() => detalle(g, o.id, i, { guardado: true })}>Guardar</button>
               </div>

@@ -8,6 +8,7 @@ import { ResumenNutricion } from './nutricion/Resumen'
 import Disautonomia from './sintomas/Disautonomia'
 import Ejercicio from './ejercicio/Ejercicio'
 import Emocional from './emocional/Emocional'
+import Sama from './sama/Sama'
 import Signos from './sintomas/Signos'
 import Sintomas from './sintomas/Sintomas'
 import { ResumenSintomas } from './sintomas/Resumen'
@@ -36,6 +37,7 @@ export interface ModuleDef {
 
 export const modules: ModuleDef[] = [
   { id: 'disautonomia', name: 'Disautonomía', ico: '🫀', path: 'disautonomia', Page: Disautonomia },
+  { id: 'sama', name: 'SAMA', ico: '🪣', path: 'sama', Page: Sama },
   { id: 'signos', name: 'Signos y síntomas', ico: '🩺', path: 'signos', Page: Signos },
   { id: 'sintomas', name: 'Ciclo menstrual', ico: '🌸', path: 'sintomas', Page: Sintomas, Resumen: ResumenSintomas },
   { id: 'oura', name: 'Oura Ring y Nurosym', ico: '💍', path: 'oura', Page: Oura },

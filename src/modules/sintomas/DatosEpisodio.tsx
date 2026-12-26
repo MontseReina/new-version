@@ -1,4 +1,5 @@
 import { SI_NO_EPISODIO, UNIDADES, type Detalle, type Tiempo } from './logica'
+import { alternarPista, alternarPrevio, PISTAS_MASTOCITO, PISTAS_REFLEJO, pistasDe, PREVIOS, resumenPistas } from './pistas'
 
 type U = NonNullable<Tiempo['u']>
 
@@ -59,10 +60,45 @@ export function DatosEpisodio({ x, quien, poner }: { x: Detalle; quien: string; 
           <SiNo v={x[k]} label={`${l} en ${quien}`} poner={(v) => poner({ [k]: v })} />
         </div>
       ))}
+      <div className="field epi-previos">
+        <span>Qué había pasado antes</span>
+        <div className="chips" role="group" aria-label={`Qué había pasado antes de ${quien}`}>
+          {PREVIOS.map((o) => { const on = !!x.previos?.includes(o.id); return <button type="button" key={o.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => poner({ previos: alternarPrevio(x.previos ?? [], o.id) })}>{o.t}</button> })}
+        </div>
+      </div>
       <label className="field epi-desenc">
         <span>Desencadenantes</span>
         <textarea rows={2} aria-label={`Desencadenantes de ${quien}`} placeholder="Lo que creo que ha podido desencadenarlo…" value={x.desencadenantes ?? ''} onChange={(e) => poner({ desencadenantes: e.target.value || null })} />
       </label>
+    </div>
+  )
+}
+
+/**
+ * Hacia dónde apunta el episodio (desde la 0.50.0): pistas de reflejo vasovagal y de mastocito. Es un recuento para llevar al
+ * médico, nunca un diagnóstico. Si la duración está anotada, su pista sale sola.
+ */
+export function HaciaDonde({ x, quien, poner }: { x: Detalle; quien: string; poner: (patch: Detalle) => void }) {
+  const ps = pistasDe(x)
+  const conDuracion = x.duracion?.n != null
+  return (
+    <div className="epi-pistas">
+      <strong>Hacia dónde apunta</strong>
+      <p className="muted small">Toca lo que se cumplió. Son pistas para el médico, no un diagnóstico.</p>
+      {([['Más de reflejo vasovagal', PISTAS_REFLEJO], ['Más de mastocito', PISTAS_MASTOCITO]] as const).map(([t, de]) => (
+        <div className="field" key={t}>
+          <span>{t}</span>
+          <div className="chips" role="group" aria-label={`${t}, ${quien}`}>
+            {de.map((o) => {
+              const on = ps.includes(o.id)
+              const sola = conDuracion && (o.id === 'una_hora' || o.id === 'varias_horas')
+              return <button type="button" key={o.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on} disabled={sola} title={sola ? 'Sale de la duración que has anotado' : undefined}
+                onClick={() => poner({ pistas: alternarPista(x.pistas ?? [], o.id) })}>{o.t}</button>
+            })}
+          </div>
+        </div>
+      ))}
+      <p className="epi-pista-res small" aria-live="polite">{resumenPistas(ps)}</p>
     </div>
   )
 }
