@@ -6,7 +6,7 @@ import { normH } from './histamina'
 const FORMAS: { [id: string]: string } = {
   pollo: 'pechuga de pollo|muslo de pollo|contramuslo|pechuga', pavo: 'pechuga de pavo|filete de pavo', ternera: 'filete de ternera|carne de ternera',
   merluza: 'pescadilla', bacalao: 'bacalao', huevo: 'huevo|clara|tortilla francesa|tortilla|revuelto', yema: 'yema de huevo',
-  queso_fresco: 'queso fresco|queso fresco de cabra|queso fresco de oveja', queso_coco: 'queso vegano de coco', requeson: 'requeson|cottage|queso cottage|ricotta', mozzarella: 'mozzarella|burrata', yogur: 'yogur|yogur de cabra|yogur de oveja|yogurt|skyr',
+  queso_fresco: 'queso fresco|queso fresco de cabra|queso fresco de oveja', queso_coco: 'queso vegano de coco', requeson: 'requeson|cottage|queso cottage|ricotta', mozzarella: 'mozzarella|burrata', yogur: 'yogur|yogur de cabra|yogur de oveja|yogurt|skyr', yogur_coco: 'yogur de coco|yogurt de coco|yogur vegano de coco',
   arroz: 'arroz|arroz blanco|arroz basmati|basmati|crema de arroz|tortita de arroz', sarraceno: 'sarraceno|alforfon|pan de trigo sarraceno|pan de sarraceno|tostada de trigo sarraceno|tostada de sarraceno', quinoa: 'quinua', avena: 'avena|copos de avena|porridge', maiz: 'maiz|mazorca|tortita de maiz', teff: 'teff|sorgo',
   boniato: 'batata|moniato', yuca: 'mandioca|tapioca', patata: 'patata|papa|patata morada', calabacin: 'espagueti de calabacin', nabo: 'nabo|rabano|rabanito', remolacha: 'betarraga', cebolla: 'cebolla|chalota|cebolleta',
   puerro: 'puerro|apio', canonigos: 'canonigo|rucula', endivia: 'endivia|escarola', berros: 'berro', brocoli: 'brocoli|bimi|brecol', col: 'col|lombarda|kale|repollo|col rizada', coles_bruselas: 'col de bruselas|coles de bruselas', pak_choi: 'pak choi|pack choi|bok choy|col china', esparragos: 'esparrago|esparrago verde', judias_verdes: 'judia verde|vaina',
@@ -29,7 +29,7 @@ const DUDAS: { [palabra: string]: string[] } = {
   caldo: ['caldo_huesos', 'cubitos'], te: ['te_blanco', 'te_cafe'],
 }
 /** Cosas que no están en la báscula y que se leerían mal por trozos («yogur de coco» no es yogur y coco): se quedan sin reconocer. */
-const SIN_TECLA = ['caldo de pollo', 'caldo de verdura', 'caldo de pescado', 'yogur de coco', 'yogur de soja', 'agua de coco', 'harina de coco', 'harina de almendra', 'azucar de coco', 'helado de coco', 'tortilla de patata', 'pan de ajo', 'batido de proteina', 'proteina de guisante', 'batido']
+const SIN_TECLA = ['caldo de pollo', 'caldo de verdura', 'caldo de pescado', 'yogur de soja', 'agua de coco', 'harina de coco', 'harina de almendra', 'azucar de coco', 'helado de coco', 'tortilla de patata', 'pan de ajo', 'batido de proteina', 'proteina de guisante', 'batido']
 const NUMEROS: { [k: string]: number } = { medio: 0.5, media: 0.5, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }
 const UNIDAD = 'racion(?:es)?|plato|taza|vaso|cucharadas?|cucharaditas?|lonchas?|rodajas?|trozos?|trocitos?|filetes?|punado|unidades|piezas?|rebanadas?|chorro|chorrito|poco|pizca'
 /** Palabras que no son alimentos. */

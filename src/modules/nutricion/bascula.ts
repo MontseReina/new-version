@@ -28,7 +28,7 @@ export interface Pasillo { id: string; ico: string; nombre: string; nota?: strin
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]))
 type Fila = [id: string, emo: string, nombre: string, clase: ClaseB, al?: string, extra?: { med?: string; obs?: string }]
 /** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
-const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro'])
+const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco'])
 let cuenta = 0
 const teclas = (filas: Fila[], numerar = true): Tecla[] => filas.map(([id, emo, nombre, clase, al, extra]) => ({
   id, emo, nombre, clase, n: numerar && !NUEVAS.has(id) ? ++cuenta : null, ...extra,
@@ -51,6 +51,7 @@ export const PASILLOS: Pasillo[] = [
     ['queso_fresco', '🧀', 'Queso fresco cabra u oveja', 'baja', 'queso_fresco', { med: 'poca cantidad' }], ['requeson', '🧀', 'Requesón, cottage, ricotta', 'baja', 'requeson', { med: 'poca cantidad' }],
     ['mozzarella', '🧀', 'Mozzarella, burrata', 'baja', 'queso_fresco', { med: 'poca cantidad' }], ['yogur', '🥛', 'Yogur cabra u oveja, skyr', 'baja', 'yogur', { med: 'poca cantidad' }],
     ['queso_coco', '🥥', 'Queso de coco', 'baja', undefined, { obs: 'mira la etiqueta' }],
+    ['yogur_coco', '🥥', 'Yogur de coco', 'baja', 'yogur_coco', { obs: 'mira la etiqueta' }],
   ]) },
   { id: 'cereales', ico: '🍚', nombre: 'Cereales', teclas: teclas([
     ['arroz', '🍚', 'Arroz blanco y basmati', 'muy', 'arroz'], ['sarraceno', '🌾', 'Trigo sarraceno', 'muy', 'cereal_cocido'], ['quinoa', '🌾', 'Quinoa', 'muy', 'quinoa'],
