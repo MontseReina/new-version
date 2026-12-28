@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Stepper } from '../../components/ui'
+import { Plegable, Stepper } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { Bristol } from './Bristol'
 import { DatosEpisodio, HaciaDonde } from './DatosEpisodio'
-import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo, textoReaccion } from './logica'
+import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, conAlgo, sintomaDelCubo, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo, textoReaccion } from './logica'
 import { emojiOpcion } from './emojis'
+import { useSettings } from '../../store/useSettings'
+import { sintomasDe, type SamaCfg } from '../sama/logica'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
 const ahora = () => new Date().toTimeString().slice(0, 5)
@@ -19,7 +21,9 @@ const resumenEpisodio = (x: Detalle) => [
 
 /** Grupos de síntomas del día, para marcar con un toque. Lo usan Disautonomía y Ciclo menstrual:
  *  los dos escriben en el mismo registro diario ('sintomas'), cada uno con sus grupos. */
-export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grupos: Grupo[]; d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; acciones?: string[]; disabled?: boolean }) {
+export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegables }: { grupos: Grupo[]; d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; acciones?: string[]; disabled?: boolean; plegables?: boolean }) {
+  const [samaCfg] = useSettings<SamaCfg>('sama')
+  const delCubo = sintomasDe(samaCfg)
   const marcar = (g: Grupo, id: string) => set((dd) => ({ sel: { ...(dd.sel ?? {}), [g.id]: alternar(g, dd.sel?.[g.id] ?? [], id) } }))
   const nuevoEpisodio = (): Detalle => (date === todayStr() ? { hora: ahora() } : {})
   /** Episodios de una opción marcada (al menos uno), leídos del día que se pasa. */
@@ -277,6 +281,22 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grup
               })}
               {!g.opciones?.length && <span className="muted small">Sin opciones todavía. Añádelas en «Editar mis grupos».</span>}
             </div>
+            {/* Casillas que alimentan el cubo de SAMA (0.52.0): al marcarlas piden su intensidad, y el cubo la lee de aquí. */}
+            {(g.opciones ?? []).filter((o) => marcadas.includes(o.id) && sintomaDelCubo(o.nombre, delCubo)).map((o) => {
+              const v = d.fuerza?.[o.id] ?? null
+              const poner = (n: number) => set((dd) => ({ fuerza: { ...(dd.fuerza ?? {}), [o.id]: Math.max(0, Math.min(10, n)) } }))
+              return (
+                <div className="sama-sintoma fuerza" key={'f-' + o.id}>
+                  <div className="row between"><strong>{o.nombre}: intensidad</strong><strong className="sama-v">{v ?? '—'}</strong></div>
+                  <div className="sama-linea">
+                    <button type="button" aria-label={`Bajar la intensidad de ${o.nombre}`} onClick={() => poner((v ?? 0) - 1)}>−</button>
+                    <input type="range" min={0} max={10} step={1} aria-label={`Intensidad de ${o.nombre}`} aria-valuetext={v == null ? 'Sin puntuar' : String(v)} value={v ?? 0} onChange={(e) => poner(Number(e.target.value))} />
+                    <button type="button" aria-label={`Subir la intensidad de ${o.nombre}`} onClick={() => poner((v ?? 0) + 1)}>+</button>
+                  </div>
+                  <div className="muted small">0 nada · 10 lo peor. La lee el cubo de SAMA.</div>
+                </div>
+              )
+            })}
             {tieneEscala(g) && <div style={{ marginTop: '.6rem' }}>{escala(g)}</div>}
           </>
         )
@@ -286,12 +306,17 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grup
 
   return (
     <fieldset className="sint" disabled={disabled}>
-      {grupos.map((g) => (
+      {grupos.map((g) => (plegables ? (
+        // Signos y síntomas (0.52.0): solo se ve el título de cada grupo, con una marca si ese día ya tiene algo anotado.
+        <Plegable key={g.id} id={'signos-' + g.id} title={g.nombre} right={conAlgo(g, d) ? <span className="plegable-marca">✓ anotado</span> : null}>
+          <div className="sint-grupo">{bloque(g)}</div>
+        </Plegable>
+      ) : (
         <div className="card sint-grupo" key={g.id}>
           <h3>{g.nombre}</h3>
           {bloque(g)}
         </div>
-      ))}
+      )))}
     </fieldset>
   )
 }

@@ -23,13 +23,13 @@ export const SINTOMAS_BASE = ['Náuseas', 'Dolor de barriga', 'Cara roja o sofoc
 export const sintomasDe = (c: SamaCfg | null) => (c?.sintomas?.length === 3 ? c.sintomas : SINTOMAS_BASE)
 /** `en`: opciones de los grupos de síntomas que dicen lo mismo, para no marcarlo dos veces. */
 export const SENALES: { id: string; t: string; en: string[] }[] = [
-  { id: 'granitos', t: 'Granitos que pican', en: [] },
+  { id: 'granitos', t: 'Granitos que pican', en: ['granitos_que_pican'] },
   { id: 'marcas', t: 'Marcas al rascarme', en: ['dermografismo_marcas_al_rascar'] },
   { id: 'nariz', t: 'Nariz tapada', en: ['congestion_nasal'] },
   { id: 'garganta', t: 'Pastilla atravesada', en: ['disfagia'] },
   { id: 'olor', t: 'Perfume que molesta', en: [] },
-  { id: 'sofocos', t: 'Sofocos', en: [] },
-  { id: 'cara_estalla', t: 'Cara roja, como si fuera a estallar de calor', en: [] },
+  { id: 'sofocos', t: 'Sofocos', en: ['sofocos', 'sofoco', 'sofoco_o_calor'] },
+  { id: 'cara_estalla', t: 'Cara roja, como si fuera a estallar de calor', en: ['rubor', 'rubor_o_enrojecimiento'] },
 ]
 
 /** Total del cubo (sobre 30), solo con los tres síntomas puntuados. */

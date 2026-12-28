@@ -36,7 +36,7 @@ export function Section({ title, children, open, right }: { title: string; child
 }
 
 /** Sección plegable que recuerda en este dispositivo si se dejó abierta o cerrada. */
-export function Plegable({ id, title, children, abierto = false }: { id: string; title: string; children: ReactNode; abierto?: boolean }) {
+export function Plegable({ id, title, children, abierto = false, right }: { id: string; title: string; children: ReactNode; abierto?: boolean; right?: ReactNode }) {
   const k = 'nv-plegable-' + id
   const [open, setOpen] = useState(() => {
     try { const v = localStorage.getItem(k); return v == null ? abierto : v === '1' } catch { return abierto }
@@ -47,7 +47,7 @@ export function Plegable({ id, title, children, abierto = false }: { id: string;
       setOpen(o)
       try { localStorage.setItem(k, o ? '1' : '0') } catch { /* sin almacenamiento */ }
     }}>
-      <summary><span>{title}</span></summary>
+      <summary><span>{title}</span>{right}</summary>
       <div className="body">{children}</div>
     </details>
   )

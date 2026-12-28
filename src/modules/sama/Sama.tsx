@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
 import { Section , diaVacio } from '../../components/ui'
 import { addDays, todayStr, weekStart } from '../../lib/dates'
@@ -11,9 +11,11 @@ import { infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
 import { diaH, NOMBRE_COLOR } from '../nutricion/histamina'
 import type { NutriCfg, NutriDia } from '../nutricion/logica'
+import { RESUMEN_ESTRES } from '../oura/tipos'
 import { useOuraDia } from '../oura/useOuraDia'
 import { abrirEnEpisodio } from '../sintomas/Disautonomia'
-import type { SintDia } from '../sintomas/logica'
+import { cuboDesdeSignos, type SintDia } from '../sintomas/logica'
+import { useGrupos } from '../sintomas/useGrupos'
 import { mediaSemana, SENALES, sintomasDe, totalCubo, uno, type Dias, type SamaCfg, type SamaDia } from './logica'
 import { Patron } from './Patron'
 import { Semana } from './Semana'
@@ -55,14 +57,26 @@ function Cubo({ date }: { date: string }) {
   const nav = useNavigate()
   const { value: d, set, state, retry } = useDaily<SamaDia>('sama', date)
   const [cfg, saveCfg] = useSettings<SamaCfg>('sama')
+  const [sint, setSint] = useState<SintDia>({})
+  const { todos } = useGrupos()
   // Un día ya puntuado enseña los síntomas con los que se puntuó.
   const sintomas = d.cubo?.length === 3 ? d.cubo.map((p) => p.n) : sintomasDe(cfg)
   const valor = (n: string) => d.cubo?.find((p) => p.n === n)?.v ?? null
+  // Lo que ya está anotado en Signos y síntomas (0.52.0): el cubo lo propone y se guarda con un toque, sin puntuar dos veces.
+  const leido = cuboDesdeSignos(sint, todos, sintomas)
+  const propuesto = (n: string) => { const x = leido.find((p) => p.n === n); return x?.enlazado ? x.v : null }
   const poner = (n: string, v: number) => set((a) => {
     const antes = a.cubo ?? []
-    return { cubo: sintomas.flatMap((s) => { const x = s === n ? Math.max(0, Math.min(10, v)) : antes.find((p) => p.n === s)?.v; return x == null ? [] : [{ n: s, v: x }] }) }
+    return { cubo: sintomas.flatMap((s) => { const x = s === n ? Math.max(0, Math.min(10, v)) : antes.find((p) => p.n === s)?.v ?? propuesto(s); return x == null ? [] : [{ n: s, v: x }] }) }
   })
   const total = totalCubo(d)
+  const sinGuardar = total == null && leido.some((p) => p.enlazado)
+  const completo = leido.every((p) => (valor(p.n) ?? (p.enlazado ? p.v : null)) != null)
+  const totalLeido = completo ? leido.reduce((n, p) => n + (valor(p.n) ?? p.v ?? 0), 0) : null
+  const guardarLeido = () => set({ cubo: leido.map((p) => ({ n: p.n, v: valor(p.n) ?? p.v ?? 0 })) })
+  const oura = useOuraDia(date)
+  const est = oura?.estres
+  const hayEstres = !!est && (est.resumen != null || est.alto_min != null || est.recuperacion_min != null)
   const faltan = sintomas.filter((s) => valor(s) == null).length
 
   const [antes, setAntes] = useState<{ n: number; media: number | null } | null>(null)
@@ -70,11 +84,14 @@ function Cubo({ date }: { date: string }) {
   useEffect(() => {
     let alive = true
     const lunes = addDays(weekStart(date), -7)
-    setAntes(null); setDeSignos([])
+    setAntes(null); setDeSignos([]); setSint({})
     listDaily<SamaDia>('sama', lunes, addDays(lunes, 6)).then((r) => alive && setAntes(mediaSemana(Object.fromEntries(r.map((x) => [x.day, x.value])) as Dias, lunes)), () => {})
-    getDaily<SintDia>('sintomas', date).then((v) => alive && setDeSignos(Object.values(v?.sel ?? {}).flat()), () => {})
+    getDaily<SintDia>('sintomas', date).then((v) => { if (alive) { setDeSignos(Object.values(v?.sel ?? {}).flat()); setSint(v ?? {}) } }, () => {})
     return () => { alive = false }
   }, [date])
+  /** Señales que hoy están marcadas en Signos y síntomas (o que se marcaron aquí antes de la 0.52.0). */
+  const leidas = SENALES.filter((o) => o.en.length && (o.en.some((x) => deSignos.includes(x)) || !!d.senales?.includes(o.id)))
+  const horas = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`)
   const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
 
   return (
@@ -96,14 +113,22 @@ function Cubo({ date }: { date: string }) {
         <div className="card sint-grupo">
           <h3>🪣 Cómo está mi cubo esta noche</h3>
           <div className="sama-total">
-            <Dibujo total={total} />
+            <Dibujo total={total ?? totalLeido} />
             <div>
-              <div><strong className="sama-num">{total ?? '—'}</strong> <span className="muted">/ 30</span></div>
+              <div><strong className="sama-num">{total ?? totalLeido ?? '—'}</strong> <span className="muted">/ 30{total == null && totalLeido != null ? ' · sin guardar' : ''}</span></div>
               <div className="muted small">{faltan > 0 && faltan < 3 ? `Falta${faltan > 1 ? 'n' : ''} ${faltan} por puntuar. ` : ''}{antes?.media != null ? <>Media de la semana anterior: <strong>{uno(antes.media)}</strong></> : 'Semana anterior sin puntuar'}</div>
             </div>
           </div>
+          {sinGuardar && (
+            <div className="sama-auto" style={{ marginBottom: '.6rem' }}>
+              <strong>Leído de Signos y síntomas</strong>
+              <span className="muted small">{leido.filter((p) => p.enlazado).map((p) => `${p.n}: ${valor(p.n) ?? (p.v == null ? 'falta su intensidad' : p.v)}`).join(' · ')}. Lo que no está marcado allí cuenta 0. Puedes cambiarlo abajo antes de guardar.</span>
+              <button type="button" className="btn block" style={{ marginTop: '.5rem' }} disabled={!completo} onClick={guardarLeido}>Guardar el cubo de esta noche</button>
+              {!completo && <span className="muted small" style={{ display: 'block' }}>Falta una intensidad: ponla en <Link to={'/signos/' + date}>Signos y síntomas</Link> o con la barra de abajo.</span>}
+            </div>
+          )}
           {sintomas.map((s) => {
-            const v = valor(s)
+            const v = valor(s) ?? propuesto(s)
             return (
               <div className="sama-sintoma" key={s}>
                 <div className="row between"><strong>{s}</strong><strong className="sama-v">{v ?? '—'}</strong></div>
@@ -120,26 +145,39 @@ function Cubo({ date }: { date: string }) {
 
         <div className="card sint-grupo">
           <h3>📝 Mi día</h3>
-          <div className="field"><span>Estrés</span>
-            <div className="seg" role="group" aria-label="Estrés, de 1 a 5">
+          {/* Estrés (0.52.0): arriba, el que mide Oura; debajo, el que ella percibe (1 a 5), como hasta ahora. */}
+          <div className="field"><span>Estrés del día</span>
+            <div className="sama-auto">
+              {hayEstres ? <>
+                <strong>{est?.resumen ? RESUMEN_ESTRES[est.resumen] ?? 'Sin resumen todavía' : 'Sin resumen todavía'}</strong>
+                <span className="muted small">{[est?.alto_min != null && `${horas(est.alto_min)} de estrés alto`, est?.recuperacion_min != null && `${horas(est.recuperacion_min)} de recuperación`].filter(Boolean).join(' · ')}{' · medido por Oura'}</span>
+              </> : <span className="muted small">Oura todavía no tiene el estrés de este día.</span>}
+            </div>
+            <div className="muted small" style={{ marginTop: '.5rem' }}>Cómo lo he sentido yo</div>
+            <div className="seg" role="group" aria-label="Estrés que he sentido, de 1 a 5">
               {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={d.estres === n ? 'on' : ''} aria-pressed={d.estres === n} onClick={() => set({ estres: d.estres === n ? null : n })}>{n}</button>)}
             </div>
             <div className="muted small">1 nada · 5 muchísimo</div>
           </div>
-          <div className="field"><span>¿Algo de esto hoy?</span>
-            <div className="chips">
-              {SENALES.map((o) => {
-                const ya = o.en.some((x) => deSignos.includes(x))
-                const on = ya || !!d.senales?.includes(o.id)
-                return <button type="button" key={o.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on} disabled={ya} title={ya ? 'Ya marcado en tus signos y síntomas de hoy' : undefined}
+          {/* Señales (0.52.0): las que tienen su casilla en Signos y síntomas se leen de allí; aquí solo se marcan las que no la tienen. */}
+          <div className="field"><span>Señales de hoy</span>
+            <div className="sama-auto">
+              <strong>{leidas.length ? leidas.map((o) => o.t).join(' · ') : 'Ninguna marcada hoy'}</strong>
+              <span className="muted small">De {SENALES.filter((o) => o.en.length).map((o) => o.t.toLowerCase()).join(', ')}. Se marcan en <Link to={'/signos/' + date}>Signos y síntomas</Link>.</span>
+            </div>
+            <div className="chips" style={{ marginTop: '.5rem' }}>
+              {SENALES.filter((o) => !o.en.length).map((o) => {
+                const on = !!d.senales?.includes(o.id)
+                return <button type="button" key={o.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
                   onClick={() => set((a) => ({ senales: a.senales?.includes(o.id) ? a.senales.filter((x) => x !== o.id) : [...(a.senales ?? []), o.id] }))}>{o.t}</button>
               })}
             </div>
           </div>
           <label className="field"><span>¿Algo nuevo hoy?</span>
             <input type="text" placeholder="Alimento, producto, lugar o dosis" value={d.nuevo ?? ''} onChange={(e) => set({ nuevo: e.target.value || null })} /></label>
-          <label className="field"><span>Una línea</span>
-            <input type="text" placeholder="Qué me despertó, qué he notado" value={d.linea ?? ''} onChange={(e) => set({ linea: e.target.value || null })} /></label>
+          {/* «Una línea» se retira en la 0.52.0: solo se enseña en los días que ya la tienen escrita. */}
+          {!!d.linea && <label className="field"><span>Una línea</span>
+            <input type="text" value={d.linea ?? ''} onChange={(e) => set({ linea: e.target.value || null })} /></label>}
         </div>
       </fieldset>
       <Solo date={date} />

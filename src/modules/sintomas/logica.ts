@@ -378,6 +378,8 @@ export type SintDia = {
   test_pie_tarde?: TestPie | null
   /** Opciones marcadas de cada grupo, por id. */
   sel?: { [grupo: string]: string[] }
+  /** Intensidad de 0 a 10 de las opciones marcadas que alimentan el cubo de SAMA (0.52.0), por id de opción. */
+  fuerza?: { [opcion: string]: number }
   /** Hora, gravedad y urgencias de cada episodio de las opciones marcadas en los grupos 'detalle'
    *  (una misma opción puede repetirse en el día: después de comer y en la cena, por ejemplo). */
   det?: { [grupo: string]: { [opcion: string]: DetOpcion } }
@@ -425,7 +427,7 @@ export const GRUPOS_DISAUTONOMIA: Grupo[] = [
     'Nada hoy',
     'Dolor abdominal después de comer', 'Saciedad precoz', 'Náuseas', 'Vómitos después de comer', 'Disfagia', 'Alivio tumbada boca arriba', 'Alivio tumbada boca abajo', 'Alivio tumbada sobre el lado izquierdo',
     'Dolor pélvico que empeora de pie', 'Sangre en la orina',
-    'Rubor o enrojecimiento', 'Sofocos', 'Picor', 'Habones (ronchas)', 'Dermografismo (marcas al rascar)', 'Congestión nasal',
+    'Rubor o enrojecimiento', 'Sofocos', 'Picor', 'Granitos que pican', 'Habones (ronchas)', 'Dermografismo (marcas al rascar)', 'Congestión nasal',
     'Subluxación o luxación', 'Dolor articular', 'Dolor de cuello', 'Hematomas sin golpe', 'Piernas o manos moradas de pie', 'Manos y pies fríos',
   ) },
   { id: 'signos_disautonomia', nombre: 'Signos y síntomas', tipo: 'texto', pagina: 'disautonomia' },
@@ -445,6 +447,8 @@ export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
 /** 0.40.0: «Disautonomía de madrugada» detrás de «Disautonomía nocturna»: lo que pasa a partir de las 00:01 ya es el día
  *  siguiente y se anota en él; «nocturna» queda para lo que pasa antes de medianoche. */
 export const EXTRAS_0400 = 'disautonomia-0.40.0-madrugada'
+/** 0.52.0: «Granitos que pican» en «Ehlers-Danlos y compresiones», detrás de «Picor»; el cubo de SAMA la lee de aquí. */
+export const EXTRAS_0520 = 'signos-0.52.0-granitos'
 export const NOMBRE_MADRUGADA = 'Disautonomía de madrugada'
 const esOpcionDe = (nombre: string, clase: string) => sinTildes(nombre).includes('disautonom') && sinTildes(nombre).includes(clase)
 /** Grupo de episodios con la opción nocturna, y los ids de la nocturna y de la de madrugada (si ya existe). */
@@ -561,6 +565,16 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
     }
     extras.push(EXTRAS_0400)
   }
+  if (!extras.includes(EXTRAS_0520)) {
+    grupos = grupos.map((g) => {
+      if (g.id !== 'eds_compresiones' || (g.opciones ?? []).some((o) => o.id === 'granitos_que_pican' || o.nombre === 'Granitos que pican')) return g
+      const ops = [...(g.opciones ?? [])]
+      const tras = ops.findIndex((o) => o.id === 'picor')
+      ops.splice(tras < 0 ? ops.length : tras + 1, 0, { id: 'granitos_que_pican', nombre: 'Granitos que pican' })
+      return { ...g, opciones: ops }
+    })
+    extras.push(EXTRAS_0520)
+  }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
 
@@ -607,6 +621,44 @@ export function respondido(g: Grupo, d: SintDia): boolean | null {
     case 'heces': return !!d.sin_heces || (d.heces?.length ?? 0) > 0
     case 'micciones': return d.micciones != null || d.orina_color != null
     default: return null
+  }
+}
+
+/** Cubo de SAMA (0.52.0): cada síntoma del cubo y las casillas de Signos y síntomas que dicen lo mismo, por su nombre.
+ *  Así no se puntúa dos veces: se marca la casilla, se pone su intensidad y el cubo la lee. Un síntoma del cubo con otro
+ *  nombre no se enlaza y se sigue puntuando en SAMA. */
+const CUBO_ENLACES: { sintoma: RegExp; opcion: RegExp }[] = [
+  { sintoma: /nausea/, opcion: /nausea/ },
+  { sintoma: /barriga|abdominal|estomago/, opcion: /dolor de estomago|dolor abdominal|dolor de barriga/ },
+  { sintoma: /cara roja|sofoco|rubor/, opcion: /rubor|sofoco|cara roja/ },
+]
+const sinAcentos = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+/** Síntoma del cubo al que alimenta una casilla, o null. */
+export function sintomaDelCubo(nombreOpcion: string, sintomas: string[]): string | null {
+  const o = sinAcentos(nombreOpcion)
+  for (const s of sintomas) if (CUBO_ENLACES.some((e) => e.sintoma.test(sinAcentos(s)) && e.opcion.test(o))) return s
+  return null
+}
+/** Lo que el cubo puede leer de un día de Signos y síntomas. `v`: la mayor intensidad de sus casillas marcadas; 0 si no hay
+ *  ninguna marcada; null si hay alguna marcada sin intensidad. `enlazado: false` si ese síntoma no tiene casillas. */
+export function cuboDesdeSignos(d: SintDia, grupos: Grupo[], sintomas: string[]): { n: string; v: number | null; enlazado: boolean; de: string[] }[] {
+  return sintomas.map((n) => {
+    const casillas = grupos.filter((g) => g.tipo !== 'detalle').flatMap((g) => (g.opciones ?? []).filter((o) => sintomaDelCubo(o.nombre, [n])).map((o) => ({ o, on: (d.sel?.[g.id] ?? []).includes(o.id) })))
+    const marcadas = casillas.filter((c) => c.on)
+    const fuerzas = marcadas.map((c) => d.fuerza?.[c.o.id]).filter((v): v is number => v != null)
+    return { n, enlazado: casillas.length > 0, de: [...new Set(marcadas.map((c) => c.o.nombre))], v: !marcadas.length ? 0 : fuerzas.length ? Math.max(...fuerzas) : null }
+  })
+}
+
+/** ¿Tiene el grupo algo anotado ese día? Para avisarlo en su título cuando está plegado (0.52.0). */
+export function conAlgo(g: Grupo, d: SintDia): boolean {
+  if ((d.sel?.[g.id]?.length ?? 0) > 0 || d.escala?.[g.id] != null) return true
+  switch (g.tipo) {
+    case 'hambre': return !!d.sin_hambre || COMIDAS.some(([k]) => d.hambre?.[k] != null)
+    case 'heces': return !!d.sin_heces || (d.heces?.length ?? 0) > 0
+    case 'micciones': return d.micciones != null || d.orina_color != null
+    case 'texto': return !!d.texto?.[g.id]?.trim()
+    default: return false
   }
 }
 

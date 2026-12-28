@@ -1248,9 +1248,10 @@ input[type=text], input[type=number], input[type=date], input[type=time], input[
 
 /* Barra de seis destinos (0.51.0): Inicio, Mi estado, Disautonomía, SAMA, Nutrición e hidratación y Pilares. Abajo en el móvil, arriba en pantallas anchas. */
 .content { padding-bottom: 6rem; }
-.tabbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); padding: .2rem 0 calc(.2rem + env(safe-area-inset-bottom)); }
-.tabbar a { display: flex; flex: initial; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; min-width: 0; padding: 0; text-align: center; text-decoration: none; color: var(--muted); font-size: var(--fs-min); font-weight: 700; line-height: 1.2; white-space: nowrap; }
-.tabbar a .ico { display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: 999px; font-size: 1rem; line-height: 1; }
+/* Siete destinos desde la 0.52.0: cada uno ocupa lo que pide su nombre y el hueco sobrante se reparte por igual. */
+.tabbar { display: flex; padding: .2rem 2px calc(.2rem + env(safe-area-inset-bottom)); }
+.tabbar a { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; min-width: 0; padding: 0; text-align: center; text-decoration: none; color: var(--muted); font-size: var(--fs-min); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.tabbar a .ico { display: flex; align-items: center; justify-content: center; width: 40px; height: 28px; border-radius: 999px; font-size: 1rem; line-height: 1; }
 .tabbar a.active { color: var(--ink-deep); font-weight: 800; }
 .tabbar a.active .ico { background: var(--primary-soft); }
 .tabbar .tab-largo { display: none; }
@@ -1271,3 +1272,10 @@ input[type=text], input[type=number], input[type=date], input[type=time], input[
 /* Mi estado (0.51.0): recuadros plegables y mes de inicio junto al estado. */
 details.section > summary { min-height: var(--toque); font-weight: 800; font-size: var(--fs-cuerpo); gap: .5rem; }
 .est-desde { font-size: var(--fs-min); font-weight: 700; color: var(--muted); white-space: nowrap; }
+/* SAMA › Mi día (0.52.0): el estrés llega de Oura y las señales que ya están en Signos y síntomas se leen de allí. */
+.sama-auto { background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); border-radius: var(--r-control); padding: .6rem .75rem; }
+.sama-auto strong { display: block; }
+/* Grupos plegables de Signos y síntomas (0.52.0). */
+details.section > summary > span:first-child { flex: 1; }
+.plegable-marca { font-size: var(--fs-min); font-weight: 700; color: var(--green); white-space: nowrap; }
+.fuerza { margin-top: .6rem; padding: .6rem .75rem; border-radius: var(--r-control); background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); }
