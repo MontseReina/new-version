@@ -28,6 +28,8 @@ export const SENALES: { id: string; t: string; en: string[] }[] = [
   { id: 'nariz', t: 'Nariz tapada', en: ['congestion_nasal'] },
   { id: 'garganta', t: 'Pastilla atravesada', en: ['disfagia'] },
   { id: 'olor', t: 'Perfume que molesta', en: [] },
+  { id: 'sofocos', t: 'Sofocos', en: [] },
+  { id: 'cara_estalla', t: 'Cara roja, como si fuera a estallar de calor', en: [] },
 ]
 
 /** Total del cubo (sobre 30), solo con los tres síntomas puntuados. */

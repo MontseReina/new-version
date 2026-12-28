@@ -1,12 +1,13 @@
 /** Registro del día: lo que queda por rellenar, apartado por apartado, como el «Te queda por rellenar» de Huma.
  *  No cambia qué cuenta como registrado en cada área: solo lo reúne. Sin datos personales. */
 import type { HidraCfg, HidraDia } from '../hidratacion/logica'
-import { levantarHecho, objetivo, total } from '../hidratacion/logica'
+import { objetivo, total } from '../hidratacion/logica'
 import type { NutriCfg, NutriDia } from '../nutricion/logica'
 import { hecha, limite, tomasDe, GRACIA_MIN } from '../nutricion/logica'
 import type { SintCfg, SintDia } from '../sintomas/logica'
-import { cumplimiento as cumplSintomas, gruposDe, gruposDePagina } from '../sintomas/logica'
+import { cumplimiento as cumplSintomas, esRetirado, gruposDe, gruposDePagina } from '../sintomas/logica'
 import type { SuplCfg, SuplDia } from '../suplementos/logica'
+import { totalCubo, type SamaDia } from '../sama/logica'
 import { MOMENTOS, clavesDe, tomasDe as tomasSupl } from '../suplementos/logica'
 
 export interface EstadoApartado {
@@ -29,6 +30,8 @@ export interface DatosDia {
   suplementos: SuplDia; suplCfg: SuplCfg | null
   nutricion: NutriDia; nutriCfg: NutriCfg | null
   hidratacion: HidraDia; hidraCfg: HidraCfg | null
+  /** Cubo de SAMA del día (desde la 0.51.0). */
+  sama?: SamaDia | null
 }
 
 type Base = Pick<EstadoApartado, 'id' | 'to' | 'ico' | 'nombre'>
@@ -38,7 +41,8 @@ function hecho(a: Base): EstadoApartado {
 
 /** «a», «a y b», «a, b y c». */
 export const enumera = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`)
-const minus = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
+/** Primera letra en minúscula, salvo en los nombres propios (Ehlers-Danlos). */
+const minus = (t: string) => (/^Ehlers/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1))
 const NOMBRE_MOMENTO: { [k: string]: string } = Object.fromEntries(MOMENTOS)
 
 /**
@@ -47,16 +51,21 @@ const NOMBRE_MOMENTO: { [k: string]: string } = Object.fromEntries(MOMENTOS)
  */
 export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | null): EstadoApartado[] {
   const out: EstadoApartado[] = []
+  const pushSama = () => {
+    const base = { id: 'sama', to: 'sama', ico: '🪣', nombre: 'SAMA' }
+    out.push(totalCubo(x.sama) != null ? hecho(base) : { ...base, completo: false, faltan: 1, falta: 'Falta: puntuar el cubo de esta noche' })
+  }
 
-  // Disautonomía, Signos y síntomas y Ciclo menstrual: los apartados de cada pantalla que piden respuesta cada día.
+  // Disautonomía y Signos y síntomas: los apartados de cada pantalla que piden respuesta cada día.
   for (const [pagina, base] of [
     ['disautonomia', { id: 'disautonomia', to: 'disautonomia', ico: '🫀', nombre: 'Disautonomía' }],
     ['sintomas', { id: 'signos', to: 'signos', ico: '🩺', nombre: 'Signos y síntomas' }],
-    ['ciclo', { id: 'sintomas', to: 'sintomas', ico: '🌸', nombre: 'Ciclo menstrual' }],
+    // Ciclo menstrual no se pide a diario (0.51.0): se anota cuando empieza el sangrado, desde su pantalla.
   ] as const) {
-    const c = cumplSintomas(gruposDePagina(gruposDe(x.sintCfg), pagina), x.sintomas)
-    if (!c.total) continue
-    out.push(c.faltan.length ? { ...base, completo: false, faltan: c.faltan.length, falta: `Falta: ${enumera(c.faltan.map(minus))}` } : hecho(base))
+    const c = cumplSintomas(gruposDePagina(gruposDe(x.sintCfg), pagina).filter((g) => !esRetirado(g)), x.sintomas)
+    if (c.total) out.push(c.faltan.length ? { ...base, completo: false, faltan: c.faltan.length, falta: `Falta: ${enumera(c.faltan.map(minus))}` } : hecho(base))
+    // SAMA, detrás de Disautonomía como en la barra: el cubo de esta noche (los tres síntomas puntuados).
+    if (pagina === 'disautonomia') pushSama()
   }
 
   // Suplementos: tomas de hoy sin marcar (hecha, no hecha o no precisa).
@@ -87,12 +96,11 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
     } else if (defs.length) out.push(hecho(base))
   }
 
-  // Hidratación: el objetivo del día y el vaso con el chupito de mar al levantarse.
+  // Hidratación: el objetivo del día (el vaso con el chupito de mar al levantarse se retiró en la 0.51.0).
   {
     const base = { id: 'hidratacion', to: 'nutricion', ico: '💧', nombre: 'Hidratación' }
     const obj = objetivo(x.hidraCfg), tot = total(x.hidratacion)
     const partes: string[] = []
-    if (!levantarHecho(x.hidraCfg, x.hidratacion)) partes.push('vaso y chupito al levantarte')
     if (tot < obj) partes.push(`${tot.toLocaleString('es-ES')} de ${obj.toLocaleString('es-ES')} ml`)
     out.push(partes.length ? { ...base, completo: false, faltan: partes.length, falta: partes.join(' · ') } : hecho(base))
   }

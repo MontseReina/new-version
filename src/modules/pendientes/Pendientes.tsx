@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Empty, Field } from '../../components/ui'
+import { Empty, Field, Plegable } from '../../components/ui'
 import { fmtDate, fmtDateTime, todayStr } from '../../lib/dates'
 import { modules } from '..'
 import { porGrupo } from '../estado/logica'
@@ -20,7 +20,7 @@ export function Etiquetas({ p, hoy }: { p: Pendiente; hoy: string }) {
 const SITUACIONES = ['Según evolución', 'En espera', 'Pospuesta']
 
 /** Lista de pendientes dentro de Mi estado: primero lo de hoy y lo atrasado, después por grupos. */
-export function ListaPendientes({ orden, extra }: { orden?: string[]; extra?: { grupo: string; contenido: ReactNode } }) {
+export function ListaPendientes({ orden, extra, aparte }: { orden?: string[]; extra?: { grupo: string; contenido: ReactNode; n?: number }; aparte?: string[] }) {
   const { lista, error } = usePendientes()
   const [editando, setEditando] = useState<Pendiente | null>(null)
   const [verHechos, setVerHechos] = useState(false)
@@ -38,30 +38,34 @@ export function ListaPendientes({ orden, extra }: { orden?: string[]; extra?: { 
   const cambiar = (p: Pendiente, v: boolean) => { setFallo(''); marcar(p, v).catch((e: Error) => setFallo(e.message)) }
   const meta = (p: Pendiente) => [p.situacion, !p.sin_fecha && (p.dia === hoy ? 'Para hoy' : 'Para el ' + fecha(p.dia)), p.limite && 'límite ' + fecha(p.limite), p.area].filter(Boolean).join(' · ')
 
+  const filas = (ps: Pendiente[]) => ps.map((p) => (
+    <div className="pendiente" key={p.id}>
+      <input type="checkbox" checked={false} aria-label={'Marcar como hecho: ' + p.titulo} onChange={() => cambiar(p, true)} />
+      <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
+        <span><Etiquetas p={p} hoy={hoy} />{p.titulo}</span>
+        {meta(p) && <span className="meta">{meta(p)}</span>}
+        {p.pide && <span className="small">Lo pide: {p.pide}</span>}
+        {p.para && <span className="small">Para: {p.para}</span>}
+        {p.notas && <span className="small muted">{p.notas}</span>}
+      </button>
+    </div>
+  ))
+  // Cada recuadro se pliega y recuerda cómo se dejó (0.51.0). Los de `aparte` van en su propio recuadro.
+  const esAparte = (g: string) => (aparte ?? []).includes(g)
+  const dentro = grupos.filter(([g]) => !esAparte(g)), fuera = grupos.filter(([g]) => esAparte(g))
+  const nDentro = dentro.reduce((n, [, ps]) => n + ps.length, 0)
   return (
-    <section className="card">
-      <h2 style={{ marginTop: 0 }}>Qué me queda pendiente</h2>
+    <>
+      <Plegable id="est-pendiente" title={`Qué me queda pendiente (${nDentro})`} abierto>
       {(error || fallo) && <p className="error">No se ha podido {error ? 'cargar' : 'guardar'}: {error || fallo}</p>}
       {!lista && !error && <p className="muted">Cargando…</p>}
-      {lista && todos.length === 0 && !extra && <Empty>Nada pendiente.</Empty>}
-      {grupos.map(([g, ps]) => (
-        <div key={g} className="est-grupo">
-          <h3>{g}</h3>
-          {g === extra?.grupo && extra.contenido}
-          {ps.map((p) => (
-            <div className="pendiente" key={p.id}>
-              <input type="checkbox" checked={false} aria-label={'Marcar como hecho: ' + p.titulo} onChange={() => cambiar(p, true)} />
-              <button type="button" className="cuerpo" onClick={() => setEditando(p)}>
-                <span><Etiquetas p={p} hoy={hoy} />{p.titulo}</span>
-                {meta(p) && <span className="meta">{meta(p)}</span>}
-                {p.pide && <span className="small">Lo pide: {p.pide}</span>}
-                {p.para && <span className="small">Para: {p.para}</span>}
-                {p.notas && <span className="small muted">{p.notas}</span>}
-              </button>
-            </div>
-          ))}
-        </div>
-      ))}
+      {lista && nDentro === 0 && <Empty>Nada pendiente.</Empty>}
+        {dentro.map(([g, ps]) => (
+          <div key={g} className="est-grupo">
+            <h3>{g}</h3>
+            {filas(ps)}
+          </div>
+        ))}
       <button type="button" className="btn secondary block" onClick={nuevo}>+ Añadir pendiente</button>
       {realizados.length > 0 && (
         <p style={{ marginTop: '.8rem' }}>
@@ -77,7 +81,14 @@ export function ListaPendientes({ orden, extra }: { orden?: string[]; extra?: { 
           </button>
         </div>
       ))}
-    </section>
+      </Plegable>
+      {fuera.map(([g, ps]) => (
+        <Plegable key={g} id={'est-pend-' + g.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={`${g} (${ps.length + (g === extra?.grupo ? extra.n ?? 0 : 0)})`}>
+          {g === extra?.grupo && extra.contenido}
+          {filas(ps)}
+        </Plegable>
+      ))}
+    </>
   )
 }
 /** Con el año solo si no es el actual. */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Empty, TriButton, type TriState } from '../../components/ui'
+import { Empty, TriButton, type TriState , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, todayStr, weekStart } from '../../lib/dates'
 import { listDaily } from '../../store/repo'
 import { useDaily } from '../../store/useDaily'
@@ -31,7 +31,7 @@ export default function Biohacking() {
     set({ marcas: m })
   }
   const irA = (fecha: string) => nav(`/biohacking/${fecha}`)
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
   const errorGuardar = state === 'error' && (
     <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>
   )

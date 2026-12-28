@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Empty, Field } from '../../components/ui'
+import { useState, type ReactNode } from 'react'
+import { Empty, Field, Plegable } from '../../components/ui'
 import { fmtDate, todayStr } from '../../lib/dates'
 import { porHacer, usePendientes } from '../pendientes/store'
 import { TarjetaGoogle } from './Google'
@@ -36,7 +36,7 @@ function Tarjeta({ ev, conFecha, onClick }: { ev: Evento; conFecha?: boolean; on
 
 /** Calendario: citas con fecha, en vista de mes y en lista. Vive en Mi estado (`dentro`) y enseña también los pendientes con
  *  fecha, solo para verlos: no se copian como eventos, porque los eventos viajan a Google y los pendientes no. */
-export default function Calendario({ dentro }: { dentro?: boolean }) {
+export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?: ReactNode }) {
   const { lista, error } = useEventos()
   const { lista: pendientes } = usePendientes()
   const hoy = todayStr()
@@ -101,7 +101,11 @@ export default function Calendario({ dentro }: { dentro?: boolean }) {
         )}
       </div>
 
-      {dentro ? <h3>Próximas citas</h3> : <h2>Próximos</h2>}
+      {dentro ? (
+        <>
+          {medio}
+          {/* Lo último y plegado: las citas ya se ven en el calendario de arriba (0.51.0). */}
+          <Plegable id="est-proximas" title={`Próximas citas (${proximos.length})`}>
       {!lista && !error && <p className="muted">Cargando…</p>}
       {lista && proximos.length === 0 && <div className="card"><Empty>No hay nada apuntado de hoy en adelante.</Empty></div>}
       {proximos.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
@@ -112,6 +116,23 @@ export default function Calendario({ dentro }: { dentro?: boolean }) {
         </p>
       )}
       {verPasados && pasados.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
+          </Plegable>
+        </>
+      ) : (
+        <>
+          <h2>Próximos</h2>
+      {!lista && !error && <p className="muted">Cargando…</p>}
+      {lista && proximos.length === 0 && <div className="card"><Empty>No hay nada apuntado de hoy en adelante.</Empty></div>}
+      {proximos.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
+
+      {pasados.length > 0 && (
+        <p style={{ marginTop: '1rem' }}>
+          <button className="btn sm ghost" onClick={() => setVerPasados(!verPasados)}>{verPasados ? 'Ocultar pasados' : `Ver pasados (${pasados.length})`}</button>
+        </p>
+      )}
+      {verPasados && pasados.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
+        </>
+      )}
     </div>
   )
 }

@@ -80,8 +80,8 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
         <>
           <h3 style={{ margin: 0 }}>{tarde ? '🌇 POTS · test de pie de la tarde' : '🧍 POTS · frecuencia cardíaca de pie'}</h3>
           <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>{tarde
-            ? 'Igual que el de la mañana: túmbate al menos 5 minutos antes de la toma tumbada («Tarde · tumbada») y luego 10 minutos de pie, quieta, con tomas al 1, 3, 5 y 10 minutos («Tarde · de pie»). Mejor lejos de las comidas (2 horas después): después de comer la tensión baja por sí sola. Sus tensiones salen también en la hoja Hipotensión, debajo de las de la mañana.'
-            : 'Tumbada al menos 5 minutos y luego 10 minutos de pie, quieta. Tomas tumbada («Al levantarme») y al 1, 3, 5 y 10 minutos («Poslevantarme»). Con el mismo test se rellena la hoja Hipotensión: no hay que repetirlo.'}</p>
+            ? 'Igual que el de la mañana: túmbate al menos 5 minutos antes de la toma tumbada («Tarde · tumbada») y luego, la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta («Tarde · de pie»). Mejor lejos de las comidas (2 horas después): después de comer la tensión baja por sí sola. Sus tensiones salen también en la hoja Hipotensión, debajo de las de la mañana.'
+            : 'Tumbada al menos 5 minutos («Al levantarme»). Luego, en «Poslevantarme», la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta. La toma sentada se enseña, pero no cuenta como «de pie» en el resultado. Con el mismo test se rellena la hoja Hipotensión: no hay que repetirlo.'}</p>
 
           {sen && <p className="small muted" style={{ margin: '0 0 .4rem' }}>Test cortado en el minuto {sen.min} ({sen.hora}). <button type="button" className="linkbtn small" onClick={() => poner({ sentada: null })}>Deshacer</button></p>}
         </>
@@ -107,13 +107,13 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
             <tbody>
               {tomas.map((l, k) => {
                 const dFc = l.fc != null && b?.fc != null && l.min > -1 ? l.fc - b.fc : null
-                const alto = vista === 'pots' && dFc != null && dFc >= 30 && l.de !== 'sentada'
+                const alto = vista === 'pots' && dFc != null && dFc >= 30 && l.de !== 'sentada' && !l.noDePie
                 const dP = l.pas != null && b?.pas != null && l.min > -1 ? l.pas - b.pas : null
                 const dD = l.pad != null && b?.pad != null && l.min > -1 ? l.pad - b.pad : null
-                const bajo = vista === 'hipotension' && l.de !== 'sentada' && ((dP != null && dP <= -20) || (dD != null && dD <= -10) || (l.pas != null && l.pas < 90 && l.min > -1))
+                const bajo = vista === 'hipotension' && l.de !== 'sentada' && !l.noDePie && ((dP != null && dP <= -20) || (dD != null && dD <= -10) || (l.pas != null && l.pas < 90 && l.min > -1))
                 return (
                   <tr key={k} className={(alto || bajo ? 'alto' : '') + (l.de === 'sentada' ? ' sentada' : '')}>
-                    <th scope="row">{l.etiqueta}{vista === 'hipotension' && l.min > 0 && l.de !== 'sentada' && <span className="muted"> · {l.min <= 3 ? 'clásica' : 'tardía'}</span>}</th>
+                    <th scope="row">{l.etiqueta}{vista === 'hipotension' && l.min > 0 && l.de !== 'sentada' && !l.noDePie && <span className="muted"> · {l.min <= 3 ? 'clásica' : 'tardía'}</span>}</th>
                     {vista === 'pots'
                       ? <><td>{l.fc ?? '—'}</td><td>{dFc != null ? conSigno(dFc) : '—'}</td></>
                       : <><td>{l.pas != null || l.pad != null ? `${l.pas ?? '—'}/${l.pad ?? '—'}` : '—'}</td><td>{dP != null || dD != null ? `${dP != null ? conSigno(dP) : '—'}/${dD != null ? conSigno(dD) : '—'}` : '—'}</td></>}

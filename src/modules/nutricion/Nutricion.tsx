@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, Fragment } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
-import { Field, Plegable } from '../../components/ui'
+import { Field, Plegable , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { getDaily, listDaily, type Daily } from '../../store/repo'
 import { useDaily } from '../../store/useDaily'
@@ -23,7 +23,7 @@ import { Dictado } from './Dictado'
 import type { AlimDia, Tecla } from './bascula'
 import { cantidadPara, FUENTE_POR_DEFECTO, FUENTES_PROTEINA } from './proteinas'
 import { fmtKcal, kcalDia, kcalOtro, protDia, RANGO_POR_DEFECTO } from './kcal'
-import { Peso } from './Peso'
+import { Reacciones } from '../sintomas/Reacciones'
 import { HistaminaDia } from './Histamina'
 import { diaH, type DiaH } from './histamina'
 import { Reloj } from './Reloj'
@@ -44,7 +44,7 @@ export default function Nutricion() {
   const [cfg, saveCfg] = useSettings<NutriCfg>('nutricion')
   const hid = useHidra(date)
   const hidra = hid.value
-  const { value: sint } = useDaily<SintDia>('sintomas', date)
+  const { value: sint, set: setSint, state: estadoSint } = useDaily<SintDia>('sintomas', date)
   const [hidraCfg] = useSettings<HidraCfg>('hidratacion')
   const { modelo, mapa } = useCiclo()
   const c = cfg ?? {}
@@ -88,7 +88,7 @@ export default function Nutricion() {
   const hist = diaH(c, d, (t) => platosDe(c, menu, t.id))
   const cenaMax = c.cena_fin_max ?? CENA_MAX_POR_DEFECTO
   const ayunoMax = c.ayuno_max_h ?? AYUNO_MAX_POR_DEFECTO
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
 
   const poner = (t: TomaDef, patch: TomaDia | ((x: TomaDia) => TomaDia)) => set((v) => {
     const x = v.tomas?.[t.id] ?? {}
@@ -144,6 +144,10 @@ export default function Nutricion() {
           <Detalle t={toma} x={d.tomas?.[toma.id]} cfg={c} hidra={hidra} esHoy={date === hoy} poner={(p) => poner(toma, p)} horaSola={(x) => horaSola(toma, x)} />
         </Tomas>
         <Bascula defs={defs} toma={toma} alim={d.tomas?.[toma.id]?.alim ?? []} elegir={elegir} tocar={tocar} />
+      </fieldset>
+      {/* Reacciones al comer (0.51.0; antes en Signos y síntomas). Se guardan donde siempre, en el registro diario `sintomas`. */}
+      <fieldset className="sint" disabled={estadoSint === 'cargando'}>
+        <Reacciones d={sint} set={setSint} date={date} />
       </fieldset>
 
       <Plegable id="nutri-hist-como" title="Cómo se calcula el semáforo">
@@ -207,9 +211,6 @@ export default function Nutricion() {
           <Field label="Sin agua antes de comer (min)"><input type="number" inputMode="numeric" min={0} defaultValue={c.agua_margen?.antes_min ?? AGUA_ANTES_POR_DEFECTO} key={'ma' + c.agua_margen?.antes_min} onBlur={(e) => void saveCfg({ agua_margen: { ...(c.agua_margen ?? {}), antes_min: Number(e.target.value) } })} /></Field>
           <Field label="Sin agua después de comer (min)"><input type="number" inputMode="numeric" min={0} defaultValue={c.agua_margen?.despues_min ?? AGUA_DESPUES_POR_DEFECTO} key={'md' + c.agua_margen?.despues_min} onBlur={(e) => void saveCfg({ agua_margen: { ...(c.agua_margen ?? {}), despues_min: Number(e.target.value) } })} /></Field>
         </div>
-      </Plegable>
-      <Plegable id="nutri-peso" title="Peso y composición corporal">
-        <Peso />
       </Plegable>
     </div>
   )

@@ -3,7 +3,7 @@ import { Stepper } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { Bristol } from './Bristol'
 import { DatosEpisodio, HaciaDonde } from './DatosEpisodio'
-import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo } from './logica'
+import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo, textoReaccion } from './logica'
 import { emojiOpcion } from './emojis'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
@@ -151,6 +151,11 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled }: { grup
               {tomasDeEpisodio(d, g.id, o.id, x.hora).map((t, k) => (
                 <div key={k} className="epi-tomas small">🩺 <b>Constantes de la toma esporádica</b>{t.hora ? ` (${t.hora})` : ''}: {lineaMedida({ ...t, cuando: null, tipos: null, tipo: null })}</div>
               ))}
+              {/postprandial/i.test(nombres) && (d.reacciones ?? []).length > 0 && (
+                <div className="epi-tomas small">🍽️ <b>Reacciones al comer de este día</b> (se anotan en Nutrición e hidratación):
+                  <ul style={{ margin: '.2rem 0 0', paddingLeft: '1.1rem' }}>{(d.reacciones ?? []).map((r, k) => <li key={k}>{textoReaccion(r)}</li>)}</ul>
+                </div>
+              )}
               <DatosEpisodio x={x} quien={quien} poner={(patch) => detalle(g, o.id, i, patch)} />
               <div className="field epi-hice">
                 <span>Qué hice</span>

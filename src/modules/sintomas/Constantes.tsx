@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
-import { HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, completarPulsos, tensionesRelojConPulso, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { MINUTO_SENTADA, HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, completarPulsos, tensionesRelojConPulso, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 /** Iconos de los botones de la toma (0.31.0). */
@@ -308,7 +308,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       return set({ constantes: [...xs, { hora: t.hora, ...datos, cuando: k, tipos: porDefectoMomento(k, null).tipos }] })
     }
     if (i >= 0) return set({ constantes: xs.map((x, n) => (n === i ? { ...x, ...datos, fc: x.fc ?? datos.fc ?? null, hora: x.hora ?? t.hora } : x)) })
-    set({ constantes: [...xs, { ...porDefectoMomento(k, sub), hora: t.hora, ...datos }] })
+    set({ constantes: [...xs, { ...porDefectoMomento(k, sub, false), hora: t.hora, ...datos }] })
   }
   /** Tensión del reloj de una disautonomía (aleatoria, nocturna o postprandial): se guarda como esporádica «Durante el episodio».
    *  Si ya hay un episodio de ese tipo a 3 horas o menos, la toma se suma a él (una serie de tomas = un episodio);
@@ -494,7 +494,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
                         </button>
                       })}
                     </div>
-                    {formulario(actual.x ?? porDefectoMomento(k, actual.sub), actual.i, porDefectoMomento(k, actual.sub), `A los ${actual.sub} minutos de pie`)}
+                    {formulario(actual.x ?? porDefectoMomento(k, actual.sub), actual.i, porDefectoMomento(k, actual.sub), actual.sub === MINUTO_SENTADA && (actual.x ?? porDefectoMomento(k, actual.sub)).posicion === 'sentada' ? 'Al minuto, sentada' : `A los ${actual.sub} minutos de pie`)}
                   </>
                 })() : subs.map(({ sub, i, x }) => formulario(x ?? porDefectoMomento(k, sub), i, porDefectoMomento(k, sub), undefined))}
                 {extras.map(({ x, i }) => formulario(x, i, undefined, `Otra toma · ${x.hora ?? 'sin hora'}`))}

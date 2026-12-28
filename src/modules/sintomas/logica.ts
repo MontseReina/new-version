@@ -29,11 +29,39 @@ export type Grupo = {
   pagina?: Pagina
 }
 export type Pagina = 'disautonomia' | 'sintomas' | 'ciclo'
-export const PAGINAS: [Pagina, string][] = [['disautonomia', 'Disautonomía'], ['sintomas', 'Signos y síntomas'], ['ciclo', 'Ciclo menstrual']]
+export const PAGINAS: [Pagina, string][] = [['disautonomia', 'Disautonomía'], ['sintomas', 'Signos y síntomas'], ['ciclo', 'Signos y síntomas · del ciclo']]
 /** Grupos que, desde la 0.33.0, viven en Signos y síntomas: digestión, hambre, heces, micciones y texto libre. */
 export const esDeSignos = (g: Grupo) => ['hambre', 'heces', 'micciones', 'texto'].includes(g.tipo) || /^digest/.test(g.id) || /^digest/i.test(slug(g.nombre))
 export const paginaDe = (g: Grupo): Pagina => g.pagina ?? (g.tipo === 'detalle' ? 'disautonomia' : esDeSignos(g) ? 'sintomas' : 'ciclo')
 export const gruposDePagina = (gs: Grupo[], p: Pagina) => gs.filter((g) => paginaDe(g) === p)
+/** Micciones se retira de momento (0.51.0): no se pide ni se enseña, salvo en los días que ya la tienen anotada. */
+export const esRetirado = (g: Grupo) => g.tipo === 'micciones'
+const ordenSignos = (g: Grupo): number => {
+  const n = slug(g.nombre)
+  if (/^energ/.test(n) || /^energ/.test(g.id)) return 0
+  if (/neuro|emocional/.test(n)) return 1
+  if (/^compresi/.test(n)) return 2
+  if (/ehlers|^eds/.test(n) || /^eds/.test(g.id)) return 3
+  if (paginaDe(g) === 'ciclo') return /^dolor/.test(n) ? 4 : 5
+  return 6
+}
+/**
+ * Lo que enseña la pantalla Signos y síntomas (0.51.0): sus grupos y, además, los que antes salían debajo del ciclo
+ * (dolor, herpes, secreción, piel, cabello, sexualidad…), para que cada cosa esté en un solo sitio. Orden: energía,
+ * neurológico y emocional, compresión, Ehlers-Danlos, los del ciclo (dolor primero) y el resto; dentro de cada tramo,
+ * el orden de «Editar mis grupos». Un solo recuadro de texto libre: los demás solo en los días que ya tienen algo escrito.
+ * No cambia los ajustes guardados ni ningún dato.
+ */
+export function gruposDeSignos(gs: Grupo[], d: SintDia): { resto: Grupo[]; texto: Grupo[] } {
+  const mios = gs.filter((g) => g.tipo !== 'detalle' && paginaDe(g) !== 'disautonomia')
+  const conMicciones = d.micciones != null || d.orina_color != null
+  const resto = mios.filter((g) => g.tipo !== 'texto' && (!esRetirado(g) || conMicciones))
+    .map((g, i) => ({ g, i })).sort((a, b) => ordenSignos(a.g) - ordenSignos(b.g) || a.i - b.i).map(({ g }) => g)
+  const textos = mios.filter((g) => g.tipo === 'texto')
+  const principal = textos.find((g) => /^otros/.test(slug(g.nombre))) ?? textos[0]
+  const texto = textos.filter((g) => g === principal || !!d.texto?.[g.id]?.trim())
+  return { resto, texto }
+}
 export type SintCfg = {
   grupos?: Grupo[]
   /** Botones rápidos de «Qué hice» en cada episodio (lo que se tomó o se hizo). Viven en los ajustes de cada usuaria. */
@@ -217,18 +245,31 @@ export const ANTES_TEST = ['Sin beber aún', 'Ampolla o agua', 'Sal', 'Hidroelec
 /** Síntomas que se marcan en cada toma del test de pie. */
 export const SINTOMAS_TEST = ['Mareo', 'Palpitaciones', 'Visión borrosa', 'Temblor', 'Náusea', 'Calor', 'Frío', 'Debilidad', 'Niebla mental', 'Nada']
 export const subtomasDe = (m: Momento): (number | null)[] => (esDePieTest(m) ? MINUTOS_DE_PIE : [null])
-/** Cómo nace una medición fija: habitual (las de después de desayunar, comer y cenar, además postprandial); al levantarme, tumbada; poslevantarme, de pie. */
-export function porDefectoMomento(m: Momento, minDePie: number | null): Medida {
+/** Minuto del test que se hace sentada (0.51.0): tumbada → sentada al minuto → de pie a los 3, 5 y 10. */
+export const MINUTO_SENTADA = 1
+/** Lo que suele notar en el test de la mañana: viene marcado y se desmarca con un toque (0.51.0). */
+export const SINTOMAS_HABITUALES = ['Mareo', 'Palpitaciones', 'Debilidad']
+const esTestManana = (m?: Momento | null) => !!m && MOMENTOS_TEST.includes(m)
+/** Postura con la que nace una toma del test: tumbada la basal, sentada la del minuto 1 y de pie las demás. */
+export const posturaTest = (m: Momento, minDePie: number | null): Posicion | null =>
+  esTumbadaTest(m) ? 'tumbada' : esDePieTest(m) ? (minDePie === MINUTO_SENTADA ? 'sentada' : 'de_pie') : null
+/** Cómo nace una medición fija: habitual (las de después de desayunar, comer y cenar, además postprandial); la postura del test
+ *  (tumbada, sentada al minuto, de pie después) y, en el test de la mañana, sin hidratar y con lo que suele notar.
+ *  `conSintomas: false` para las tomas que llegan solas del reloj: lo que nota solo lo puede decir ella. */
+export function porDefectoMomento(m: Momento, minDePie: number | null, conSintomas = true): Medida {
+  const postura = posturaTest(m, minDePie)
   return {
     momento: m,
     tipos: esDespues(m) ? ['habitual', 'postprandial'] : ['habitual'],
-    ...(esTumbadaTest(m) ? { posicion: 'tumbada' as const } : esDePieTest(m) ? { posicion: 'de_pie' as const } : {}),
+    ...(postura ? { posicion: postura } : {}),
     ...(minDePie ? { min_de_pie: minDePie } : {}),
+    ...(esTestManana(m) ? { hidratacion: 'sin' as const, ...(conSintomas ? { sintomas: [...SINTOMAS_HABITUALES] } : {}) } : {}),
   }
 }
-/** ¿Tiene la toma algo anotado además de la hora, el tipo y la posición (que pueden venir puestos)? */
+/** ¿Tiene la toma algo anotado además de la hora, el tipo, la postura y lo que ya viene puesto (en el test de la mañana, «sin hidratar»)? */
 export function medidaConDatos(m: Medida) {
-  return [m.fc, m.pas, m.pad, m.glucosa, m.spo2].some((v) => v != null) || !!m.ta_no_capta || !!(m.no_medible ?? []).length || !!m.hidratacion || !!m.nota
+  const hidratacionPuesta = !!m.hidratacion && !(m.hidratacion === 'sin' && esTestManana(m.momento))
+  return [m.fc, m.pas, m.pad, m.glucosa, m.spo2].some((v) => v != null) || !!m.ta_no_capta || !!(m.no_medible ?? []).length || hidratacionPuesta || !!m.nota
 }
 export type CampoMedida = 'fc' | 'ta' | 'glucosa' | 'spo2'
 export type TipoMedida = 'habitual' | 'episodio' | 'postprandial'
@@ -646,7 +687,9 @@ export function marcaDia(xs: Episodio[]) {
 /* ---------- Test de pie: cálculos (desde la 0.26.0) ---------- */
 
 /** Una lectura del test: minuto desde que se puso de pie (negativo = tumbada antes), y lo que se midió. */
-export type LecturaTest = { min: number; etiqueta: string; fc?: number | null; pas?: number | null; pad?: number | null; sintomas?: string[]; de?: 'toma' | 'reloj' | 'sentada' }
+export type LecturaTest = { min: number; etiqueta: string; fc?: number | null; pas?: number | null; pad?: number | null; sintomas?: string[]; de?: 'toma' | 'reloj' | 'sentada'
+  /** Toma del test que no se hizo de pie (sentada al minuto, 0.51.0): se enseña, pero no cuenta para la subida de FC ni para las caídas de tensión. */
+  noDePie?: boolean }
 export type ResultadoTest = {
   basal: Medida | null
   lecturas: LecturaTest[]
@@ -677,7 +720,10 @@ export function resultadoTest(d: SintDia, relojPuntos: [string, number, number][
   const fin = sentada?.min ?? 10
   const lecturas: LecturaTest[] = []
   if (basal) lecturas.push({ min: -1, etiqueta: 'Tumbada', fc: basal.fc, pas: basal.pas, pad: basal.pad, sintomas: basal.sintomas ?? [], de: 'toma' })
-  for (const t of tomas) if (t.min_de_pie! <= fin) lecturas.push({ min: t.min_de_pie!, etiqueta: `De pie ${t.min_de_pie}′`, fc: t.fc, pas: t.pas, pad: t.pad, sintomas: t.sintomas ?? [], de: 'toma' })
+  for (const t of tomas) if (t.min_de_pie! <= fin) {
+    const noDePie = t.posicion === 'sentada' || t.posicion === 'tumbada'
+    lecturas.push({ min: t.min_de_pie!, etiqueta: `${t.posicion === 'sentada' ? 'Sentada' : t.posicion === 'tumbada' ? 'Tumbada' : 'De pie'} ${t.min_de_pie}′`, fc: t.fc, pas: t.pas, pad: t.pad, sintomas: t.sintomas ?? [], de: 'toma', ...(noDePie ? { noDePie } : {}) })
+  }
   const ini = tp?.inicio
   const reloj: LecturaTest[] = []
   if (ini) {
@@ -689,15 +735,15 @@ export function resultadoTest(d: SintDia, relojPuntos: [string, number, number][
   }
   if (sentada) lecturas.push({ min: sentada.min + 1, etiqueta: 'Sentada', fc: sentada.fc, pas: sentada.pas, pad: sentada.pad, sintomas: sentada.motivo ?? [], de: 'sentada' })
   const b = basal?.fc ?? null
-  const dePie = [...lecturas.filter((l) => l.de === 'toma' && l.min > 0), ...reloj]
+  const dePie = [...lecturas.filter((l) => l.de === 'toma' && l.min > 0 && !l.noDePie), ...reloj]
   const fcs = dePie.map((l) => l.fc).filter((v): v is number => v != null)
   const fcMax = fcs.length ? Math.max(...fcs) : null
   const caida = (desde: number, hasta: number) => {
-    const ls = lecturas.filter((l) => l.de === 'toma' && l.min > desde && l.min <= hasta)
+    const ls = lecturas.filter((l) => l.de === 'toma' && !l.noDePie && l.min > desde && l.min <= hasta)
     const ps = ls.map((l) => l.pas).filter((v): v is number => v != null), ds = ls.map((l) => l.pad).filter((v): v is number => v != null)
     return { pas: basal?.pas != null && ps.length ? basal.pas - Math.min(...ps) : null, pad: basal?.pad != null && ds.length ? basal.pad - Math.min(...ds) : null }
   }
-  const pasDePie = lecturas.filter((l) => l.de === 'toma' && l.min > 0).map((l) => l.pas).filter((v): v is number => v != null)
+  const pasDePie = lecturas.filter((l) => l.de === 'toma' && l.min > 0 && !l.noDePie).map((l) => l.pas).filter((v): v is number => v != null)
   return {
     basal, lecturas: [...lecturas, ...reloj].sort((p, q) => p.min - q.min),
     dFc: b != null && fcMax != null ? fcMax - b : null, fcMax,

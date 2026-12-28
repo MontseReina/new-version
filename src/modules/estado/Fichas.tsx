@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Empty, Field } from '../../components/ui'
+import { Empty, Field, Plegable } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
 import { useSettings } from '../../store/useSettings'
 import { EFECTOS, conEfecto, conEstado, estadosDe, nombreEfecto, nombreEstado, nuevoId, porGrupo, sinEmpezar, type EstadoCfg, type Ficha, type Lista } from './logica'
 
 export const Etiqueta = ({ l, e }: { l: Lista; e?: string | null }) => (e ? <span className={'est est-' + e}>{nombreEstado(l, e)}</span> : null)
+/** Mes y año en que se puso en marcha: «dic 2026». */
+const mesAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })
+/** Recuadros propuestos en «Qué hago» (0.51.0). */
+const RECUADROS_HAGO = ['Tratamientos pautados', 'Otras terapias']
+/** «Qué vigilar» deja de enseñarse (0.51.0); sus fichas siguen guardadas. */
+const oculto = (l: Lista, g: string) => l === 'pautas' && /^qu[eé] vigilar/i.test(g.trim())
 const conAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Pestañas «Diagnósticos» y «Qué hago»: recuadros por grupo, con la etiqueta de cada ficha. Se toca una para cambiarla. */
@@ -17,7 +23,7 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
   const guardar = async (f: Ficha) => save({ [l]: lista.some((x) => x.id === f.id) ? lista.map((x) => (x.id === f.id ? f : x)) : [...lista, f] })
 
   if (abierta) {
-    return <Editor l={l} inicial={abierta} grupos={porGrupo(lista, '').map(([g]) => g).filter(Boolean)} onClose={() => setAbierta(null)} onSave={guardar}
+    return <Editor l={l} inicial={abierta} grupos={[...new Set([...(dx ? [] : RECUADROS_HAGO), ...porGrupo(lista, '').map(([g]) => g).filter(Boolean)])]} onClose={() => setAbierta(null)} onSave={guardar}
       onDelete={lista.some((x) => x.id === abierta.id) ? () => save({ [l]: lista.filter((x) => x.id !== abierta.id) }) : undefined} />
   }
   return (
@@ -34,16 +40,14 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
         </div>
       )}
       {lista.length === 0 && <div className="card"><Empty>{dx ? 'Aún no hay diagnósticos.' : 'Aún no hay nada apuntado.'}</Empty></div>}
-      {porGrupo(lista, dx ? 'Diagnósticos' : 'Lo que hago').map(([g, xs]) => (
-        <section className="card" key={g}>
-          <h2 style={{ marginTop: 0 }}>{g}</h2>
+      {porGrupo(lista, dx ? 'Diagnósticos' : 'Lo que hago').filter(([g]) => !oculto(l, g)).map(([g, xs]) => (
+        <Plegable key={g} id={`est-${l}-` + g.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={`${g} (${xs.length})`} abierto>
           {xs.map((f) => (
             <div className="est-ficha" key={f.id}>
               <button type="button" onClick={() => setAbierta(f)} aria-label={`${f.nombre}${f.estado ? ', ' + nombreEstado(l, f.estado) : ''}. Tocar para cambiar o ver el historial`}>
-                <span className="cab"><strong>{f.nombre}</strong><Etiqueta l={l} e={f.estado} /></span>
+                <span className="cab"><strong>{f.nombre}</strong><Etiqueta l={l} e={f.estado} />{f.inicio && f.estado === 'marcha' && <span className="est-desde">desde {mesAno(f.inicio)}</span>}</span>
                 {f.detalle && <span>{f.detalle}</span>}
                 {f.nota && <span className="muted small">{f.nota}</span>}
-                {f.inicio && f.estado === 'marcha' && <span className="muted small">Desde el {conAno(f.inicio)}</span>}
               </button>
               {!dx && f.estado === 'marcha' && (
                 <div className="seg est-efecto" role="group" aria-label={`¿Funciona? ${f.nombre}`}>
@@ -56,7 +60,7 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
             </div>
           ))}
           {cfg.pies?.[g] && <p className="muted small">{cfg.pies[g]}</p>}
-        </section>
+        </Plegable>
       ))}
       <button type="button" className="btn secondary block" onClick={() => setAbierta({ id: nuevoId(), nombre: '', estado: dx ? 'estudio' : 'marcha' })}>{dx ? '+ Añadir diagnóstico' : '+ Añadir'}</button>
     </div>

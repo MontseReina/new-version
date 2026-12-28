@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
-import { Section } from '../../components/ui'
+import { Section , diaVacio } from '../../components/ui'
 import { addDays, todayStr, weekStart } from '../../lib/dates'
 import { getDaily, listDaily } from '../../store/repo'
 import { useDaily } from '../../store/useDaily'
@@ -75,7 +75,7 @@ function Cubo({ date }: { date: string }) {
     getDaily<SintDia>('sintomas', date).then((v) => alive && setDeSignos(Object.values(v?.sel ?? {}).flat()), () => {})
     return () => { alive = false }
   }, [date])
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
 
   return (
     <>

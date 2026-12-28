@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
-import { Section } from '../../components/ui'
+import { Section , diaVacio } from '../../components/ui'
 import { addDays, todayStr } from '../../lib/dates'
 import { useDaily } from '../../store/useDaily'
 import { useOuraDia } from '../oura/useOuraDia'
@@ -53,7 +53,7 @@ export default function Disautonomia() {
   // La tarjeta de hipotensión del test de la tarde sale solo los días que se hizo.
   const conTestTarde = (d.constantes ?? []).some((x) => MOMENTOS_TEST_TARDE.includes(x.momento!) && medidaConDatos(x))
   const elegir = (h: Hoja) => { setHoja(h); try { localStorage.setItem(CLAVE_HOJA, h) } catch { /* sin guardar la hoja */ } }
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
 
   return (
     <div>
@@ -70,10 +70,10 @@ export default function Disautonomia() {
       {hoja === 'pots' && <fieldset className="sint" disabled={state === 'cargando'}>
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" />
         <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST} esporadicas={false}
-          titulo="🩺 Tomas del test" intro="Tumbada («Al levantarme») y de pie al 1, 3, 5 y 10 minutos («Poslevantarme»). En cada toma: FC, tensión y qué notas." />
+          titulo="🩺 Tomas del test" intro="Tumbada («Al levantarme»); en «Poslevantarme», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" sesion="tarde" />
         <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST_TARDE} esporadicas={false}
-          titulo="🩺 Tomas del test de la tarde" intro="Tumbada («Tarde · tumbada») y de pie al 1, 3, 5 y 10 minutos («Tarde · de pie»). En cada toma: FC, tensión y qué notas." />
+          titulo="🩺 Tomas del test de la tarde" intro="Tumbada («Tarde · tumbada»); en «Tarde · de pie», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
       </fieldset>}
 
       {hoja === 'hipotension' && <fieldset className="sint" disabled={state === 'cargando'}>

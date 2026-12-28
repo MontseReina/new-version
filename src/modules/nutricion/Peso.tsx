@@ -117,3 +117,13 @@ export function Peso() {
     </div>
   )
 }
+
+/** Pantalla del pilar Peso (0.51.0). */
+export function PesoPagina() {
+  return (
+    <div>
+      <h1>Peso y composición corporal</h1>
+      <Peso />
+    </div>
+  )
+}

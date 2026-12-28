@@ -3,17 +3,17 @@ import { useHidra } from './useHidra'
 import { Link, useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
 import { Vaso } from '../../components/Vaso'
-import { Field, Section, Stepper } from '../../components/ui'
+import { Field, Section, Stepper , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { listDaily, type Daily } from '../../store/repo'
-import { CHUPITO_ML, TAZA_ML, filaLevantar, levantarHecho, nivel, suma, total, type HidraDia } from './logica'
+import { CHUPITO_ML, TAZA_ML, nivel, suma, total, type HidraDia } from './logica'
 
 const num = (s: string) => (s === '' ? null : Number(s))
 
 /** Hidratación: vaso hacia el objetivo del día, botones rápidos, pauta y desglose. */
 export default function Hidratacion() {
   const date = useParams().date ?? todayStr()
-  const { value: d, set, state, rev, retry, cfg, saveCfg, obj, t, lv, pauta, sumar, deshacer, ultimo, tocarPauta, levantar } = useHidra(date)
+  const { value: d, set, state, rev, retry, cfg, saveCfg, obj, t, lv, pauta, sumar, deshacer, ultimo, tocarPauta } = useHidra(date)
   const mar = d.mar_ml ?? 0
   const marMin = cfg?.mar_min_ml ?? 0
   const marTope = cfg?.mar_tope_ml ?? 0
@@ -29,7 +29,7 @@ export default function Hidratacion() {
   const dias = Array.from({ length: 7 }, (_, i) => addDays(date, i - 6))
 
   const falta = t < obj ? `faltan ${obj - t} ml` : 'objetivo cumplido'
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
 
   return (
     <div>
@@ -54,20 +54,11 @@ export default function Hidratacion() {
             <button type="button" className="btn sm secondary" onClick={() => sumar('mar', 'chupito de agua de mar')}>🌊 + chupito de mar</button>
             <button type="button" className="btn sm secondary" onClick={() => sumar('caldo', 'taza de caldo')}>🍲 + taza de caldo</button>
             <button type="button" className="btn sm secondary" onClick={() => sumar('infusion', 'taza de infusión')}>🌼 + taza de infusión</button>
-            <button type="button" className="btn sm secondary ancho" onClick={() => sumar('cardo', 'manzanilla con cardo mariano')}>🌿 + manzanilla con cardo mariano</button>
           </div>
           {ultimo && <button type="button" className="linkbtn small" onClick={deshacer}>↩︎ Deshacer «{ultimo.txt}»</button>}
         </div>
       </div>
 
-      {/* Sin una fila para ello en la pauta, lo de «al levantarme» se anota con este botón. */}
-      {cfg && filaLevantar(cfg) < 0 && (
-        <button type="button" className={'midia-check' + (levantarHecho(cfg, d) ? ' on' : '')} aria-pressed={levantarHecho(cfg, d)} disabled={state === 'cargando'}
-          onClick={levantar}>
-          <span className="midia-caja" aria-hidden="true">{levantarHecho(cfg, d) ? '✓' : ''}</span>
-          Vaso de agua y chupito de mar al levantarme
-        </button>
-      )}
 
       {pauta.length > 0 && (
         <Section title="Mi pauta diaria" open>
@@ -105,7 +96,8 @@ export default function Hidratacion() {
           <Field label={marMin ? `Agua de mar (ml) · mínimo ${marMin} ml` : 'Agua de mar (ml)'}><input type="number" inputMode="numeric" step={10} min={0} value={d.mar_ml ?? ''} onChange={(e) => set({ mar_ml: num(e.target.value) })} /></Field>
           <Field label="Caldo (tazas)"><Stepper value={d.caldo_tazas} onChange={(v) => set({ caldo_tazas: v })} /></Field>
           <Field label="Infusión (tazas)"><Stepper value={d.infusion_tazas} onChange={(v) => set({ infusion_tazas: v })} /></Field>
-          <Field label="Manzanilla con cardo mariano (tazas)"><Stepper value={d.cardo_tazas} onChange={(v) => set({ cardo_tazas: v })} /></Field>
+          {/* Retirada de los botones en la 0.51.0: solo se enseña en los días que ya la tenían anotada. */}
+          {d.cardo_tazas != null && <Field label="Manzanilla con cardo mariano (tazas)"><Stepper value={d.cardo_tazas} onChange={(v) => set({ cardo_tazas: v })} /></Field>}
         </div>
         <Field label="Total del día (ml)" hint={d.total_ml == null ? `Suma automática: ${suma(d)} ml` : 'Tecleado a mano (borra para volver a la suma automática)'}>
           <input type="number" inputMode="numeric" step={TAZA_ML} min={0} value={d.total_ml ?? ''} placeholder={String(suma(d))} onChange={(e) => set({ total_ml: num(e.target.value) })} />

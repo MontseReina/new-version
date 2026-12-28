@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { fmtDate, todayStr } from '../lib/dates'
 import { RegistroHoy } from '../modules/registro/Hoy'
-import { pilares } from '../pilares'
+import { Icono, hayIcono } from '../components/Icono'
+import { seccionesDePilares } from '../secciones'
 
 /** Inicio: avisos, lo que queda por rellenar hoy (como en Huma), el acceso a Mi estado (pendientes y calendario, desde la 0.43.0) y los pilares. Los objetivos de la semana están en Evaluaciones. */
 export function Inicio() {
@@ -18,7 +19,7 @@ export function Inicio() {
 
       <h2>Pilares</h2>
       <div className="grid3">
-        {pilares.map((p) => <Link key={p.id} className="btn secondary" to={'/' + p.path}>{p.ico} {p.name}</Link>)}
+        {seccionesDePilares().map((p) => <Link key={p.id} className="btn secondary" to={p.to}>{hayIcono(p.id) ? <Icono n={p.id} /> : p.ico} {p.name}</Link>)}
       </div>
     </div>
   )

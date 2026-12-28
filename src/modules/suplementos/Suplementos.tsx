@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
-import { Empty, Field, Plegable, Section, TriButton, type TriState } from '../../components/ui'
+import { Empty, Field, Plegable, Section, TriButton, type TriState , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
@@ -87,7 +87,7 @@ export default function Suplementos() {
   const avisos = listo ? avisosDe(lista, d, date, ultimas) : []
 
   const esHoy = date === todayStr()
-  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : 'Guardado'
+  const estado = state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : diaVacio(d) ? 'Sin anotar' : 'Guardado'
   const retirarLink = (p: Producto) =>
     retirando === p.id ? (
       <span className="small">¿Retirar de la pauta? <button type="button" className="linkbtn" onClick={() => retirar(p)}>Sí, retirar</button> · <button type="button" className="linkbtn" onClick={() => ponerEspera(p)}>Dejar en espera</button> · <button type="button" className="linkbtn" onClick={() => setRetirando(null)}>No</button></span>

@@ -80,3 +80,6 @@ export function TriButton({ value, onChange, label }: { value: TriState; onChang
     </button>
   )
 }
+
+/** ¿Está el día sin nada anotado? Para no decir «Guardado» de un día vacío (0.51.0). */
+export const diaVacio = (d: unknown) => !d || (typeof d === 'object' && Object.keys(d as object).length === 0)

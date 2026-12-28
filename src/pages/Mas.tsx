@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom'
-import { pilares } from '../pilares'
+import { Icono, hayIcono } from '../components/Icono'
+import { seccionesDePilares } from '../secciones'
 
 export function Mas() {
   return (
     <div>
       <h1>Pilares</h1>
       <div className="card">
-        {pilares.map((p) => (
-          <Link key={p.id} to={'/' + p.path} className="objetivo"><span className="ico">{p.ico}</span><strong>{p.name}</strong><span className="estado">{p.Page || p.enModulos ? '' : 'En preparación'}</span></Link>
+        {seccionesDePilares().map((p) => (
+          <Link key={p.id} to={p.to} className="objetivo"><span className="ico" aria-hidden="true">{hayIcono(p.id) ? <Icono n={p.id} /> : p.ico}</span><strong>{p.name}</strong><span className="estado">{p.preparacion ? 'En preparación' : ''}</span></Link>
         ))}
       </div>
       <h2>La app</h2>

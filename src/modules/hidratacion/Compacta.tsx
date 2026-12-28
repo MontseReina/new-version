@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CHUPITO_ML, TAZA_ML, filaLevantar, levantarHecho, pastillas, type PautaFila } from './logica'
+import { CHUPITO_ML, TAZA_ML, pastillas, type PautaFila } from './logica'
 import type { useHidra } from './useHidra'
 
 export type Hidra = ReturnType<typeof useHidra>
@@ -30,12 +30,6 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
       {marTope > 0 && mar > marTope && <div className="error small">Has pasado el tope de agua de mar ({marTope} ml).</div>}
 
       <fieldset className="sint" disabled={state === 'cargando'}>
-        {cfg && filaLevantar(cfg) < 0 && (
-          <button type="button" className={'midia-check sm' + (levantarHecho(cfg, d) ? ' on' : '')} aria-pressed={levantarHecho(cfg, d)} onClick={h.levantar}>
-            <span className="midia-caja" aria-hidden="true">{levantarHecho(cfg, d) ? '✓' : ''}</span>
-            Vaso de agua y chupito de mar al levantarme
-          </button>
-        )}
         {conCantidad.map(([f, i]) => {
           const hecho = !!d.pauta?.[i]
           const hora = h.horaPauta(i)
@@ -62,7 +56,6 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
           <button type="button" className="btn sm secondary" onClick={() => h.sumar('mar', 'chupito de agua de mar')}>🌊 + chupito de mar</button>
           <button type="button" className="btn sm secondary" onClick={() => h.sumar('caldo', 'taza de caldo')}>🍲 + caldo</button>
           <button type="button" className="btn sm secondary" onClick={() => h.sumar('infusion', 'taza de infusión')}>🌼 + infusión</button>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('cardo', 'manzanilla con cardo mariano')}>🌿 + manzanilla con cardo</button>
         </div>
         {h.ultimo && <button type="button" className="linkbtn small" onClick={h.deshacer}>↩︎ Deshacer «{h.ultimo.txt}»</button>}
       </fieldset>

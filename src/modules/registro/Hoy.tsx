@@ -8,8 +8,9 @@ import { aMin, type NutriCfg } from '../nutricion/logica'
 import type { SintCfg } from '../sintomas/logica'
 import type { SuplCfg } from '../suplementos/logica'
 import { apartadosDelDia, type DatosDia, type EstadoApartado } from './logica'
+import { Icono, hayIcono } from '../../components/Icono'
 
-const MODULOS = ['sintomas', 'suplementos', 'nutricion', 'hidratacion'] as const
+const MODULOS = ['sintomas', 'suplementos', 'nutricion', 'hidratacion', 'sama'] as const
 type Dias = Pick<DatosDia, (typeof MODULOS)[number]>
 
 /** Lo que queda por rellenar hoy, apartado por apartado, como en Huma: una sola lista con lo pendiente y,
@@ -71,7 +72,7 @@ export function RegistroHoy() {
 function FilaApartado({ a }: { a: EstadoApartado }) {
   return (
     <Link to={'/' + a.to} className={'hoy-fila' + (a.completo ? ' hecha' : '') + (a.urge ? ' urge' : '')}>
-      <span className="hoy-fila-ico" aria-hidden="true">{a.ico}</span>
+      <span className="hoy-fila-ico" aria-hidden="true">{hayIcono(a.id) ? <Icono n={a.id} /> : a.ico}</span>
       <span className="hoy-fila-txt">
         <strong>{a.nombre}</strong>
         {!a.completo && <span className="muted small">{a.falta}</span>}
@@ -79,7 +80,7 @@ function FilaApartado({ a }: { a: EstadoApartado }) {
       {a.completo
         ? <span className="marca hecha" role="img" aria-label="completo">✓</span>
         : <span className="marca" role="img" aria-label={a.faltan === 1 ? 'falta 1' : `faltan ${a.faltan}`}>{a.faltan}</span>}
-      <span className="hoy-fila-ir" aria-hidden="true">›</span>
+      <span className="hoy-fila-ir" aria-hidden="true"><Icono n="siguiente" /></span>
     </Link>
   )
 }

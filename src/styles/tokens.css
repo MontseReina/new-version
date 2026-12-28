@@ -4,14 +4,16 @@
   --bg: #FFFAF2;          /* blanco cálido del manual */
   --card: #ffffff;
   --text: #181818;        /* negro del manual */
-  --muted: #6d7266;
+  --muted: #5E6357;        /* 5,9:1 sobre el fondo (0.51.0; antes #6d7266, 4,8:1) */
   --line: #e7e1d6;
   --primary: #3D4126;     /* verde oliva del manual */
   --primary-soft: #CCDEDF;/* azul grisáceo del manual */
   --ink-deep: #242A1C;    /* verde casi negro del manual */
   --green: #3F6E78;   /* «verde» del semáforo, en el azul profundo de la marca */
   --amber: #c08a1e;
-  --red: #b23a2f;
+  --red: #9E2F25;          /* 7,0:1 sobre el fondo (0.51.0) */
+  --amber-text: #7A5200;   /* ámbar para texto: 6,7:1. `--amber` queda para fondos, bordes y gráficos */
+  --control: #8C907F;      /* borde de botones, chips y campos: 3,3:1 */
   --resalte: #fde9c4;     /* fondo de lo que cambia hoy (suplementos) */
   --resalte-borde: #c08a1e;
   --plato-verdura: #6f8f3a;  /* partes del plato dibujado, como en Huma */
@@ -48,5 +50,10 @@
   --bloque-2-suave: #EEF0E6;
   --bloque-3: #C99A2E;   /* Vive: luz y placer */
   --bloque-3-suave: #FBF1DC;
-  --radius: 12px;
+  --radius: 16px;          /* tarjeta */
+  --r-control: 10px;       /* botón y campo */
+  /* Letra: seis tamaños con nombre (0.51.0). */
+  --fs-cifra: 2.125rem; --fs-titulo: 1.75rem; --fs-seccion: 1.25rem; --fs-cuerpo: 1rem; --fs-sec: .875rem; --fs-min: .75rem;
+  /* Zona pulsable: 48 px siempre que quepa; 44 como mínimo. */
+  --toque: 48px; --toque-min: 44px;
   --font-title: 'Cormorant Garamond', 'Aire Bold Pro', Georgia, serif;

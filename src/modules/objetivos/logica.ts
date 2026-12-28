@@ -1,7 +1,7 @@
 /** Objetivos de cumplimiento de la semana: qué se mira cada día y cómo se cuenta.
  *  Sin datos personales: horarios, pautas y listas salen de los ajustes de cada usuaria. */
 import { addDays } from '../../lib/dates'
-import { levantarHecho, objetivo, total, type HidraCfg, type HidraDia } from '../hidratacion/logica'
+import { objetivo, total, type HidraCfg, type HidraDia } from '../hidratacion/logica'
 import { kcalDia } from '../nutricion/kcal'
 import { aMin, ayuno, finDe, hecha, horarios, tomasDe, type MenuHoy, type NutriCfg, type NutriDia } from '../nutricion/logica'
 import { cumplimiento, hayAuto, type SuplCfg, type SuplDia } from '../suplementos/logica'
@@ -115,11 +115,6 @@ const hidratada: Regla = (day, D) => {
   const d = D.hidra.get(day)
   return d ? delDia(total(d) / objetivo(D.hidraCfg), day, D) : sinDato(day, D)
 }
-const alLevantar: Regla = (day, D) => {
-  const d = D.hidra.get(day)
-  if (!d) return sinDato(day, D)
-  return levantarHecho(D.hidraCfg, d) ? 'ok' : day === D.hoy ? 'pend' : 'no'
-}
 
 const aporte: Regla = (day, D) => {
   const d = D.nutri.get(day), m = D.menuDia?.(day)
@@ -164,7 +159,6 @@ export function objetivosDe(lunes: string, D: Datos): Objetivo[] {
     fila('cena', `Cena terminada a las ${D.nutriCfg.cena_fin_max ?? '21:00'}`, 'nutricion', cenaAHora),
     fila('dormir', `Irme a dormir ${horaTxt(D.objCfg.dormir_tras_cena_min ?? DORMIR_TRAS_CENA_MIN)} después de cenar`, 'nutricion', dormir, oura),
     fila('hidratacion', 'Hidratación del día cumplida', 'hidratacion', hidratada),
-    fila('levantar', 'Vaso de agua y chupito de mar al levantarme', 'hidratacion', alLevantar),
     { id: 'suplementos', nombre: 'Toma de suplementos', ruta: 'suplementos', dias: supl, parte: pautadas ? hechas / pautadas : null, texto: pautadas ? `${hechas} de ${pautadas} tomas` : 'Sin datos' },
     fila('aporte', 'Aporte calórico diario adecuado para subir de peso', 'nutricion', aporte, sinKcal),
     fila('sueno', `Dormir ${D.objCfg.sueno_min_h ?? SUENO_MIN_H} horas como mínimo`, 'nutricion', sueno, oura),
