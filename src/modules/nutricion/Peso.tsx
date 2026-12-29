@@ -92,8 +92,15 @@ export function Peso() {
   // Las medidas antiguas solo se dibujan si alguna pesada las tiene.
   const graficos = MEDIDAS.filter((m) => !m.antigua || pesadas.some((x) => x[m.k] != null))
   const hayAlgo = PEDIDAS.some((m) => w[m.k] != null) || (w.factores ?? []).length > 0
-  // Bajo el gráfico de cada medida: lo apuntado en las dos últimas pesadas que la tienen, para leer el cambio con su contexto.
-  const contexto = (k: Medida) => asc.filter((x) => x[k] != null).slice(-2).reverse().filter((x) => influyo(x)).map((x) => ({ tono: 'neutro' as const, ico: '◆', texto: `${corta(x.dia)}: ${influyo(x)}` }))
+  // Lo que pudo influir va aparte, debajo de los gráficos (0.54.1), para no alargar la lectura de cada medida:
+  // una fila por pesada con algo apuntado, con el cambio de peso frente a la pesada anterior que tiene peso.
+  const influencias = asc.flatMap((x, i) => {
+    if (!influyo(x)) return []
+    const ant = x.kg == null ? undefined : asc.slice(0, i).reverse().find((y) => y.kg != null)
+    const dif = ant ? x.kg! - ant.kg! : null
+    const cambio = dif == null ? (x.kg == null ? 'sin peso' : null) : Math.abs(dif) < 0.05 ? 'igual que la anterior' : `${dif > 0 ? 'sube' : 'baja'} ${Math.abs(dif).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`
+    return [{ id: x.id, fecha: corta(x.dia), cambio, factores: (x.factores ?? []).map(nombreFactor), nota: x.notas }]
+  }).reverse()
   const conFactor = (id: string) => { const f = w.factores ?? []; setW({ ...w, factores: f.includes(id) ? f.filter((y) => y !== id) : [...f, id] }) }
 
   const guardar = async () => {
@@ -154,11 +161,26 @@ export function Peso() {
         </div>
       )}
       {pesadas.length > 0 && (
-        <p className="muted small leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja. <span className="ambar">◆</span>: esa semana apuntaste algo que pudo influir.</p>
+        <p className="muted small leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja. <span className="ambar">◆</span>: esa semana apuntaste algo que pudo influir; está explicado debajo de los gráficos.</p>
       )}
       <div className="charts">
-        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={[...lectura(m.k), ...contexto(m.k)]} />)}
+        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={lectura(m.k)} />)}
       </div>
+
+      {influencias.length > 0 && (
+        <section className="influencias">
+          <h2>Qué pudo influir en cada pesada</h2>
+          {influencias.map((f) => (
+            <div className="item" key={f.id}>
+              <div className="main">
+                <div><span className="rombo" aria-hidden="true">◆</span> <strong>{f.fecha}</strong>{f.cambio && <span className="muted"> · {f.cambio}</span>}</div>
+                {f.factores.length > 0 && <div className="row factores">{f.factores.map((n) => <span key={n} className="tag">{n}</span>)}</div>}
+                {f.nota && <div className="meta">{f.nota}</div>}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {pesadas.length > 0 && (
         <details className="pesadas">
