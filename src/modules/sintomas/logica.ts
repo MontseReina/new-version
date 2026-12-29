@@ -32,7 +32,12 @@ export type Pagina = 'disautonomia' | 'sintomas' | 'ciclo'
 export const PAGINAS: [Pagina, string][] = [['disautonomia', 'Disautonomía'], ['sintomas', 'Signos y síntomas'], ['ciclo', 'Signos y síntomas · del ciclo']]
 /** Grupos que, desde la 0.33.0, viven en Signos y síntomas: digestión, hambre, heces, micciones y texto libre. */
 export const esDeSignos = (g: Grupo) => ['hambre', 'heces', 'micciones', 'texto'].includes(g.tipo) || /^digest/.test(g.id) || /^digest/i.test(slug(g.nombre))
-export const paginaDe = (g: Grupo): Pagina => g.pagina ?? (g.tipo === 'detalle' ? 'disautonomia' : esDeSignos(g) ? 'sintomas' : 'ciclo')
+/** Desde la 0.61.0, en Disautonomía solo viven los episodios (grupos 'detalle'): compresión, Ehlers-Danlos y compresiones
+ *  y el texto libre que estaban en su hoja Episodio pasan a Signos y síntomas. No cambia lo guardado, solo dónde se enseña. */
+export const paginaDe = (g: Grupo): Pagina => {
+  const p = g.pagina ?? (g.tipo === 'detalle' ? 'disautonomia' : esDeSignos(g) ? 'sintomas' : 'ciclo')
+  return p === 'disautonomia' && g.tipo !== 'detalle' ? 'sintomas' : p
+}
 export const gruposDePagina = (gs: Grupo[], p: Pagina) => gs.filter((g) => paginaDe(g) === p)
 /** Micciones se retira de momento (0.51.0): no se pide ni se enseña, salvo en los días que ya la tienen anotada. */
 export const esRetirado = (g: Grupo) => g.tipo === 'micciones'

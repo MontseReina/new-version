@@ -1,3 +1,4 @@
+import { TituloAyuda } from '../../components/Ayuda'
 import { useEffect, useState } from 'react'
 import { nowHM, todayStr } from '../../lib/dates'
 import { SubidaRato } from '../reloj/SubidaRato'
@@ -37,11 +38,8 @@ export function Taquicardias({ d, set, date, reloj, relojAyer = null }: { d: Sin
 
   return (
     <div className="card sint-grupo">
-      <div className="row between">
-        <h3 style={{ margin: 0 }}><Ico n="corazon" /> Taquicardias que noto</h3>
-        <button type="button" className="btn sm" onClick={nueva}>{date === todayStr() ? 'Siento taquicardia ahora' : '+ Anotar'}</button>
-      </div>
-      <p className="muted small" style={{ margin: '.2rem 0 .3rem' }}>Se guarda la hora. El pulso se pone solo cuando llega el del reloj de ese momento; también puedes escribirlo.</p>
+      <TituloAyuda titulo={<><Ico n="corazon" /> Taquicardias que noto</>} ayuda="Se guarda la hora. El pulso se pone solo cuando llega el del reloj de ese momento; también puedes escribirlo." />
+      <button type="button" className="btn sm" style={{ marginBottom: '.5rem' }} onClick={nueva}>{date === todayStr() ? 'Siento taquicardia ahora' : '+ Anotar'}</button>
       {!lista.length && <p className="muted small" style={{ margin: 0 }}>Ninguna anotada este día.</p>}
       {lista.map(({ x, i }) => {
         const ab = abierta === i

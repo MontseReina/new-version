@@ -1,3 +1,4 @@
+import { TituloAyuda } from '../../components/Ayuda'
 import type { ReactNode } from 'react'
 import { todayStr } from '../../lib/dates'
 import type { RelojDia } from '../reloj/tipos'
@@ -79,18 +80,16 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
     <div className="card sint-grupo test-orto">
       {vista === 'pots' ? (
         <>
-          <h3 style={{ margin: 0 }}><Ico n={tarde ? 'atardecer' : 'de_pie'} /> {tarde ? 'POTS · test de pie de la tarde' : 'POTS · frecuencia cardíaca de pie'}</h3>
-          <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>{tarde
+          <TituloAyuda titulo={<><Ico n={tarde ? 'atardecer' : 'de_pie'} /> {tarde ? 'POTS · test de pie de la tarde' : 'POTS · frecuencia cardíaca de pie'}</>} ayuda={tarde
             ? 'Igual que el de la mañana: túmbate al menos 5 minutos antes de la toma tumbada («Tarde · tumbada») y luego, la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta («Tarde · de pie»). Mejor lejos de las comidas (2 horas después): después de comer la tensión baja por sí sola. Sus tensiones salen también en la hoja Hipotensión, debajo de las de la mañana.'
-            : 'Tumbada al menos 5 minutos («Al levantarme»). Luego, en «Poslevantarme», la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta. La toma sentada se enseña, pero no cuenta como «de pie» en el resultado. Con el mismo test se rellena la hoja Hipotensión: no hay que repetirlo.'}</p>
+            : 'Tumbada al menos 5 minutos («Al levantarme»). Luego, en «Poslevantarme», la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta. La toma sentada se enseña, pero no cuenta como «de pie» en el resultado. Con el mismo test se rellena la hoja Hipotensión: no hay que repetirlo.'} />
 
           {sen && <p className="small muted" style={{ margin: '0 0 .4rem' }}>Test cortado en el minuto {sen.min} ({sen.hora}). <button type="button" className="linkbtn small" onClick={() => poner({ sentada: null })}>Deshacer</button></p>}
         </>
       ) : (
         <>
           <h3 style={{ margin: 0 }}><Ico n="baja" /> Hipotensión · test de pie {S.nombre}</h3>
-          <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>Usa las tensiones del mismo test de pie {S.nombre} (hoja POTS). Clásica: en los 3 primeros minutos. Tardía: pasados los 3 minutos.</p>
-          <div className="medida-eje small"><b>Al ponerte de pie, en los primeros segundos</b></div>
+          {/* 0.61.0: fuera las dos frases de cabecera (a petición de la usuaria); la pregunta y la tabla siguen. */}
           <p className="small" style={{ margin: '.1rem 0 .3rem' }}>¿Te mareaste al incorporarte y se te pasó en menos de 1 minuto?</p>
           <div className="chips" role="group" aria-label="Mareo al incorporarme">
             {([[true, 'Sí'], [false, 'No']] as const).map(([v, l]) => <button type="button" key={l} className={'chip ' + (tp.mareo_inicial === v ? 'on' : '')} aria-pressed={tp.mareo_inicial === v} onClick={() => poner({ mareo_inicial: tp.mareo_inicial === v ? null : v })}>{l}</button>)}

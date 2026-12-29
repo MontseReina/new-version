@@ -49,7 +49,6 @@ export default function Disautonomia() {
     set((a) => enlazarNauseas(a, { ...a, ...(typeof patch === 'function' ? patch(a) : patch) }, todos))
   const grupos = gruposDePagina(todos, 'disautonomia')
   const episodios = grupos.filter((g) => g.tipo === 'detalle')
-  const resto = grupos.filter((g) => g.tipo !== 'detalle')
   const [hoja, setHoja] = useState<Hoja>(hojaGuardada)
   // La tarjeta de hipotensión del test de la tarde sale solo los días que se hizo.
   const conTestTarde = (d.constantes ?? []).some((x) => MOMENTOS_TEST_TARDE.includes(x.momento!) && medidaConDatos(x))
@@ -107,7 +106,7 @@ export default function Disautonomia() {
 
       {hoja === 'episodio' && <>
         <Grupos grupos={episodios} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
-        <Grupos grupos={resto} d={d} set={setGrupos} date={date} acciones={cfg?.acciones} disabled={state === 'cargando'} />
+        {!episodios.length && <p className="muted small">Aún no hay tipos de episodio. Añádelos abajo, en «Editar mis grupos», con el tipo «detalle».</p>}
         <Section title="Editar mis grupos">
           <Editor grupos={todos} acciones={cfg?.acciones ?? []} guardar={(g) => void saveCfg({ grupos: g })} guardarAcciones={(a) => void saveCfg({ acciones: a })} />
         </Section>

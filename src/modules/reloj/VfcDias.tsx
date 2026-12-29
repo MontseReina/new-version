@@ -51,6 +51,7 @@ export function VfcDias({ hasta }: { hasta: string }) {
   }, [datos, cfg, dias, hasta])
 
   const ms = (v: number | null) => (v == null ? '—' : `${v} ms`)
+  const [nota, setNota] = useState(false)
   return (
     <Plegable id="vfc-dias" title={<><Ico n="sube" /> Variabilidad (VFC) por días</>} abierto>
       <div className="seg sm" role="group" aria-label="Periodo">
@@ -67,7 +68,11 @@ export function VfcDias({ hasta }: { hasta: string }) {
               </tbody>
             </table>
           </div>
-          <p className="muted small">{res.nCon ? `${res.nCon} ${res.nCon === 1 ? 'día' : 'días'} con episodio en el periodo.` : 'Ningún episodio en el periodo.'} «Víspera»: el día anterior a un episodio. Una VFC más baja de lo habitual suele indicar más carga para el sistema nervioso. Compara cada aparato consigo mismo: Oura mide de noche y el reloj en lecturas sueltas, y sus cifras no son intercambiables.</p>
+          <div className="row between" style={{ flexWrap: 'nowrap', marginTop: '.4rem' }}>
+            <span className="muted small">{res.nCon ? `${res.nCon} ${res.nCon === 1 ? 'día' : 'días'} con episodio en el periodo.` : 'Ningún episodio en el periodo.'}</span>
+            <button type="button" className={'nl-ayuda' + (nota ? ' on' : '')} aria-label={nota ? 'Cerrar la explicación' : 'Ver la explicación'} aria-expanded={nota} onClick={() => setNota(!nota)}>{nota ? '×' : '?'}</button>
+          </div>
+          {nota && <p className="nl-nota">«Víspera»: el día anterior a un episodio. Una VFC más baja de lo habitual suele indicar más carga para el sistema nervioso. Compara cada aparato consigo mismo: Oura mide de noche y el reloj en lecturas sueltas, y sus cifras no son intercambiables.</p>}
           <div className="vfc-dias">
             {res.filas.map((f) => (
               <div key={f.day} className={'vfc-fila' + (f.eps ? ' con-ep' : '')}>

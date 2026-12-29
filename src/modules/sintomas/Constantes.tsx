@@ -1,3 +1,4 @@
+import { TituloAyuda } from '../../components/Ayuda'
 import { todayStr, nowHM } from '../../lib/dates'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { FcAlta } from '../oura/tipos'
@@ -446,11 +447,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
 
   return (
     <div className="card sint-grupo">
-      <div className="row between">
-        <h3 style={{ margin: 0 }}>{titulo}</h3>
-        <span className="muted small">{hechas} de {MOMS.length} fijas</span>
-      </div>
-      <p className="muted small" style={{ margin: '.2rem 0 .3rem' }}>{intro ?? 'Frecuencia cardíaca, tensión arterial, glucosa y saturación. Toca un momento para rellenarlo.'}</p>
+      <TituloAyuda titulo={titulo} derecha={<span className="muted small">{hechas} de {MOMS.length} fijas</span>} ayuda={intro ?? 'Frecuencia cardíaca, tensión arterial, glucosa y saturación. Toca un momento para rellenarlo.'} />
       {conTest && <TestDePie modo="banner" tumbada={etiquetaMomento(S.tumbada)} inicio={tp.inicio ?? null} sentadaMin={tp.sentada?.min ?? null} hoy={date === todayStr()} reiniciar={(h) => ponerTest({ ...tp, inicio: h, sentada: null })} />}
       {deRelojVer.length > 0 && (
         <div className="reloj-pendientes">

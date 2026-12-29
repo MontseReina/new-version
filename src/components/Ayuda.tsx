@@ -36,3 +36,19 @@ export function Duo({ lados }: { lados: [Lado, Lado] }) {
   )
 }
 type Lado = { titulo: ReactNode; nombre: string; ayuda: ReactNode; children: ReactNode }
+
+/** Título de un bloque ya existente (h3) con su «?»: la explicación va plegada y se abre debajo (0.61.0). */
+export function TituloAyuda({ titulo, ayuda, derecha }: { titulo: ReactNode; ayuda: ReactNode; derecha?: ReactNode }) {
+  const id = useId()
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <>
+      <div className="nl-cab con-h3">
+        <h3>{titulo}</h3>
+        {derecha}
+        <button type="button" className={'nl-ayuda' + (abierta ? ' on' : '')} aria-label={abierta ? 'Cerrar la explicación' : 'Ver la explicación'} aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta(!abierta)}>{abierta ? '×' : '?'}</button>
+      </div>
+      {abierta && <p className="nl-nota" id={id}>{ayuda}</p>}
+    </>
+  )
+}
