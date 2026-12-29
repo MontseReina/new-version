@@ -65,7 +65,6 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
         <button className="btn sm" onClick={() => nuevo(diaSel ?? hoy)}>+ Evento</button>
       </div>
       {error && <p className="error">No se ha podido cargar: {error}</p>}
-      <TarjetaGoogle />
 
       <div className="card cal">
         <div className="cal-head">
@@ -134,6 +133,8 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
       {verPasados && pasados.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
         </>
       )}
+      {/* La unión con Google Calendar va al final del todo (0.58.0). */}
+      <TarjetaGoogle />
     </div>
   )
 }

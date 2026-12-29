@@ -1,26 +1,17 @@
 import { Link } from 'react-router-dom'
 import { fmtDate, todayStr } from '../lib/dates'
 import { RegistroHoy } from '../modules/registro/Hoy'
-import { Icono, hayIcono } from '../components/Icono'
-import { seccionesDePilares } from '../secciones'
+import { Icono } from '../components/Icono'
 
-/** Inicio: avisos, lo que queda por rellenar hoy (como en Huma), el acceso a Mi estado (pendientes y calendario, desde la 0.43.0) y los pilares. Los objetivos de la semana están en Evaluaciones. */
+/** Inicio con la línea nueva (0.58.0): anillo de lo anotado hoy, un círculo por apartado, lo siguiente, dos cifras y el acceso a Mi estado.
+ *  Los pilares se abren desde su destino de la barra. */
 export function Inicio() {
   const hoy = todayStr()
   return (
-    <div>
-      <h1>Hoy</h1>
-      <p className="muted" style={{ textTransform: 'capitalize' }}>{fmtDate(hoy)}</p>
-
+    <div className="nl">
+      <div><p className="nl-sub nl-fecha">{fmtDate(hoy)}</p><h1>Tu día</h1></div>
       <RegistroHoy />
-      <Link to="/estado" className="card accent est-acceso">
-        <span><strong>Mi estado</strong>Pendientes, calendario, diagnósticos y qué hago</span><span aria-hidden="true">›</span>
-      </Link>
-
-      <h2>Pilares</h2>
-      <div className="grid3">
-        {seccionesDePilares().map((p) => <Link key={p.id} className="btn secondary" to={p.to}>{hayIcono(p.id) ? <Icono n={p.id} /> : p.ico} {p.name}</Link>)}
-      </div>
+      <Link to="/estado" className="nl-acceso"><span><strong>Mi estado</strong> · pendientes y calendario</span><Icono n="siguiente" /></Link>
     </div>
   )
 }

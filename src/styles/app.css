@@ -1474,3 +1474,28 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 .nl-decision { display: flex; gap: .5rem; }
 .nl-decision span { flex: 1; min-height: 56px; border-radius: 999px; background: var(--primary-soft); color: var(--text); font-weight: 800; font-size: var(--fs-sec); display: flex; align-items: center; justify-content: center; text-align: center; }
 .nl-decision span.on { background: var(--ink-deep); color: var(--sobre-primario); }
+
+/* ===== 0.58.0 · Inicio con la línea nueva ===== */
+.nl h1 { margin: 0; }
+.nl-fecha { text-transform: capitalize; font-weight: 600; }
+.nl-anillo.grande { width: 210px; height: 210px; }
+.nl-areas { display: flex; justify-content: space-between; gap: .25rem; }
+.nl-areas a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .35rem; color: var(--text); text-decoration: none; }
+.nl-areas i { position: relative; width: 48px; height: 48px; border-radius: 999px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; transition: background .25s, transform .2s; }
+.nl-areas a:active i { transform: scale(.92); }
+.nl-areas .icono { width: 24px; height: 24px; }
+.nl-areas b { position: absolute; top: -4px; right: -6px; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--bg); border: 1.5px solid var(--muted); font-style: normal; font-size: var(--fs-min); font-weight: 800; line-height: 17px; text-align: center; }
+.nl-areas a.on i { background: var(--ink-deep); color: var(--sobre-primario); }
+.nl-areas a.on b { border-color: var(--ink-deep); color: var(--text); }
+.nl-areas a.urge i { box-shadow: 0 0 0 2px var(--bio-luz); }
+.nl-areas a.urge b { border-color: var(--bio-luz); color: var(--bio-luz); }
+.nl-areas span { font-size: var(--fs-min); font-weight: 700; line-height: 1.2; text-align: center; }
+.nl-siguiente { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.nl-siguiente > div { display: flex; flex-direction: column; min-width: 0; }
+.nl-siguiente strong { font-size: var(--fs-seccion); font-weight: 700; line-height: 1.3; }
+.nl-sub.urge { color: var(--bio-luz); font-weight: 700; }
+.nl-boton.corto { flex: none; min-height: 48px; padding: 0 1.4rem; display: inline-flex; align-items: center; text-decoration: none; }
+.nl-cifras.enlaces a { display: flex; flex-direction: column; gap: .1rem; color: inherit; text-decoration: none; }
+.nl-cifras.enlaces strong { font-size: var(--fs-cifra); }
+.nl-acceso { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 56px; padding: 0 1.25rem; border-radius: 999px; background: var(--primary-soft); color: var(--text); text-decoration: none; }
+.nl-acceso .icono { width: 22px; height: 22px; flex: none; }

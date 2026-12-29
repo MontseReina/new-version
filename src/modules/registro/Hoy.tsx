@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { nowHM, todayStr } from '../../lib/dates'
+import { addDays, nowHM, todayStr } from '../../lib/dates'
 import { getDaily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
-import type { HidraCfg } from '../hidratacion/logica'
+import { objetivo, total, type HidraCfg } from '../hidratacion/logica'
+import { totalCubo, type SamaDia } from '../sama/logica'
+import { Bloque } from '../../components/Ayuda'
 import { aMin, type NutriCfg } from '../nutricion/logica'
 import type { SintCfg } from '../sintomas/logica'
 import type { SuplCfg } from '../suplementos/logica'
-import { apartadosDelDia, type DatosDia, type EstadoApartado } from './logica'
+import { apartadosDelDia, type DatosDia } from './logica'
 import { Icono, hayIcono } from '../../components/Icono'
 
+const LARGO = 2 * Math.PI * 84
+/** Nombres cortos para los círculos de Inicio. */
+const CORTO: { [id: string]: string } = { disautonomia: 'Tensión', signos: 'Signos', sama: 'Cubo', suplementos: 'Suplem.', nutricion: 'Comidas', hidratacion: 'Agua' }
 const MODULOS = ['sintomas', 'suplementos', 'nutricion', 'hidratacion', 'sama'] as const
 type Dias = Pick<DatosDia, (typeof MODULOS)[number]>
 
@@ -43,44 +48,52 @@ export function RegistroHoy() {
     () => (listos ? apartadosDelDia({ ...dias!, sintCfg, suplCfg, nutriCfg, hidraCfg }, hoy, ahora) : []),
     [listos, dias, sintCfg, suplCfg, nutriCfg, hidraCfg, hoy, ahora],
   )
-  if (!listos) return <section className="card hoy-ahora"><div className="hoy-ahora-head"><h2>Registro de hoy</h2></div><p className="muted small" style={{ padding: '0 .9rem .8rem' }}>Cargando…</p></section>
+  // Cubo de anoche y de anteanoche, para la cifra de Inicio (solo lectura).
+  const [cubos, setCubos] = useState<[number | null, number | null]>([null, null])
+  useEffect(() => {
+    let alive = true
+    Promise.all([getDaily<SamaDia>('sama', addDays(hoy, -1)), getDaily<SamaDia>('sama', addDays(hoy, -2))]).then(([a, b]) => alive && setCubos([totalCubo(a), totalCubo(b)]), () => {})
+    return () => { alive = false }
+  }, [hoy, vuelta])
+  if (!listos) return <p className="nl-sub">Cargando…</p>
 
   const quedan = apartados.filter((a) => !a.completo)
-  const hechos = apartados.filter((a) => a.completo)
-  const pct = Math.round((hechos.length / apartados.length) * 100)
+  const hechos = apartados.length - quedan.length
+  const sig = quedan.find((a) => a.urge) ?? quedan[0]
+  const agua = total(dias!.hidratacion), obj = objetivo(hidraCfg)
+  const dif = cubos[0] != null && cubos[1] != null ? cubos[0] - cubos[1] : null
   return (
     <>
-      <section className="card hoy-ahora" aria-label="Lo que queda por rellenar hoy">
-        <div className="hoy-ahora-head">
-          <h2>{quedan.length ? 'Te queda por rellenar' : 'Registro de hoy'}</h2>
-          <strong className="hoy-registro-n">{hechos.length} de {apartados.length}</strong>
-        </div>
-        <div className="hoy-barra" role="img" aria-label={`${hechos.length} de ${apartados.length} apartados completos`}><div style={{ width: `${pct}%` }} /></div>
-        {quedan.length === 0 && <div className="hoy-vacio">✓ Todo apuntado por hoy.</div>}
-        {quedan.map((a) => <FilaApartado key={a.id} a={a} />)}
-      </section>
-      {hechos.length > 0 && (
-        <section className="card hoy-hechos" aria-label="Apartados completos">
-          <div className="hoy-hechos-head">Hecho</div>
-          {hechos.map((a) => <FilaApartado key={a.id} a={a} />)}
-        </section>
-      )}
-    </>
-  )
-}
+      <div className="nl-anillo grande">
+        <svg viewBox="0 0 200 200" role="img" aria-label={`${hechos} de ${apartados.length} apartados anotados hoy`}>
+          <circle className="aro" cx="100" cy="100" r="84" />
+          {hechos > 0 && <circle className="tramo t1" cx="100" cy="100" r="84" strokeDasharray={`${(hechos / apartados.length) * LARGO} ${LARGO}`} />}
+        </svg>
+        <div><strong>{hechos}</strong><span>de {apartados.length} anotados</span></div>
+      </div>
 
-function FilaApartado({ a }: { a: EstadoApartado }) {
-  return (
-    <Link to={'/' + a.to} className={'hoy-fila' + (a.completo ? ' hecha' : '') + (a.urge ? ' urge' : '')}>
-      <span className="hoy-fila-ico" aria-hidden="true">{hayIcono(a.id) ? <Icono n={a.id} /> : a.ico}</span>
-      <span className="hoy-fila-txt">
-        <strong>{a.nombre}</strong>
-        {!a.completo && <span className="muted small">{a.falta}</span>}
-      </span>
-      {a.completo
-        ? <span className="marca hecha" role="img" aria-label="completo">✓</span>
-        : <span className="marca" role="img" aria-label={a.faltan === 1 ? 'falta 1' : `faltan ${a.faltan}`}>{a.faltan}</span>}
-      <span className="hoy-fila-ir" aria-hidden="true"><Icono n="siguiente" /></span>
-    </Link>
+      <nav className="nl-areas" aria-label="Apartados de hoy">
+        {apartados.map((a) => (
+          <Link key={a.id} to={'/' + a.to} className={(a.completo ? 'on' : '') + (a.urge ? ' urge' : '')} aria-label={`${a.nombre}: ${a.completo ? 'completo' : a.falta}`}>
+            <i>{hayIcono(a.id) ? <Icono n={a.id} /> : null}<b aria-hidden="true">{a.completo ? '✓' : a.faltan}</b></i>
+            <span>{CORTO[a.id] ?? a.nombre}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <Bloque titulo="Lo siguiente" ayuda="El anillo cuenta los apartados de cada día que ya están completos. Cada círculo lleva a su pantalla: con ✓ está completo; con un número, es lo que le queda por anotar. «Lo siguiente» es lo primero pendiente, o lo que ya tocaba por la hora.">
+        {sig ? (
+          <div className="nl-siguiente">
+            <div><strong>{sig.nombre}</strong><span className={'nl-sub' + (sig.urge ? ' urge' : '')}>{sig.falta}</span></div>
+            <Link to={'/' + sig.to} className="nl-boton corto">Anotar</Link>
+          </div>
+        ) : <p className="nl-sub">✓ Todo anotado por hoy.</p>}
+      </Bloque>
+
+      <div className="nl-cifras enlaces">
+        <Link to="/nutricion"><span>Agua</span><strong>{agua.toLocaleString('es-ES')}</strong><small>de {obj.toLocaleString('es-ES')} ml</small></Link>
+        <Link to={'/sama/' + addDays(hoy, -1)}><span>Cubo de anoche</span><strong>{cubos[0] ?? '—'}</strong><small>{cubos[0] == null ? 'sin puntuar' : `de 30${dif == null ? '' : dif === 0 ? ' · igual que anteanoche' : ` · ${Math.abs(dif)} ${dif < 0 ? 'menos' : 'más'} que anteanoche`}`}</small></Link>
+      </div>
+    </>
   )
 }

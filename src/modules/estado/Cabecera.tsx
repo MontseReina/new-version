@@ -33,8 +33,8 @@ export function Cabecera({ revision }: { revision?: Revision }) {
     <div><span className="muted small">{t}</span><span><strong>{v ?? '—'}</strong>{v && <span className="muted small"> {u}</span>}</span><span className="muted small">{v ? pie : 'Sin datos'}</span></div>
   )
   return (
-    <section className="card accent est-cab" aria-label="Última revisión y cifras">
-      {revision?.dia && <p><strong>Última revisión: {new Date(revision.dia + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>{revision.medico && <><br />{revision.medico}</>}</p>}
+    <section className="card accent est-cab" aria-label="Cifras de tus registros">
+      {/* La fecha de la última revisión se retira de pantalla en la 0.58.0 (el dato sigue guardado). */}
       {fallo ? <p className="small">No se han podido leer tus registros.</p> : !d ? <p className="small">Cargando…</p> : (
         <div className="est-cifras">
           <Caja t="Peso" v={d.kg != null ? num(d.kg) : null} u="kg" pie={d.kgDia ? corto(d.kgDia) : ''} />
