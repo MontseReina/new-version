@@ -17,12 +17,11 @@ import { abrirEnEpisodio } from '../sintomas/Disautonomia'
 import { cuboDesdeSignos, type SintDia } from '../sintomas/logica'
 import { useGrupos } from '../sintomas/useGrupos'
 import { mediaSemana, SENALES, sintomasDe, totalCubo, uno, type Dias, type SamaCfg, type SamaDia } from './logica'
-import { Patron } from './Patron'
 import { Semana } from './Semana'
 import { Ico } from '../../components/Icono'
 
 type Hoja = 'cubo' | 'semana' | 'patron'
-const HOJAS: [Hoja, string][] = [['cubo', 'Cubo'], ['semana', 'Semana'], ['patron', 'Patrón']]
+const HOJAS: [Hoja, string][] = [['cubo', 'Cubo'], ['semana', 'Semana']]
 /** Se recuerda mientras la app está abierta, para no volver a Cubo al cambiar de día. */
 let ultima: Hoja = 'cubo'
 
@@ -36,7 +35,7 @@ export default function Sama() {
       <nav className="hojas sama-hojas" role="tablist" aria-label="Hojas de SAMA">
         {HOJAS.map(([k, l]) => <button type="button" role="tab" key={k} aria-selected={hoja === k} className={'hoja' + (hoja === k ? ' on' : '')} onClick={() => { ultima = k; setHoja(k) }}>{l}</button>)}
       </nav>
-      {hoja === 'cubo' ? <Cubo date={date} /> : hoja === 'semana' ? <Semana date={date} /> : <Patron />}
+      {hoja === 'semana' ? <Semana date={date} /> : <Cubo date={date} />}
     </div>
   )
 }

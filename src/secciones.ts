@@ -19,7 +19,7 @@ export type Seccion = { id: string; to: string; name: string; ico: string; prepa
 export function seccionesDePilares(): Seccion[] {
   const pilar = (id: string): Seccion[] => pilares.filter((p) => p.id === id).map((p) => ({ id: p.id, to: '/' + p.path, name: p.name, ico: p.ico, preparacion: !p.Page && !p.enModulos }))
   const areas = modules.filter((m) => !m.oculto && !EN_BARRA.includes(m.id)).map((m) => ({ id: m.id, to: '/' + m.path, name: m.name, ico: m.ico }))
-  const finales = ['preguntas']
+  const finales = ['preguntas', 'evaluaciones']
   const otros = pilares.filter((p) => !EN_BARRA.includes(p.id) && p.id !== 'peso' && !finales.includes(p.id)).flatMap((p) => pilar(p.id))
   return [...pilar('peso'), ...areas, ...otros, ...finales.flatMap(pilar)]
 }

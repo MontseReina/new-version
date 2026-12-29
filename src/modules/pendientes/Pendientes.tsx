@@ -101,7 +101,7 @@ function Formulario({ inicial, grupos, onClose }: { inicial: Pendiente; grupos: 
   const [fallo, setFallo] = useState('')
   const set = <K extends keyof Pendiente>(k: K, v: Pendiente[K]) => setP((x) => ({ ...x, [k]: v }))
   // Las áreas de antes que ya no están en la lista (Diagnósticos, Calendario…) se conservan si el pendiente las tenía.
-  const areas = [...new Set([...modules.map((m) => m.name), 'Analíticas', 'Microbiota', 'Preguntas', ...(inicial.area ? [inicial.area] : [])])]
+  const areas = [...new Set([...modules.map((m) => m.name), 'Analíticas', 'Microbiota', 'Preguntas', 'Evaluaciones', ...(inicial.area ? [inicial.area] : [])])]
   const hacer = async (f: () => Promise<void>) => {
     setGuardando(true); setFallo('')
     try { await f(); onClose() } catch (e) { setFallo((e as Error).message); setGuardando(false) }

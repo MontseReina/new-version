@@ -4,6 +4,7 @@
  */
 import type { ComponentType } from 'react'
 import Estado from './modules/estado/Estado'
+import Evaluaciones from './modules/evaluaciones/Evaluaciones'
 import Preguntas from './modules/preguntas/Preguntas'
 import { PesoPagina } from './modules/nutricion/Peso'
 
@@ -26,4 +27,5 @@ export const pilares: PilarDef[] = [
   // Peso y composición corporal: pilar propio desde la 0.51.0 (antes, plegado al final de Nutrición e hidratación).
   { id: 'peso', name: 'Peso', ico: '', path: 'peso', Page: PesoPagina },
   { id: 'preguntas', name: 'Preguntas', ico: '', path: 'preguntas', Page: Preguntas },
+  { id: 'evaluaciones', name: 'Evaluaciones', ico: '', path: 'evaluaciones', Page: Evaluaciones },
 ]
