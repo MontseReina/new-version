@@ -1,27 +1,28 @@
 import type { ReactNode } from 'react'
 import { BRISTOL } from './logica'
 
-/** Escala de Bristol con dibujos (1 = bolas duras … 7 = líquida), igual que en Huma. */
-const FORMAS: ((c: string) => ReactNode)[] = [
-  (c) => <>{[8, 20, 32].map((x) => <circle key={x} cx={x} cy={14} r={5} fill={c} />)}<circle cx={14} cy={24} r={5} fill={c} /><circle cx={27} cy={25} r={5} fill={c} /></>,
-  (c) => <><rect x={4} y={12} width={32} height={14} rx={7} fill={c} />{[10, 17, 24, 31].map((x) => <circle key={x} cx={x} cy={12 + (x % 2 ? 2 : 12)} r={4} fill={c} />)}</>,
-  (c) => <><rect x={4} y={13} width={32} height={13} rx={6.5} fill={c} />{[11, 18, 25, 31].map((x) => <line key={x} x1={x} y1={13} x2={x} y2={19} stroke="#fff" strokeWidth={1.5} />)}</>,
-  (c) => <rect x={4} y={13} width={32} height={13} rx={6.5} fill={c} />,
-  (c) => <>{[[8, 14], [22, 12], [32, 22], [14, 26]].map(([x, y]) => <ellipse key={x + '-' + y} cx={x} cy={y} rx={6} ry={4.5} fill={c} />)}</>,
-  (c) => <path d="M6 22c2-8 8-10 14-8s10-2 14 4c2 4-2 9-8 9s-9 3-14 1c-4-1-7-3-6-6z" fill={c} />,
-  (c) => <><path d="M4 18c6-4 12 4 18 0s10-2 14 2" stroke={c} strokeWidth={5} fill="none" strokeLinecap="round" /><path d="M6 27c6-4 12 3 18-1s8-2 12 1" stroke={c} strokeWidth={4} fill="none" strokeLinecap="round" /></>,
+/** Escala de Bristol con dibujos de línea (1 = bolas duras … 7 = líquida). Desde la 0.55.0, en trazo como el resto
+ *  de los iconos (antes, formas rellenas); el color lo pone el botón. */
+const FORMAS: ReactNode[] = [
+  <>{[[9, 13], [21, 11], [32, 15], [14, 25], [27, 26]].map(([x, y]) => <circle key={x + '-' + y} cx={x} cy={y} r={4.5} />)}</>,
+  <path d="M8 26a5 5 0 0 1-1-9 5 5 0 0 1 7-4 5 5 0 0 1 8 0 5 5 0 0 1 8 1 5 5 0 0 1 3 8 5 5 0 0 1-6 5 5 5 0 0 1-8 0 5 5 0 0 1-7 0 5 5 0 0 1-4-1z" />,
+  <><rect x={4} y={12} width={32} height={13} rx={6.5} />{[11, 17, 23, 29].map((x) => <path key={x} d={`M${x} 12.5v5`} />)}</>,
+  <rect x={4} y={12} width={32} height={13} rx={6.5} />,
+  <>{[[9, 13], [23, 11], [31, 23], [15, 25]].map(([x, y]) => <ellipse key={x + '-' + y} cx={x} cy={y} rx={6} ry={4.5} />)}</>,
+  <path d="M6 22c2-8 8-10 14-8s10-2 14 4c2 4-2 9-8 9s-9 3-14 1c-4-1-7-3-6-6z" strokeDasharray="3.5 3" />,
+  <path d="M4 13c5-4 11 4 16 0s11-2 16 2M4 20c5-4 11 4 16 0s11-2 16 2M4 27c5-4 11 4 16 0s11-2 16 2" />,
 ]
 
 export function Bristol({ value, onChange }: { value: number | null | undefined; onChange: (v: number | null) => void }) {
   return (
     <div>
       <div className="bristol">
-        {FORMAS.map((dibuja, i) => {
+        {FORMAS.map((dibujo, i) => {
           const n = i + 1
           const on = value === n
           return (
             <button key={n} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => onChange(on ? null : n)} title={BRISTOL[n]} aria-label={`Bristol ${n}: ${BRISTOL[n]}`}>
-              <svg viewBox="0 0 40 36" width="40" height="36" aria-hidden="true">{dibuja(on ? '#fff' : '#8a6d3b')}</svg>
+              <svg className="bristol-dibujo" viewBox="0 0 40 36" width="40" height="36" aria-hidden="true">{dibujo}</svg>
               <span>{n}</span>
             </button>
           )

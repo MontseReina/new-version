@@ -80,6 +80,17 @@ const TRAZOS: { [k: string]: ReactNode } = {
   cabello: <path d="M6 3c-2 3.5 2 5.5 0 9s2 5.5 0 9M12 3c-2 3.5 2 5.5 0 9s2 5.5 0 9M18 3c-2 3.5 2 5.5 0 9s2 5.5 0 9" />,
   medias: <path d="M9 3h7v9.500l-4.5 4.300A3.7 3.7 0 0 1 6.2 11.700L9 9zM9 6.500h7" />,
   gotas: <path d="M8 4s3.5 4 3.5 6.500a3.5 3.5 0 0 1-7 0C4.5 8 8 4 8 4zM16.5 11s3 3.5 3 5.700a3 3 0 0 1-6 0c0-2.2 3-5.7 3-5.700z" />,
+  // Síntomas del ciclo, de la secreción y de la digestión: un dibujo distinto por casilla
+  colico: <><circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M7.5 7.500a6.5 6.5 0 0 0 0 9M16.5 7.500a6.5 6.5 0 0 1 0 9M4.5 4.500a10.5 10.5 0 0 0 0 15M19.5 4.500a10.5 10.5 0 0 1 0 15" /></>,
+  ovulo: <><ellipse cx="12" cy="12" rx="7" ry="9" /><circle cx="12" cy="13.5" r="2.5" fill="currentColor" /></>,
+  senos: <><path d="M2.5 8c0 5.5 2 9 4.7 9S12 13.5 12 8c0 5.5 2 9 4.8 9s4.7-3.5 4.7-9" /><path d="M7.2 13.500h.01M16.8 13.500h.01" /></>,
+  gota_poca: <><path d="M12 5s4 4.5 4 7.500a4 4 0 0 1-8 0C8 9.5 12 5 12 5z" fill="currentColor" /><path d="M8 20h.01M12 21h.01M16 20h.01" /></>,
+  gota_llena: <path d="M12 2.500s7 7.5 7 12.500a7 7 0 0 1-14 0c0-5 7-12.5 7-12.500z" fill="currentColor" />,
+  gota_hilo: <><path d="M12 2.500s5 5.5 5 9a5 5 0 0 1-10 0c0-3.5 5-9 5-9z" /><path d="M12 16.500v3.500M12 22h.01" /></>,
+  gota_aviso: <><path d="M12 2.500s7 7.5 7 12.500a7 7 0 0 1-14 0c0-5 7-12.5 7-12.500z" /><path d="M12 10.500v4.500M12 18h.01" /></>,
+  cara_nausea: <><circle cx="12" cy="12" r="9" /><path d="M8 15.500c1.3-1.5 2.7 1.5 4 0s2.7 1.5 4 0M8.5 9.500l1.5 1M15.5 9.500l-1.5 1" /></>,
+  hinchazon: <><circle cx="12" cy="12" r="5" /><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.5 12H22M5 5l1.8 1.800M17.2 17.200L19 19M19 5l-1.8 1.800M6.8 17.200L5 19" /></>,
+  burbujas: <><circle cx="8" cy="15" r="4.5" /><circle cx="16.5" cy="8.5" r="3" /><circle cx="17.5" cy="18.5" r="1.8" /><circle cx="8.5" cy="5.5" r="1.5" /></>,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
 }
 

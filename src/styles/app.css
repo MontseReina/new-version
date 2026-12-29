@@ -1316,3 +1316,6 @@ h2 > .icono.il, h3 > .icono.il, summary .icono.il { color: var(--primary); margi
 .hist-tile-luz .semaforo { gap: 6px; padding: 8px; }
 .hist-tile-luz .semaforo i { width: 24px; height: 24px; }
 .nutri-duo-nota { margin: .5rem .25rem 1rem; }
+/* Escala de Bristol en trazo, como el resto de los iconos */
+.bristol-dibujo { fill: none; stroke: var(--amber-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bristol button.on .bristol-dibujo { stroke: currentColor; }
