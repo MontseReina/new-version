@@ -24,7 +24,6 @@ export default function Sintomas() {
 
       <Ciclo date={date} onDate={(x) => nav('/sintomas/' + x)} sintDia={d} />
 
-      <p className="muted small">Aquí solo se registra la regla. Dolor, secreción, piel, cabello y el resto de síntomas se anotan en Signos y síntomas. La temperatura de cada noche llega sola desde Oura y confirma la ovulación real.</p>
     </div>
   )
 }

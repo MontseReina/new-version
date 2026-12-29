@@ -1587,3 +1587,7 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 .content .nl-cab.con-h3 { margin-bottom: .6rem; }
 .content .nl-cab.con-h3 > h3 { margin: 0; flex: 1; min-width: 0; }
 .content .nl-cab.con-h3 + .nl-nota { margin-bottom: .75rem; }
+
+/* ===== 0.62.0 · «?» sueltos (Ciclo menstrual y Peso) ===== */
+.nl-explica { display: flex; flex-direction: column; gap: .5rem; margin: .4rem 0 .8rem; }
+.nl-explica .nl-nota p { margin: 0 0 .5rem; } .nl-explica .nl-nota p:last-child { margin: 0; }

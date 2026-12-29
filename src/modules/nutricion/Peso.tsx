@@ -1,3 +1,4 @@
+import { Explica } from '../../components/Ayuda'
 import { useEffect, useState } from 'react'
 import { MiniChart } from '../../components/MiniChart'
 import { Field } from '../../components/ui'
@@ -150,7 +151,7 @@ export function Peso() {
       ) : (
         <button type="button" className="btn sm secondary" onClick={() => setAbierto(true)}>+ Nueva pesada</button>
       )}
-      <p className="muted small">Una vez por semana, el mismo día y en las mismas condiciones. Se apunta lo que va enseñando la báscula, en su orden: peso, BMI, FAT, MUSCLE y V.FAT. La grasa visceral va por niveles: de 1 a 9 normal, de 10 a 14 alto y de 15 a 30 muy alto (manual de la báscula).</p>
+      <Explica><p>Una vez por semana, el mismo día y en las mismas condiciones. Se apunta lo que va enseñando la báscula, en su orden: peso, BMI, FAT, MUSCLE y V.FAT. La grasa visceral va por niveles: de 1 a 9 normal, de 10 a 14 alto y de 15 a 30 muy alto (manual de la báscula).</p>{pesadas.length > 0 && <p className="leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja. <span className="ambar">◆</span>: esa semana apuntaste algo que pudo influir; está explicado debajo de los gráficos.</p>}</Explica>
 
       {pesadas.length > 0 && cfg && (
         <div className="row franja">
@@ -159,9 +160,6 @@ export function Peso() {
             <button key={f.id} type="button" className={'chip' + (franja === f.id ? ' on' : '')} aria-pressed={franja === f.id} onClick={() => void setCfg({ franja: f.id })}>{f.nombre}</button>
           ))}
         </div>
-      )}
-      {pesadas.length > 0 && (
-        <p className="muted small leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja. <span className="ambar">◆</span>: esa semana apuntaste algo que pudo influir; está explicado debajo de los gráficos.</p>
       )}
       <div className="charts">
         {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={lectura(m.k)} />)}

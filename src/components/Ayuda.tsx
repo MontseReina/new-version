@@ -52,3 +52,18 @@ export function TituloAyuda({ titulo, ayuda, derecha }: { titulo: ReactNode; ayu
     </>
   )
 }
+
+/** Un «?» suelto para un texto explicativo: a la izquierda, si hace falta, una línea corta que sí se queda a la vista (0.62.0). */
+export function Explica({ resumen, children }: { resumen?: ReactNode; children: ReactNode }) {
+  const id = useId()
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <div className="nl-explica">
+      <div className="nl-cab">
+        <span className="nl-sub">{resumen}</span>
+        <button type="button" className={'nl-ayuda' + (abierta ? ' on' : '')} aria-label={abierta ? 'Cerrar la explicación' : 'Ver la explicación'} aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta(!abierta)}>{abierta ? '×' : '?'}</button>
+      </div>
+      {abierta && <div className="nl-nota" id={id}>{children}</div>}
+    </div>
+  )
+}

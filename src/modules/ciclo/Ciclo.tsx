@@ -1,3 +1,4 @@
+import { Explica } from '../../components/Ayuda'
 import { useEffect, useMemo, useState } from 'react'
 import { Empty, Field, Plegable } from '../../components/ui'
 import { addDays, diffDays, fmtDate, fmtLarga } from '../../lib/dates'
@@ -80,12 +81,13 @@ export default function Ciclo({ date, onDate, sintDia }: { date: string; onDate:
 
   return (
     <div>
+      <Explica resumen="Cómo se usa esta pantalla"><p><strong>Registro.</strong> Marca la cantidad en «Registro de la menstruación»; toca otra vez una opción para quitarla. El manchado no cuenta como inicio de ciclo.</p><p><strong>Reglas pasadas.</strong> «Añadir una regla pasada» las carga por fechas, sin ir día por día; se anotan sin detallar la cantidad.</p><p><strong>Ovulación.</strong> La real la da sola la subida de temperatura de Oura, que llega cada noche.</p><p><strong>Calendario.</strong> Toca un día pasado para abrir su registro; uno futuro, para ver la previsión.</p><p>Aquí solo se registra la regla. Dolor, secreción, piel, cabello y el resto de síntomas se anotan en Signos y síntomas.</p></Explica>
       {error && <div className="notice small">No se ha podido leer el historial del ciclo. Revisa la conexión.</div>}
 
       {cargando ? (
         <div className="card"><Empty>Cargando…</Empty></div>
       ) : !actual ? (
-        <div className="card"><Empty>Aún no hay ninguna regla registrada. Marca la cantidad en «Registro de la menstruación» o añade una regla pasada por fechas en «Añadir una regla pasada».</Empty></div>
+        <p className="nl-sub">Aún no hay ninguna regla registrada.</p>
       ) : (
         <div className="card accent">
           {info
@@ -135,11 +137,9 @@ export default function Ciclo({ date, onDate, sintDia }: { date: string; onDate:
             {MANCHADOS.map(([k, l]) => <button type="button" key={k} disabled={cargandoDia} className={'con-icono ' + (d.manchado === k ? 'on' : '')} aria-pressed={d.manchado === k} onClick={() => poner({ manchado: d.manchado === k ? null : k })}><PuntoManchado color={k} />{l}</button>)}
           </div>
         </div>
-        <p className="muted small">Toca otra vez una opción para quitarla. El manchado no cuenta como inicio de ciclo. La ovulación real la da sola la subida de temperatura de Oura.</p>
       </Plegable>
 
       <Plegable id="regla-pasada" title="Añadir una regla pasada">
-        <p className="muted small">Para cargar reglas anteriores sin ir día por día. Se anotan como regla sin detallar la cantidad.</p>
         <div className="grid2">
           <Field label="Primer día"><input type="date" max={hoy} value={desde} onChange={(e) => setDesde(e.target.value)} /></Field>
           <Field label="Último día"><input type="date" max={hoy} value={hasta} onChange={(e) => setHasta(e.target.value)} /></Field>
@@ -161,7 +161,6 @@ export default function Ciclo({ date, onDate, sintDia }: { date: string; onDate:
           {vista > hoy && <span className="muted"> · previsión</span>}
         </p>
         {epis.lista.some((e) => e.dia === vista) && <ListaEpisodios lista={epis.lista.filter((e) => e.dia === vista)} conFecha={false} />}
-        <p className="muted small">Toca un día pasado para abrir su registro; uno futuro, para ver la previsión.</p>
       </Plegable>
     </div>
   )

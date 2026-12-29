@@ -1,3 +1,4 @@
+import { Explica } from '../../components/Ayuda'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { DateNav } from '../../components/DateNav'
@@ -172,7 +173,7 @@ export default function Suplementos() {
 
       {hoy.length + fut.length > 0 && (
         <Section title={esHoy ? 'Tomas de hoy' : `Tomas del ${fmtDate(date)}`} open>
-          <p className="muted small">Un toque: ✓ tomado · dos: ✗ no tomado · tres: NP no precisa. Toca el nombre de un momento para marcar toda su columna. Para pasar un producto a otro momento, toca «Modificar».{porHecho && ' Lo que tomas cada día ya sale marcado: tócalo solo el día que no lo tomes.'}</p>
+          <Explica><p>Un toque: ✓ tomado · dos: ✗ no tomado · tres: NP no precisa. Toca el nombre de un momento para marcar toda su columna. Para pasar un producto a otro momento, toca «Modificar».{porHecho && ' Lo que tomas cada día ya sale marcado: tócalo solo el día que no lo tomes.'}</p></Explica>
           <div className="table-wrap">
             <table className="table tomas">
               <thead>
