@@ -1499,3 +1499,36 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 .nl-cifras.enlaces strong { font-size: var(--fs-cifra); }
 .nl-acceso { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 56px; padding: 0 1.25rem; border-radius: 999px; background: var(--primary-soft); color: var(--text); text-decoration: none; }
 .nl-acceso .icono { width: 22px; height: 22px; flex: none; }
+
+/* ===== 0.59.0 · Nutrición con la línea nueva ===== */
+/* Dentro de una pantalla de la línea nueva, los recuadros que quedan pierden borde y fondo. */
+.nl .card:not(.accent) { border: none; background: none; box-shadow: none; padding: 0; margin: 0; }
+.nl > fieldset.sint { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 1.4rem; }
+.nl .card h3, .nl .sint-grupo > h3 { font-family: var(--font-title); font-size: var(--fs-titulo); font-weight: 400; font-synthesis: none; line-height: 1.1; color: var(--ink-deep); margin: 0 0 .75rem; }
+.nl-campos.junto { gap: .75rem; }
+.nl-agua { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.nl-agua .vaso { width: 110px; height: auto; display: block; }
+.nl-agua > div { display: flex; flex-direction: column; gap: .15rem; }
+.nl-agua strong { font-family: var(--font-title); font-weight: 400; font-synthesis: none; font-size: var(--fs-gigante); line-height: .95; color: var(--ink-deep); }
+.nl-vasos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.nl-vasos button { aspect-ratio: 1; min-height: 48px; border-radius: 999px; border: none; background: var(--primary-soft); color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; transition: transform .15s; }
+.nl-vasos button:active { transform: scale(.93); }
+.nl-vasos strong { font-size: var(--fs-cuerpo); font-weight: 800; }
+.nl-vasos small { font-size: var(--fs-min); color: var(--muted); }
+.nl-chips .icono { margin-right: .3rem; }
+.nl-pauta { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: .3rem 0; border: none; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
+.nl-pauta i { flex: none; width: 28px; height: 28px; border-radius: 999px; border: 1.8px solid var(--muted); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: var(--fs-sec); }
+.nl-pauta.on i { background: var(--ink-deep); border-color: var(--ink-deep); color: var(--sobre-primario); }
+.nl-pauta span { flex: 1; display: flex; flex-direction: column; }
+.nl-pauta small { font-size: var(--fs-min); color: var(--muted); }
+.nl-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem 1.25rem; align-items: start; }
+.nl-duo > .nl-nota { grid-column: 1 / -1; }
+.nl-duo .nl-titulo { font-size: var(--fs-seccion); font-family: var(--font-text); font-weight: 800; }
+.nl-anillo.medio { width: 132px; height: 132px; }
+.nl-anillo.medio strong { font-size: var(--fs-cifra); }
+.nl-anillo.medio span { font-size: var(--fs-min); }
+.nl-hist { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; min-height: 132px; justify-content: center; }
+.nl-hist .semaforo { flex-direction: row; }
+.nl-kcal { display: flex; align-items: baseline; gap: .5rem; }
+.nl-hist .semaforo { gap: 6px; padding: 8px; }
+.nl-hist .semaforo i { width: 22px; height: 22px; }

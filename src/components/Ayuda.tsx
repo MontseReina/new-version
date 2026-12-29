@@ -17,3 +17,22 @@ export function Bloque({ titulo, cabecera, ayuda, children, className }: { titul
     </section>
   )
 }
+
+/** Dos bloques, uno al lado del otro. La explicación del que se abra ocupa todo el ancho, debajo de los dos títulos. */
+export function Duo({ lados }: { lados: [Lado, Lado] }) {
+  const id = useId()
+  const [abierta, setAbierta] = useState<number | null>(null)
+  return (
+    <section className="nl-duo">
+      {lados.map((l, i) => (
+        <div className="nl-cab" key={i}>
+          <h2 className="nl-titulo">{l.titulo}</h2>
+          <button type="button" className={'nl-ayuda' + (abierta === i ? ' on' : '')} aria-label={abierta === i ? 'Cerrar la explicación' : `Ver la explicación de ${l.nombre}`} aria-expanded={abierta === i} aria-controls={id} onClick={() => setAbierta(abierta === i ? null : i)}>{abierta === i ? '×' : '?'}</button>
+        </div>
+      ))}
+      {abierta != null && <p className="nl-nota" id={id}>{lados[abierta].ayuda}</p>}
+      {lados.map((l, i) => <div className="nl-bloque" key={i}>{l.children}</div>)}
+    </section>
+  )
+}
+type Lado = { titulo: ReactNode; nombre: string; ayuda: ReactNode; children: ReactNode }

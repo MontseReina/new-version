@@ -24,8 +24,9 @@ import type { AlimDia, Tecla } from './bascula'
 import { cantidadPara, FUENTE_POR_DEFECTO, FUENTES_PROTEINA } from './proteinas'
 import { fmtKcal, kcalDia, kcalOtro, protDia, RANGO_POR_DEFECTO } from './kcal'
 import { Reacciones } from '../sintomas/Reacciones'
-import { HistaminaDia } from './Histamina'
-import { diaH, type DiaH } from './histamina'
+import { Cuenta, Semaforo } from './Histamina'
+import { Bloque, Duo } from '../../components/Ayuda'
+import { diaH, NOMBRE_COLOR, type DiaH } from './histamina'
 import { Reloj } from './Reloj'
 import { Ico } from '../../components/Icono'
 
@@ -127,7 +128,7 @@ export default function Nutricion() {
   porDia.set(date, d)
 
   return (
-    <div>
+    <div className="nl">
       <h1>Nutrición e hidratación</h1>
       <DateNav date={date} base="/nutricion" sub={estado} />
       {state === 'error' && (
@@ -151,15 +152,6 @@ export default function Nutricion() {
         </Tomas>
         <Bascula defs={defs} toma={toma} alim={d.tomas?.[toma.id]?.alim ?? []} elegir={elegir} tocar={tocar} />
       </fieldset>
-
-      <Plegable id="nutri-hist-como" title="Cómo se calcula el semáforo">
-        <p className="small">Cada alimento verde no suma, cada ámbar suma 1 y cada rojo suma 3. «Descongelado en la nevera» suma 1.</p>
-        <ul className="small">
-          <li><strong>Cada toma:</strong> verde sin puntos, amarillo con 1 y rojo con 2 o más.</li>
-          <li><strong>El día:</strong> rojo desde 5 puntos; amarillo con 3 o 4, o con alguna toma en rojo. Un solo alimento rojo lo deja en amarillo.</li>
-        </ul>
-        <p className="muted small">Cuenta alimentos, no miligramos: la histamina real depende de lo fresco que esté cada uno. Los cortes son orientativos y sirven para buscar un patrón con tus síntomas, no para quitar alimentos. Los días de antes de la báscula conservan su regla.</p>
-      </Plegable>
 
       <Plegable id="nutri-semana" title="Resumen de la semana">
         <div className="table-wrap">
@@ -231,39 +223,38 @@ function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<t
   const refK = kc.referencia == null ? null : esHoy ? kc.referenciaHasta : kc.referencia
   const pctK = refK ? Math.min(1, kc.comido / refK) : 0
   return (
-    <div className="nutri-balance">
-      {/* 0.55.0: proteína e histamina, dos recuadros cuadrados uno al lado del otro (antes, dos filas con barra). */}
-      <div className="nutri-duo">
-        <div className="card nutri-tile">
-          <strong>Proteína efectiva</strong>
-          <svg className="anillo" viewBox="0 0 100 100" role="img" aria-label={obj ? `${fmtG(pr.comida)} de ${obj} gramos de proteína` : `${fmtG(pr.comida)} gramos de proteína`}>
-            <circle cx="50" cy="50" r="42" className="anillo-fondo" />
-            {obj != null && pct > 0 && <circle cx="50" cy="50" r="42" className={'anillo-valor ' + (llega ? 'verde' : 'amarillo')} strokeDasharray={`${Math.round(pct * 263.9)} 263.9`} transform="rotate(-90 50 50)" />}
-            <text x="50" y="52" textAnchor="middle" className="anillo-cifra">{fmtG(pr.comida)} g</text>
-            {obj != null && <text x="50" y="67" textAnchor="middle" className="anillo-meta">de {obj} g</text>}
-          </svg>
-          <span className="small">{!obj ? 'Sin meta puesta' : llega ? '✓ Llegas a la del día' : <>Te faltan <strong>{fmtG(obj - pr.comida)} g</strong></>}</span>
-        </div>
-        <HistaminaDia h={hist} />
-      </div>
-      <div className="muted small nutri-duo-nota">
-        {obj
-          ? <>Proteína estimada con raciones caseras. Meta: {coma(cfg.proteina!.g_kg!)} g por kilo de {coma(cfg.proteina!.peso_kg!)} kg.{pr.sinDato.length > 0 && <> Sin contar: {pr.sinDato.join(', ').toLowerCase()}.</>}</>
-          : <>Pon tu meta de proteína (gramos por kilo y peso deseado) en «Mis horarios y reglas».</>}
-        {hist.tomas > 0 && hist.conH.length > 0 && <> Histamina, suman: {hist.conH.map((q) => `${q.que} (${q.toma.toLowerCase()})`).join(', ')}.</>}
-      </div>
+    <>
+      <Duo lados={[
+        { titulo: 'Proteína', nombre: 'la proteína', ayuda: obj
+          ? <>Gramos de proteína estimados con raciones caseras, frente a tu meta: {coma(cfg.proteina!.g_kg!)} g por kilo de {coma(cfg.proteina!.peso_kg!)} kg. Es un suelo que alcanzar, no un tope.{pr.sinDato.length > 0 && <> Sin contar: {pr.sinDato.join(', ').toLowerCase()}.</>}</>
+          : <>Pon tu meta de proteína (gramos por kilo y peso deseado) en «Mis horarios y reglas».</>, children: <>
+          <div className="nl-anillo medio">
+            <svg viewBox="0 0 200 200" role="img" aria-label={obj ? `${fmtG(pr.comida)} de ${obj} gramos de proteína` : `${fmtG(pr.comida)} gramos de proteína`}>
+              <circle className="aro" cx="100" cy="100" r="84" />
+              {obj != null && pct > 0 && <circle className="tramo t1" cx="100" cy="100" r="84" strokeDasharray={`${pct * 527.8} 527.8`} />}
+            </svg>
+            <div><strong>{fmtG(pr.comida)}</strong><span>{obj != null ? `de ${obj} g` : 'g'}</span></div>
+          </div>
+          <p className="nl-sub centro">{!obj ? 'Sin meta puesta' : llega ? '✓ Llegas a la del día' : <>Te faltan <strong>{fmtG(obj - pr.comida)} g</strong></>}</p>
+        </> },
+        { titulo: 'Histamina', nombre: 'la histamina', ayuda: "Cada alimento verde no suma, cada ámbar suma 1 y cada rojo suma 3; «descongelado en la nevera» suma 1. Cada toma: verde sin puntos, ámbar con 1 y rojo con 2 o más. El día sale en rojo desde 5 puntos y en ámbar con 3 o 4, o con alguna toma en rojo. Cuenta alimentos, no miligramos: la histamina real depende de lo fresco que esté cada uno. Sirve para buscar un patrón con tus síntomas, no para quitar alimentos.", children: <>
+          <div className="nl-hist">
+            <Semaforo color={hist.tomas ? hist.color : null} de="día entero" />
+            <strong className="nl-dato">{hist.tomas ? NOMBRE_COLOR[hist.color] : '—'}</strong>
+            {hist.tomas === 0 ? <span className="nl-sub">Se calcula sola al anotar lo que comes</span> : <Cuenta l={hist.luces} />}
+          </div>
+        </> },
+      ]} />
+      {hist.tomas > 0 && hist.conH.length > 0 && <p className="nl-sub">Histamina, suman: {hist.conH.map((q) => `${q.que} (${q.toma.toLowerCase()})`).join(', ')}.</p>}
 
       {cfg.kcal_min != null && kc.referencia != null && (
-        <div className="card">
-          <div className="row between">
-            <strong>Kilocalorías</strong>
-            <span className="vaso-total"><strong>{fmtKcal(kc.comido)}</strong>{refK ? <> de {fmtKcal(refK)}</> : null}</span>
-          </div>
+        <Bloque titulo="Kilocalorías">
+          <div className="nl-kcal"><strong className="nl-dato">{fmtKcal(kc.comido)}</strong>{refK ? <span className="nl-sub">de {fmtKcal(refK)}</span> : null}</div>
           {refK ? <div className="barra"><i className={kc.comido >= refK * (RANGO_POR_DEFECTO / 100) ? 'verde' : 'amarillo'} style={{ width: Math.round(pctK * 100) + '%' }} /></div> : null}
           <Kcal kc={kc} esHoy={esHoy} />
-        </div>
+        </Bloque>
       )}
-    </div>
+    </>
   )
 }
 

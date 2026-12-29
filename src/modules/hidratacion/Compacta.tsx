@@ -4,6 +4,7 @@ import { CHUPITO_ML, TAZA_ML, pastillas, type PautaFila } from './logica'
 import type { useHidra } from './useHidra'
 import { Ico } from '../../components/Icono'
 import { Vaso } from '../../components/Vaso'
+import { Bloque } from '../../components/Ayuda'
 
 export type Hidra = ReturnType<typeof useHidra>
 
@@ -21,51 +22,43 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
   const pas = pastillas(cfg, d)
 
   return (
-    <div className="card sint-grupo hidra-mini">
-      <h3><Ico n="hidratacion" /> Hidratación</h3>
-      {/* 0.55.0: vuelve el vaso que se llena (antes, una barra): se ve de un vistazo cuánto llevo. */}
-      <div className="hidra-vaso">
+    <Bloque titulo="Agua" ayuda={`Suma agua, caldo e infusión. Taza = ${TAZA_ML} ml; chupito de agua de mar = ${CHUPITO_ML} ml. Cada toque se anota con su hora y se puede deshacer.`}>
+      <div className="nl-agua">
         <Vaso total={t} objetivo={obj} nivel={lv} />
         <div>
-          <div className="vaso-total"><strong>{t.toLocaleString('es-ES')} ml</strong> de {obj.toLocaleString('es-ES')} ml</div>
-          <div className="muted small">{t >= obj ? 'Objetivo del día cumplido' : `Te faltan ${(obj - t).toLocaleString('es-ES')} ml`}</div>
-          <div className="muted small"><Ico n="ola" /> mar {mar}{marMin ? `/${marMin}` : ''} ml</div>
+          <strong>{t.toLocaleString('es-ES')}</strong>
+          <span className="nl-sub">de {obj.toLocaleString('es-ES')} ml</span>
+          <span className="nl-dif">{t >= obj ? '✓ Objetivo cumplido' : `Te faltan ${(obj - t).toLocaleString('es-ES')} ml`}</span>
+          <span className="nl-sub"><Ico n="ola" /> mar {mar}{marMin ? `/${marMin}` : ''} ml · <Ico n="rayo" /> {pas.total} {pas.total === 1 ? 'pastilla' : 'pastillas'}{pas.pauta ? ` (${pas.pauta} de la pauta)` : ''}</span>
         </div>
       </div>
       {marTope > 0 && mar > marTope && <div className="error small">Has pasado el tope de agua de mar ({marTope} ml).</div>}
 
-      <fieldset className="sint" disabled={state === 'cargando'}>
+      <fieldset className="sint nl-campos junto" disabled={state === 'cargando'}>
         {conCantidad.map(([f, i]) => {
           const hecho = !!d.pauta?.[i]
           const hora = h.horaPauta(i)
           return (
-            <button type="button" key={i} className={'midia-check sm' + (hecho ? ' on' : '')} aria-pressed={hecho} onClick={() => h.tocarPauta(i)}>
-              <span className="midia-caja" aria-hidden="true">{hecho ? '✓' : ''}</span>
-              <span style={{ flex: 1 }}>
-                <span className="muted small">{f.momento}</span><br />
-                {f.que}
-              </span>
-              {hecho && hora && <span className="muted small">{hora}</span>}
+            <button type="button" key={i} className={'nl-pauta' + (hecho ? ' on' : '')} aria-pressed={hecho} onClick={() => h.tocarPauta(i)}>
+              <i aria-hidden="true">{hecho ? '✓' : ''}</i>
+              <span><small>{f.momento}</small>{f.que}</span>
+              {hecho && hora && <small>{hora}</small>}
             </button>
           )
         })}
-
-        <div className="vaso-botones tres" style={{ marginTop: '.5rem' }}>
-          {VASOS.map((ml) => <button type="button" key={ml} className="btn sm secondary" onClick={() => h.sumar('agua', `${ml} ml de agua`, ml)}><Ico n="hidratacion" /> + {ml} ml</button>)}
+        <div className="nl-vasos">
+          {VASOS.map((ml) => <button type="button" key={ml} aria-label={`Sumar ${ml} ml de agua`} onClick={() => h.sumar('agua', `${ml} ml de agua`, ml)}><strong>+{ml}</strong><small>ml</small></button>)}
         </div>
-        <div className="row between hidra-pastillas" style={{ marginTop: '.5rem' }}>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('electrolito', 'pastilla de electrolitos')}><Ico n="rayo" /> + pastilla de electrolitos</button>
-          <span className="small"><strong>{pas.total}</strong> {pas.total === 1 ? 'pastilla' : 'pastillas'} hoy{pas.pauta ? <span className="muted"> ({pas.pauta} de la pauta)</span> : null}</span>
-        </div>
-        <div className="vaso-botones" style={{ marginTop: '.35rem' }}>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('mar', 'chupito de agua de mar')}><Ico n="ola" /> + chupito de mar</button>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('caldo', 'taza de caldo')}><Ico n="nutricion" /> + caldo</button>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('infusion', 'taza de infusión')}><Ico n="taza" /> + infusión</button>
+        <div className="nl-chips">
+          <button type="button" onClick={() => h.sumar('electrolito', 'pastilla de electrolitos')}><Ico n="rayo" /> + electrolitos</button>
+          <button type="button" onClick={() => h.sumar('mar', 'chupito de agua de mar')}><Ico n="ola" /> + chupito de mar</button>
+          <button type="button" onClick={() => h.sumar('caldo', 'taza de caldo')}><Ico n="nutricion" /> + caldo</button>
+          <button type="button" onClick={() => h.sumar('infusion', 'taza de infusión')}><Ico n="taza" /> + infusión</button>
         </div>
         {h.ultimo && <button type="button" className="linkbtn small" onClick={h.deshacer}>↩︎ Deshacer «{h.ultimo.txt}»</button>}
       </fieldset>
-      <p className="muted small" style={{ margin: '.5rem 0 0' }}>Taza = {TAZA_ML} ml · chupito = {CHUPITO_ML} ml. <Link to={'/hidratacion/' + date}>Ver el desglose y la semana</Link></p>
-    </div>
+      <p className="nl-sub"><Link to={'/hidratacion/' + date}>Ver el desglose y la semana</Link></p>
+    </Bloque>
   )
 }
 
