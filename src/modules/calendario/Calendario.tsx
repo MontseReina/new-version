@@ -1,3 +1,4 @@
+import { Ico } from '../../components/Icono'
 import { useState, type ReactNode } from 'react'
 import { Empty, Field, Plegable } from '../../components/ui'
 import { fmtDate, todayStr } from '../../lib/dates'
@@ -84,7 +85,7 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
               <button type="button" key={d} className={'cal-dia' + (d === hoy ? ' hoy' : '') + (d === diaSel ? ' sel' : '')} aria-label={nombreDia(d) + (evs.length ? `, ${evs.length} evento${evs.length > 1 ? 's' : ''}` : '')} onClick={() => setDiaSel(d === diaSel ? null : d)}>
                 <span className="cal-num">{Number(d.slice(8))}</span>
                 {evs.slice(0, 2).map((e) => <span key={e.id} className="cal-ev">{e.titulo}</span>)}
-                {evs.length < 2 && porHacerEl(d).length > 0 && <span className="cal-ev">☑ {porHacerEl(d)[0].titulo}</span>}
+                {evs.length < 2 && porHacerEl(d).length > 0 && <span className="cal-ev"><Ico n="pendientes" /> {porHacerEl(d)[0].titulo}</span>}
                 {evs.length > 2 && <span className="cal-ev muted">+{evs.length - 2}</span>}
               </button>
             )
@@ -94,7 +95,7 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
           <div className="cal-detalle">
             <strong>{nombreDia(diaSel)[0].toUpperCase() + nombreDia(diaSel).slice(1)}</strong>
             {del(diaSel).map((e) => <Tarjeta key={e.id} ev={e} onClick={() => setEditando(e)} />)}
-            {porHacerEl(diaSel).map((p) => <p key={p.id} className="small">☑ Pendiente: {p.titulo}</p>)}
+            {porHacerEl(diaSel).map((p) => <p key={p.id} className="small"><Ico n="pendientes" /> Pendiente: {p.titulo}</p>)}
             {lista && !del(diaSel).length && !porHacerEl(diaSel).length && <div className="muted small">Nada apuntado este día.</div>}
             <button type="button" className="btn sm secondary" style={{ marginTop: '.5rem' }} onClick={() => nuevo(diaSel)}>+ Evento este día</button>
           </div>

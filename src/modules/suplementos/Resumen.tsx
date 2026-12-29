@@ -3,6 +3,7 @@ import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
 import { avisosDe, cumplimiento, enDias, nivel, type SuplCfg, type SuplDia } from './logica'
 import { useUltimas } from './useUltimas'
+import { Ico } from '../../components/Icono'
 
 /** Línea de Suplementos en «Objetivos de hoy» (Inicio). */
 export function ResumenSuplementos({ day }: { day: string }) {
@@ -35,5 +36,5 @@ export function AvisoSuplementos({ day }: { day: string }) {
   if (state === 'cargando' || !cfg || !listo) return null
   const toca = avisosDe(lista, d, day, ultimas)
   if (!toca.length) return null
-  return <Link to="/suplementos" className="notice" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>💉 {toca.map(({ p, faltan }) => `${p.nombre} ${enDias(faltan)}`).join(' · ')}</Link>
+  return <Link to="/suplementos" className="notice" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}><Ico n="jeringa" /> {toca.map(({ p, faltan }) => `${p.nombre} ${enDias(faltan)}`).join(' · ')}</Link>
 }

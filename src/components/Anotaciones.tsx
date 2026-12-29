@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { DateNav } from './DateNav'
 import { nowHM, todayStr } from '../lib/dates'
 import { useDaily } from '../store/useDaily'
+import { Ico } from './Icono'
 
 /** Una anotación del día: la hora y lo que pasó, con mis palabras. */
 export type Anotacion = { hora?: string | null; que?: string | null; guardado?: boolean | null }
@@ -22,7 +23,7 @@ const resumen = (t?: string | null) => {
 }
 
 export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholder, pie, debajo, encima }: {
-  modulo: string; titulo: string; h1: string; ico: string; vacio: string; nombre: string; placeholder: string; pie: string
+  modulo: string; titulo: string; h1: string; ico: ReactNode; vacio: string; nombre: string; placeholder: string; pie: string
   /** Lo que va debajo de las anotaciones (en Ejercicio, lo que llega del reloj y del anillo). */
   debajo?: (date: string) => ReactNode
   /** Lo que va encima de las anotaciones (en Ejercicio, la energía del día). */
@@ -51,7 +52,7 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
           {lista.map((x, i) => x.guardado ? (
             <div className="depo epi-plegado" key={i}>
               <div className="row between">
-                <span className="small anot-resumen"><strong>🕐 {x.hora || 'Sin hora'}</strong>{' · '}{resumen(x.que)}</span>
+                <span className="small anot-resumen"><strong><Ico n="hora" /> {x.hora || 'Sin hora'}</strong>{' · '}{resumen(x.que)}</span>
                 <button type="button" className="linkbtn" aria-expanded={false} aria-label={`Desplegar ${nombre} ${i + 1}`} onClick={() => poner(i, { guardado: null })}>Desplegar ▾</button>
               </div>
             </div>
@@ -59,7 +60,7 @@ export function Anotaciones({ modulo, titulo, h1, ico, vacio, nombre, placeholde
             <div className="depo" key={i}>
               <div className="row between">
                 <label className="row small" style={{ gap: '.4rem' }}>
-                  <span className="muted">🕐 Hora</span>
+                  <span className="muted"><Ico n="hora" /> Hora</span>
                   <input type="time" aria-label={`Hora de ${nombre} ${i + 1}`} style={{ width: '7.5rem' }} value={x.hora ?? ''} onChange={(e) => poner(i, { hora: e.target.value || null })} />
                 </label>
                 {quitando === i ? (

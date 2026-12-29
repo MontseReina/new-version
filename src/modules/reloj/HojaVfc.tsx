@@ -10,6 +10,7 @@ import type { OuraDia } from '../oura/tipos'
 import { VfcNoche } from './PulsoDelDia'
 import type { RelojDia } from './tipos'
 import { VfcDias } from './VfcDias'
+import { Ico } from '../../components/Icono'
 
 const media = (xs: (number | null | undefined)[]) => { const ok = xs.filter((x): x is number => x != null); return ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null }
 const num = (v?: number | null) => (v == null ? '—' : Math.round(v).toLocaleString('es-ES'))
@@ -41,7 +42,7 @@ export function HojaVfc({ date, reloj, relojAyer, oura }: { date: string; reloj:
   return (
     <>
       <div className="card pulso-dia">
-        <h3 style={{ margin: 0 }}>💓 Variabilidad del día</h3>
+        <h3 style={{ margin: 0 }}><Ico n="disautonomia" /> Variabilidad del día</h3>
         <VfcNoche reloj={reloj} oura={oura} relojAyer={relojAyer} />
         <div className="grid2" style={{ marginTop: '.4rem' }}>
           <div><div className="muted small">Oura · media de la noche</div><strong className="ej-num">{n?.vfc_media != null ? `${n.vfc_media} ms` : '—'}</strong> <Mano n={nivel} />{m30 != null && <div className="muted small">tu media de 30 días: {num(m30)} ms</div>}</div>
@@ -53,7 +54,7 @@ export function HojaVfc({ date, reloj, relojAyer, oura }: { date: string; reloj:
 
       {(n?.vfc5 || vNoche.length > 0 || ult30.length > 0) && (
         <div className="card pulso-dia">
-          <h3 style={{ margin: 0 }}>💍 Lo que dice Oura</h3>
+          <h3 style={{ margin: 0 }}><Ico n="oura" /> Lo que dice Oura</h3>
           {n?.vfc5 && n.dormir && <Curva titulo="Variabilidad de la noche (Oura)" valores={n.vfc5} inicio={n.dormir} paso={5} unidad="ms" color="var(--green)" />}
           {vNoche.length > 0 && <Observacion>{vNoche.map((t, i) => <p key={i}>{t}</p>)}</Observacion>}
           <BarrasDias titulo="Variabilidad media, 30 días" puntos={ult30} unidad="ms" lineas={m30 != null ? [{ y: Math.round(m30), texto: 'media' }] : []} colorDe={() => 'var(--green)'} />

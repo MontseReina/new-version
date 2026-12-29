@@ -24,6 +24,49 @@ const TRAZOS: { [k: string]: ReactNode } = {
   calendario: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></>,
   anterior: <path d="M15 6l-6 6 6 6" />,
   siguiente: <path d="M9 6l6 6-6 6" />,
+  // 0.55.0 · iconos de dentro de las pantallas (sustituyen a los emojis)
+  hora: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  crono: <><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3" /></>,
+  corazon: <path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z" />,
+  tension: <><path d="M4.5 17a8.5 8.5 0 1 1 15 0" /><path d="M12 13l3.5-4.5M3 20h18" /></>,
+  glucosa: <><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /><path d="M12 12v4M10 14h4" /></>,
+  aire: <path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7a2 2 0 1 1-2 2" />,
+  etiqueta: <><path d="M3 4h8l10 10-7 7L4 11z" transform="translate(0 -1)" /><path d="M7.5 7.5h.01" /></>,
+  plato: <><path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18" /><path d="M17 21V3c-2 1.5-3 4-3 7 0 1.5 1 3 3 3" /></>,
+  rayo: <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" />,
+  de_pie: <><circle cx="12" cy="4.5" r="2" /><path d="M12 7v8M8.5 10h7M12 15l-2.5 6.5M12 15l2.5 6.5" /></>,
+  sentada: <><circle cx="9" cy="4.5" r="2" /><path d="M9 7v7h6v7M5 9.5v8.5h6M5 21v-3" /></>,
+  tumbada: <><circle cx="6" cy="11" r="2" /><path d="M10 13h11v3M3 8v11M3 16h18v3" /></>,
+  caminando: <><circle cx="13" cy="4.5" r="2" /><path d="M13 7l-1 7 3.5 3v4.5M12 14l-2 3.5-3 2M9.5 9.5L13 8l3 3.5 2.5.5" /></>,
+  notar: <><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" /></>,
+  nota: <><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z" /><path d="M14.5 7.5l3 3" /></>,
+  no: <><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>,
+  cama: <path d="M3 6v13M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6M7 13h.01" />,
+  luna: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  bateria: <><rect x="3" y="8" width="16" height="9" rx="2" /><path d="M22 11v3M7 11v3M10.5 11v3" /></>,
+  termometro: <><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z" /><path d="M12 9v8" /></>,
+  ola: <path d="M2 8c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 3.5-2 6-.5M2 14c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 3.5-2 6-.5" />,
+  mano_bien: <><path d="M7 10v12" /><path d="M15 5.88L14 10h5.830a2 2 0 0 1 1.92 2.560l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.760a2 2 0 0 0 1.79-1.110L12 2a3.13 3.13 0 0 1 3 3.880z" /></>,
+  mano_mal: <><path d="M17 14V2" /><path d="M9 18.120L10 14H4.170a2 2 0 0 1-1.92-2.560l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.760a2 2 0 0 0-1.79 1.110L12 22a3.13 3.13 0 0 1-3-3.880z" /></>,
+  mano_regular: <g transform="rotate(90 12 12)"><path d="M7 10v12" /><path d="M15 5.88L14 10h5.830a2 2 0 0 1 1.92 2.560l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.760a2 2 0 0 0 1.79-1.110L12 2a3.13 3.13 0 0 1 3 3.880z" /></g>,
+  jeringa: <path d="M18 2l4 4M20 4l-3 3M14.5 5.500l4 4L9 19H5v-4zM3 21l2-2M10 10l2 2M7.5 12.500l2 2" />,
+  urgencias: <><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 7.500v9M7.5 12h9" /></>,
+  aviso: <><path d="M12 3.500L2.5 20h19z" /><path d="M12 10v4.500M12 17.300h.01" /></>,
+  baja: <path d="M3 7l6 6 4-4 8 8M21 11.500V17h-5.5" />,
+  sube: <path d="M3 17l6-6 4 4 8-8M21 12.500V7h-5.5" />,
+  amanecer: <><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9.5 5.500L12 3l2.5 2.500M4.2 10.200l1.5 1.500M19.8 10.200l-1.5 1.500M7 21.500h10" /></>,
+  atardecer: <><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9.5 5.500L12 8l2.5-2.500M4.2 10.200l1.5 1.500M19.8 10.200l-1.5 1.500M7 21.500h10" /></>,
+  campana: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+  datos: <><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+  ajustes: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>,
+  micro: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3" /></>,
+  copo: <path d="M12 2.500v19M3.8 7.200l16.4 9.600M20.2 7.200L3.8 16.800M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2" />,
+  taza: <><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.5 2.5 0 0 1 0 5H17" /><path d="M8 3v3M12 3v3" /></>,
+  reloj: <><rect x="7" y="7" width="10" height="10" rx="3" /><path d="M9 7l.7-4h4.600l.7 4M9 17l.7 4h4.600l.7-4M12 10v2.200l1.3.8" /></>,
+  piel: <><path d="M12 3l9 4.5-9 4.5-9-4.500z" /><path d="M3 12l9 4.5 9-4.500M3 16.500L12 21l9-4.5" /></>,
+  digestivo: <path d="M9 3v5.500a3 3 0 0 1-3 3 3 3 0 0 0-3 3c0 4 3.5 6.5 8 6.5 5.5 0 9-3.5 9-9V9.500a3 3 0 0 0-6 0V11" />,
+  cerebro: <><path d="M12 5a3 3 0 0 0-5.5-1.500A3.5 3.5 0 0 0 4 9a3.5 3.5 0 0 0 .5 6.500A3.5 3.5 0 0 0 12 18z" /><path d="M12 5a3 3 0 0 1 5.5-1.500A3.5 3.5 0 0 1 20 9a3.5 3.5 0 0 1-.5 6.500A3.5 3.5 0 0 1 12 18z" /></>,
+  biohacking: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
 }
 
@@ -31,5 +74,10 @@ const TRAZOS: { [k: string]: ReactNode } = {
 export function Icono({ n }: { n: string }) {
   const t = TRAZOS[n]
   return t ? <svg className="icono" viewBox="0 0 24 24" aria-hidden="true">{t}</svg> : null
+}
+/** El mismo icono al tamaño de la letra que lo acompaña, para títulos, botones y líneas de texto (0.55.0). */
+export function Ico({ n }: { n: string }) {
+  const t = TRAZOS[n]
+  return t ? <svg className="icono il" viewBox="0 0 24 24" aria-hidden="true">{t}</svg> : null
 }
 export const hayIcono = (n: string) => n in TRAZOS

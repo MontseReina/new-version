@@ -18,6 +18,7 @@ import { TensionesDia } from './TensionesDia'
 import { TestOrtostatico } from './TestOrtostatico'
 import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, gruposDePagina, enlazarNauseas, type SintDia } from './logica'
 import { useGrupos } from './useGrupos'
+import { Ico } from '../../components/Icono'
 
 /** Hojas de Disautonomía (desde la 0.26.0), en su orden. */
 type Hoja = 'pots' | 'hipotension' | 'tsi' | 'fc' | 'vfc' | 'episodio'
@@ -70,17 +71,17 @@ export default function Disautonomia() {
       {hoja === 'pots' && <fieldset className="sint" disabled={state === 'cargando'}>
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" />
         <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST} esporadicas={false}
-          titulo="🩺 Tomas del test" intro="Tumbada («Al levantarme»); en «Poslevantarme», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
+          titulo={<><Ico n="tension" /> Tomas del test</>} intro="Tumbada («Al levantarme»); en «Poslevantarme», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="pots" sesion="tarde" />
         <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_TEST_TARDE} esporadicas={false}
-          titulo="🩺 Tomas del test de la tarde" intro="Tumbada («Tarde · tumbada»); en «Tarde · de pie», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
+          titulo={<><Ico n="tension" /> Tomas del test de la tarde</>} intro="Tumbada («Tarde · tumbada»); en «Tarde · de pie», sentada al minuto y de pie a los 3, 5 y 10 minutos. En cada toma: FC, tensión y qué notas." />
       </fieldset>}
 
       {hoja === 'hipotension' && <fieldset className="sint" disabled={state === 'cargando'}>
         <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="hipotension" />
         {conTestTarde && <TestOrtostatico d={d} set={set} date={date} reloj={reloj} vista="hipotension" sesion="tarde" />}
         <Constantes d={d} set={set} date={date} relojDia={reloj} momentos={MOMENTOS_DIA} grupos={episodios} irAEpisodio={() => { elegir('episodio'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-          titulo="🩺 Tensiones del día" intro="Antes y después de desayunar, comer y cenar, media mañana, media tarde, antes de irme a la cama y las esporádicas (por síntomas, para controlar los hidroelectrolíticos…)." />
+          titulo={<><Ico n="tension" /> Tensiones del día</>} intro="Antes y después de desayunar, comer y cenar, media mañana, media tarde, antes de irme a la cama y las esporádicas (por síntomas, para controlar los hidroelectrolíticos…)." />
         <TensionesDia d={d} />
       </fieldset>}
 
@@ -97,7 +98,7 @@ export default function Disautonomia() {
           <Taquicardias d={d} set={set} date={date} reloj={reloj} relojAyer={relojAyer} />
         </fieldset>
         {!reloj && !oura && <p className="muted small">Sin pulso del reloj ni de Oura este día.</p>}
-        <Section title="⌚ Conectar el reloj">
+        <Section title={<><Ico n="reloj" /> Conectar el reloj</>}>
           <ConectarReloj />
         </Section>
       </>}

@@ -4,6 +4,7 @@ import { SubidaRato } from '../reloj/SubidaRato'
 import { inicioDelRato, subidaDe } from '../reloj/subida'
 import type { RelojDia } from '../reloj/tipos'
 import type { Medida, SintDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 const minDe = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
 const num = (v: string) => (v === '' ? null : Number(v))
@@ -37,7 +38,7 @@ export function Taquicardias({ d, set, date, reloj, relojAyer = null }: { d: Sin
   return (
     <div className="card sint-grupo">
       <div className="row between">
-        <h3 style={{ margin: 0 }}>❤️ Taquicardias que noto</h3>
+        <h3 style={{ margin: 0 }}><Ico n="corazon" /> Taquicardias que noto</h3>
         <button type="button" className="btn sm" onClick={nueva}>{date === todayStr() ? 'Siento taquicardia ahora' : '+ Anotar'}</button>
       </div>
       <p className="muted small" style={{ margin: '.2rem 0 .3rem' }}>Se guarda la hora. El pulso se pone solo cuando llega el del reloj de ese momento; también puedes escribirlo.</p>
@@ -47,7 +48,7 @@ export function Taquicardias({ d, set, date, reloj, relojAyer = null }: { d: Sin
         return (
           <div key={i} className={'fija esporadica' + (ab ? ' abierta' : '')}>
             <button type="button" className="fija-cab" aria-expanded={ab} onClick={() => setAbierta(ab ? null : i)}>
-              <span className="fija-marca" aria-hidden="true">❤️</span>
+              <span className="fija-marca" aria-hidden="true"><Ico n="corazon" /></span>
               <span className="fija-nombre">{x.hora ?? 'Sin hora'}</span>
               <span className="fija-resumen small">{x.fc != null ? <>FC <b>{x.fc}</b>{x.fc_de_reloj ? <span className="muted"> · reloj</span> : null}</> : <span className="muted">Esperando el pulso del reloj</span>}</span>
               <span className="fija-flecha" aria-hidden="true">{ab ? '▴' : '▾'}</span>

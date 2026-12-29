@@ -18,7 +18,7 @@ export default function Estado({ ver = 'pendiente' }: { ver?: Pestana }) {
   const [cfg] = useSettings<EstadoCfg>('estado')
   const loc = useLocation()
   const cal = useRef<HTMLDivElement>(null)
-  // Desde el 📅 de arriba (o al volver de Google) se baja hasta el calendario.
+  // Desde el calendario de arriba (o al volver de Google) se baja hasta el calendario.
   const alCalendario = (loc.state as { calendario?: boolean } | null)?.calendario || loc.search.includes('google=')
   useEffect(() => {
     if (ver !== 'pendiente' || !alCalendario || !cfg) return

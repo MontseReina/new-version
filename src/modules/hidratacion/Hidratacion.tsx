@@ -7,6 +7,7 @@ import { Field, Section, Stepper , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
 import { listDaily, type Daily } from '../../store/repo'
 import { CHUPITO_ML, TAZA_ML, nivel, suma, total, type HidraDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 const num = (s: string) => (s === '' ? null : Number(s))
 
@@ -45,15 +46,15 @@ export default function Hidratacion() {
           <div className="vaso-total"><strong>{t} ml</strong> de {obj} ml</div>
           <div className="muted small">{falta}</div>
           <div className="vaso-mar small">
-            🌊 Agua de mar: <strong>{marMin ? `${mar} de ${marMin} ml` : `${mar} ml`}</strong>
+            <Ico n="ola" /> Agua de mar: <strong>{marMin ? `${mar} de ${marMin} ml` : `${mar} ml`}</strong>
             {marMin ? ' como mínimo' : ''}{marTope ? ` · tope ${marTope} ml` : ''}
             {marTope > 0 && mar > marTope && <div className="error">Has pasado el tope de {marTope} ml.</div>}
           </div>
           <div className="vaso-botones">
-            <button type="button" className="btn sm secondary" onClick={() => sumar('agua', 'vaso de agua')}>💧 + vaso de agua</button>
-            <button type="button" className="btn sm secondary" onClick={() => sumar('mar', 'chupito de agua de mar')}>🌊 + chupito de mar</button>
-            <button type="button" className="btn sm secondary" onClick={() => sumar('caldo', 'taza de caldo')}>🍲 + taza de caldo</button>
-            <button type="button" className="btn sm secondary" onClick={() => sumar('infusion', 'taza de infusión')}>🌼 + taza de infusión</button>
+            <button type="button" className="btn sm secondary" onClick={() => sumar('agua', 'vaso de agua')}><Ico n="hidratacion" /> + vaso de agua</button>
+            <button type="button" className="btn sm secondary" onClick={() => sumar('mar', 'chupito de agua de mar')}><Ico n="ola" /> + chupito de mar</button>
+            <button type="button" className="btn sm secondary" onClick={() => sumar('caldo', 'taza de caldo')}><Ico n="nutricion" /> + taza de caldo</button>
+            <button type="button" className="btn sm secondary" onClick={() => sumar('infusion', 'taza de infusión')}><Ico n="taza" /> + taza de infusión</button>
           </div>
           {ultimo && <button type="button" className="linkbtn small" onClick={deshacer}>↩︎ Deshacer «{ultimo.txt}»</button>}
         </div>

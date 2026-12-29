@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { todayStr } from '../../lib/dates'
 import type { RelojDia } from '../reloj/tipos'
 import { SESIONES_TEST, caidaHO, etiquetaMomento, resultadoTest, type LecturaTest, type ResultadoTest, type SesionTest, type SintDia, type TestPie } from './logica'
+import { Ico } from '../../components/Icono'
 
 const conSigno = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 /** Caída de tensión como cambio: una caída de 6 se enseña «−6»; una subida, «+4». */
@@ -78,7 +79,7 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
     <div className="card sint-grupo test-orto">
       {vista === 'pots' ? (
         <>
-          <h3 style={{ margin: 0 }}>{tarde ? '🌇 POTS · test de pie de la tarde' : '🧍 POTS · frecuencia cardíaca de pie'}</h3>
+          <h3 style={{ margin: 0 }}><Ico n={tarde ? 'atardecer' : 'de_pie'} /> {tarde ? 'POTS · test de pie de la tarde' : 'POTS · frecuencia cardíaca de pie'}</h3>
           <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>{tarde
             ? 'Igual que el de la mañana: túmbate al menos 5 minutos antes de la toma tumbada («Tarde · tumbada») y luego, la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta («Tarde · de pie»). Mejor lejos de las comidas (2 horas después): después de comer la tensión baja por sí sola. Sus tensiones salen también en la hoja Hipotensión, debajo de las de la mañana.'
             : 'Tumbada al menos 5 minutos («Al levantarme»). Luego, en «Poslevantarme», la toma del minuto 1 sentada y las de los 3, 5 y 10 minutos de pie, quieta. La toma sentada se enseña, pero no cuenta como «de pie» en el resultado. Con el mismo test se rellena la hoja Hipotensión: no hay que repetirlo.'}</p>
@@ -87,7 +88,7 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
         </>
       ) : (
         <>
-          <h3 style={{ margin: 0 }}>📉 Hipotensión · test de pie {S.nombre}</h3>
+          <h3 style={{ margin: 0 }}><Ico n="baja" /> Hipotensión · test de pie {S.nombre}</h3>
           <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>Usa las tensiones del mismo test de pie {S.nombre} (hoja POTS). Clásica: en los 3 primeros minutos. Tardía: pasados los 3 minutos.</p>
           <div className="medida-eje small"><b>Al ponerte de pie, en los primeros segundos</b></div>
           <p className="small" style={{ margin: '.1rem 0 .3rem' }}>¿Te mareaste al incorporarte y se te pasó en menos de 1 minuto?</p>

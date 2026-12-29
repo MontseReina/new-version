@@ -2,6 +2,7 @@ import { addDays } from '../../lib/dates'
 import type { OuraDia } from '../oura/tipos'
 import type { RelojDia } from '../reloj/tipos'
 import { useRelojDia } from '../reloj/useRelojDia'
+import { Ico } from '../../components/Icono'
 
 const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S']
 
@@ -30,7 +31,7 @@ export function ReposoTSI({ date, reloj, oura }: { date: string; reloj: RelojDia
   ]
   return (
     <div className="card sint-grupo">
-      <h3 style={{ margin: 0 }}>💓 FC en reposo · taquicardia sinusal inapropiada</h3>
+      <h3 style={{ margin: 0 }}><Ico n="disautonomia" /> FC en reposo · taquicardia sinusal inapropiada</h3>
       <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>Se rellena sola con el reloj y Oura.</p>
       <div className="tsi-tiles">
         {tiles.map(([v, t]) => <div key={t} className="tsi-tile"><b>{v}</b><span className="small muted">{t}</span></div>)}

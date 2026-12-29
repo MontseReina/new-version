@@ -5,6 +5,7 @@ import { Emo } from './Dibujos'
 import { Semaforo } from './Histamina'
 import { normH, type TomaH } from './histamina'
 import type { TomaDef, TomaDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 const CORTO: { [id: string]: string } = { media_manana: 'M. mañana', snack: 'M. tarde' }
 const TXT: { [k in ClaseB]: string } = { muy: 'muy baja', baja: 'ámbar', gris: 'zona gris', no: 'alta' }
@@ -42,7 +43,7 @@ export function Tomas({ defs, dia, hist, activa, elegir, poner, children }: {
                       </button>
                     )
                   })}
-                  {x?.otro?.trim() && <span className="dibujo-texto small">✍️ {x.otro.trim()}</span>}
+                  {x?.otro?.trim() && <span className="dibujo-texto small"><Ico n="nota" /> {x.otro.trim()}</span>}
                   {antes && <span className="muted small">{antes.join(' · ')}</span>}
                   {x?.estado === 'no' && <span className="muted small">No tomé nada</span>}
                   {!alim.length && !x?.otro?.trim() && !antes && x?.estado !== 'no' && <button type="button" className="linkbtn small" onClick={() => elegir(t.id)}>{on ? 'Dilo o tócalo abajo' : '+ Apuntar'}</button>}

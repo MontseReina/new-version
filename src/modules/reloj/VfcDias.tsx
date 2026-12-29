@@ -6,6 +6,7 @@ import { useSettings } from '../../store/useSettings'
 import type { OuraDia } from '../oura/tipos'
 import { episodiosDe, gruposDe, sigla, type SintCfg, type SintDia } from '../sintomas/logica'
 import type { RelojDia } from './tipos'
+import { Ico } from '../../components/Icono'
 
 const PERIODOS: [number, string][] = [[7, '7 días'], [14, '14 días'], [30, '30 días'], [60, '60 días']]
 const media = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null)
@@ -51,7 +52,7 @@ export function VfcDias({ hasta }: { hasta: string }) {
 
   const ms = (v: number | null) => (v == null ? '—' : `${v} ms`)
   return (
-    <Plegable id="vfc-dias" title="📈 Variabilidad (VFC) por días" abierto>
+    <Plegable id="vfc-dias" title={<><Ico n="sube" /> Variabilidad (VFC) por días</>} abierto>
       <div className="seg sm" role="group" aria-label="Periodo">
         {PERIODOS.map(([n, l]) => <button type="button" key={n} className={dias === n ? 'on' : ''} aria-pressed={dias === n} onClick={() => setDias(n)}>{l}</button>)}
       </div>

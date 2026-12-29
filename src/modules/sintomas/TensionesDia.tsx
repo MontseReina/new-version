@@ -1,5 +1,6 @@
 import { Linea } from './TestOrtostatico'
 import { resultadoDia, type SintDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 /** Una caída tras comer que cuenta: 20 mmHg o más de la alta, o pasar de 100 o más antes a menos de 90 después. */
 const postprandial = (c: { antes: number; despues: number; caida: number }) => c.caida >= 20 || (c.antes >= 100 && c.despues < 90)
@@ -13,7 +14,7 @@ export function TensionesDia({ d }: { d: SintDia }) {
   if (!r.tomas.length && !r.noCapta) return null
   return (
     <div className="card sint-grupo test-orto">
-      <h3 style={{ margin: 0 }}>📉 Tensiones del día · resultado</h3>
+      <h3 style={{ margin: 0 }}><Ico n="baja" /> Tensiones del día · resultado</h3>
       <p className="muted small" style={{ margin: '.2rem 0 .5rem' }}>Todas las tensiones de hoy fuera del test de pie: las fijas del día y las esporádicas.</p>
       <div className="test-resultado" style={{ marginTop: 0 }}>
         {r.pasMin && <Linea nivel={r.pasMin.pas < 90 ? 'aviso' : 'ok'}><b>Tensión alta más baja: {r.pasMin.pas}</b> ({r.pasMin.etiqueta.toLowerCase()}{r.pasMin.hora ? `, ${r.pasMin.hora}` : ''}).</Linea>}

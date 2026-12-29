@@ -5,6 +5,7 @@ import { CurvaDoble } from './CurvaDoble'
 import { SubidaRato } from './SubidaRato'
 import { SUBIDA_POTS, subidaDe } from './subida'
 import type { RelojDia } from './tipos'
+import { Ico } from '../../components/Icono'
 
 const COLOR_RELOJ = 'var(--red)'
 const COLOR_OURA = 'var(--green)'
@@ -137,7 +138,7 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
   if (!hayCurva && !hayVfc && !filas.length) return null
   return (
     <div className="card pulso-dia">
-      <h3 style={{ margin: 0 }}>❤️ Pulso del día <span className="tag">automático</span></h3>
+      <h3 style={{ margin: 0 }}><Ico n="corazon" /> Pulso del día <span className="tag">automático</span></h3>
       {hayCurva && <CurvaDoble titulo="Frecuencia cardíaca" unidad="lpm" inicio="00:00" paso={1} alto={110}
         ventanas={[{ etiqueta: '3 h', casillas: 180 }, { etiqueta: '6 h', casillas: 360 }, { etiqueta: 'Día', casillas: DIA_MIN }]} foco={foco}
         series={[
@@ -187,7 +188,7 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
                       <button type="button" className={'pulso-rato-nota' + (nota ? ' con' : '')} aria-expanded={ed} disabled={bloqueado}
                         aria-label={`${nota ? 'Ver o cambiar la observación' : 'Añadir observación'} del rato de las ${a.hora}`}
                         onClick={() => setEditando(ed ? null : c)}>
-                        {nota ? '📝' : '✎ Nota'}
+                        {nota ? <Ico n="nota" /> : <><Ico n="nota" /> Nota</>}
                       </button>
                     )}
                   </div>
@@ -205,7 +206,7 @@ export function PulsoDelDia({ reloj: r, oura: o, relojAyer = null, obs, onObs, b
               )
             })}
           </ul>
-          <p className="muted small" style={{ margin: '.15rem 0 0' }}>Toca un rato para verlo en la curva{onObs ? ' y «✎ Nota» para apuntar qué pasaba' : ''}.</p>
+          <p className="muted small" style={{ margin: '.15rem 0 0' }}>Toca un rato para verlo en la curva{onObs ? ' y «Nota» para apuntar qué pasaba' : ''}.</p>
           {delReloj.length > 0 && (
             <details className="small subida-ayuda">
               <summary>Cómo leer la diferencia</summary>

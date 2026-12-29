@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LUZ, TECLAS, type AlimDia } from './bascula'
 import { leerDictado, nombreDuda } from './dictado'
 import { Emo } from './Dibujos'
+import { Ico } from '../../components/Icono'
 
 interface Reco {
   lang: string; continuous: boolean; interimResults: boolean
@@ -51,7 +52,7 @@ export function Dictado({ toma, poner, escribir }: {
   const cambiar = (t: string) => { setTexto(t); aplicar(t, elegidos) }
   const empezarOtro = () => { puestos.current = []; setTexto(''); setElegidos({}); setEscritos([]); setAviso('') }
 
-  const alTeclado = () => { caja.current?.focus(); setAviso('Toca el micrófono 🎙️ del teclado y dilo: se va marcando solo.') }
+  const alTeclado = () => { caja.current?.focus(); setAviso('Toca el micrófono del teclado y dilo: se va marcando solo.') }
   const hablar = () => {
     if (oyendo) { reco.current?.stop(); return }
     const C = sinVoz.current ? null : crearReco()
@@ -67,7 +68,7 @@ export function Dictado({ toma, poner, escribir }: {
     r.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return
       sinVoz.current = true
-      setAviso(e.error === 'not-allowed' ? 'El navegador no tiene permiso para el micrófono. Toca el recuadro y usa el micrófono 🎙️ del teclado.' : 'Aquí no funciona la voz del navegador. Toca el recuadro y usa el micrófono 🎙️ del teclado.')
+      setAviso(e.error === 'not-allowed' ? 'El navegador no tiene permiso para el micrófono. Toca el recuadro y usa el micrófono del teclado.' : 'Aquí no funciona la voz del navegador. Toca el recuadro y usa el micrófono del teclado.')
     }
     r.onend = () => { window.clearTimeout(corte.current); setOyendo(false); reco.current = null }
     reco.current = r
@@ -80,7 +81,7 @@ export function Dictado({ toma, poner, escribir }: {
   return (
     <div className="dictado">
       <div className="dictado-fila">
-        <button type="button" className={'dictado-micro' + (oyendo ? ' oyendo' : '')} aria-pressed={oyendo} onClick={hablar}>{oyendo ? '■ Parar' : '🎤 Decir'}</button>
+        <button type="button" className={'dictado-micro' + (oyendo ? ' oyendo' : '')} aria-pressed={oyendo} onClick={hablar}>{oyendo ? '■ Parar' : <><Ico n="micro" /> Decir</>}</button>
         <input ref={caja} type="text" aria-label={`Di o escribe lo que has tomado en ${toma}`} placeholder={oyendo ? 'Te escucho…' : 'Pavo, trigo sarraceno, olivas…'} value={texto} autoComplete="off" enterKeyHint="done"
           onChange={(e) => cambiar(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.currentTarget.blur(); if (!dudas.length && !resto.length) empezarOtro() } }} />
         {texto && !oyendo && <button type="button" className="btn sm secondary" onClick={empezarOtro}>Listo</button>}

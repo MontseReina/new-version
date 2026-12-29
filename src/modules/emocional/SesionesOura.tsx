@@ -1,4 +1,5 @@
 import { useOuraDia } from '../oura/useOuraDia'
+import { Ico } from '../../components/Icono'
 
 const TIPOS: { [k: string]: string } = { breathing: 'Respiración', meditation: 'Meditación', relaxation: 'Relajación', rest: 'Descanso', nap: 'Siesta', body_status: 'Estado del cuerpo' }
 /** Las sesiones que van en Emocional: las de regular el sistema nervioso (no las siestas ni el estado del cuerpo). */
@@ -16,7 +17,7 @@ export function SesionesOura({ date }: { date: string }) {
   const est = oura?.estres
   return (
     <div className="card sint-grupo">
-      <h3>🧘 Del anillo Oura</h3>
+      <h3><Ico n="oura" /> Del anillo Oura</h3>
       {ses.length > 0
         ? <ul className="ej-lista">{ses.map((s, i) => <li key={i} className="small"><strong>{s.inicio}</strong> · {TIPOS[s.tipo] ?? s.tipo} · {hm(s.min)}</li>)}</ul>
         : <p className="muted small" style={{ marginTop: 0 }}>Sin sesiones de respiración ni meditación este día.</p>}

@@ -52,14 +52,14 @@ const NOMBRE_MOMENTO: { [k: string]: string } = Object.fromEntries(MOMENTOS)
 export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | null): EstadoApartado[] {
   const out: EstadoApartado[] = []
   const pushSama = () => {
-    const base = { id: 'sama', to: 'sama', ico: '🪣', nombre: 'SAMA' }
+    const base = { id: 'sama', to: 'sama', ico: '', nombre: 'SAMA' }
     out.push(totalCubo(x.sama) != null ? hecho(base) : { ...base, completo: false, faltan: 1, falta: 'Falta: puntuar el cubo de esta noche' })
   }
 
   // Disautonomía y Signos y síntomas: los apartados de cada pantalla que piden respuesta cada día.
   for (const [pagina, base] of [
-    ['disautonomia', { id: 'disautonomia', to: 'disautonomia', ico: '🫀', nombre: 'Disautonomía' }],
-    ['sintomas', { id: 'signos', to: 'signos', ico: '🩺', nombre: 'Signos y síntomas' }],
+    ['disautonomia', { id: 'disautonomia', to: 'disautonomia', ico: '', nombre: 'Disautonomía' }],
+    ['sintomas', { id: 'signos', to: 'signos', ico: '', nombre: 'Signos y síntomas' }],
     // Ciclo menstrual no se pide a diario (0.51.0): se anota cuando empieza el sangrado, desde su pantalla.
   ] as const) {
     const c = cumplSintomas(gruposDePagina(gruposDe(x.sintCfg), pagina).filter((g) => !esRetirado(g)), x.sintomas)
@@ -70,7 +70,7 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
 
   // Suplementos: tomas de hoy sin marcar (hecha, no hecha o no precisa).
   {
-    const base = { id: 'suplementos', to: 'suplementos', ico: '💊', nombre: 'Suplementos' }
+    const base = { id: 'suplementos', to: 'suplementos', ico: '', nombre: 'Suplementos' }
     const lista = x.suplCfg?.lista ?? []
     const t = tomasSupl(lista, x.suplementos, date)
     const claves = clavesDe(lista, t, date)
@@ -84,7 +84,7 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
 
   // Nutrición: tomas sin anotar (hechas, en parte o «no»).
   {
-    const base = { id: 'nutricion', to: 'nutricion', ico: '🥣', nombre: 'Nutrición' }
+    const base = { id: 'nutricion', to: 'nutricion', ico: '', nombre: 'Nutrición' }
     const defs = x.nutriCfg ? tomasDe(x.nutriCfg, x.nutricion) : []
     const sin = defs.filter((d) => { const v = x.nutricion.tomas?.[d.id]; return !hecha(v) && v?.estado !== 'no' })
     const tarde = ahoraMin == null ? [] : sin.filter((d) => { const l = limite(d); return l != null && ahoraMin > l + GRACIA_MIN })
@@ -98,7 +98,7 @@ export function apartadosDelDia(x: DatosDia, date: string, ahoraMin: number | nu
 
   // Hidratación: el objetivo del día (el vaso con el chupito de mar al levantarse se retiró en la 0.51.0).
   {
-    const base = { id: 'hidratacion', to: 'nutricion', ico: '💧', nombre: 'Hidratación' }
+    const base = { id: 'hidratacion', to: 'nutricion', ico: '', nombre: 'Hidratación' }
     const obj = objetivo(x.hidraCfg), tot = total(x.hidratacion)
     const partes: string[] = []
     if (tot < obj) partes.push(`${tot.toLocaleString('es-ES')} de ${obj.toLocaleString('es-ES')} ml`)

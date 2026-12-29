@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { todayStr } from '../../lib/dates'
 import { CampoTiempo } from './DatosEpisodio'
 import { REACCION_ALARMA, REACCION_APARATOS, REACCION_TRAS, aparatosDe, textoReaccion, type Reaccion, type SintDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
 const ahora = () => new Date().toTimeString().slice(0, 5)
@@ -24,7 +25,7 @@ export function Reacciones({ d, set, date }: { d: SintDia; set: (patch: SintDia 
 
   return (
     <div className="card sint-grupo">
-      <h3>🍽️ Reacciones al comer</h3>
+      <h3><Ico n="plato" /> Reacciones al comer</h3>
       <p className="muted small" style={{ marginTop: 0 }}>Una ficha por reacción: qué comiste, cuánto después empezó y qué notaste. Así se ven los alimentos que se repiten y en cuántos aparatos a la vez aparecen los síntomas.</p>
       {lista.length === 0 && <p className="muted small">Hoy sin reacciones anotadas.</p>}
       {lista.map((x, i) => {
@@ -33,7 +34,7 @@ export function Reacciones({ d, set, date }: { d: SintDia; set: (patch: SintDia 
         if (x.guardado) return (
           <div className="depo epi-plegado" key={i}>
             <div className="row between">
-              <span className="small"><strong>Reacción {i + 1}</strong>{aps.length ? ` · ${aps.map((a) => a.ico).join('')}` : ''} · {textoReaccion(x)}</span>
+              <span className="small"><strong>Reacción {i + 1}</strong>{aps.length > 0 && <> · {aps.map((a) => <Ico key={a.id} n={a.ico} />)}</>} · {textoReaccion(x)}</span>
               <button type="button" className="linkbtn" aria-expanded={false} aria-label={`Desplegar la ${quien}`} onClick={() => poner(i, { guardado: null })}>Desplegar ▾</button>
             </div>
           </div>
@@ -52,33 +53,33 @@ export function Reacciones({ d, set, date }: { d: SintDia; set: (patch: SintDia 
               ) : <button type="button" className="linkbtn" onClick={() => setQuitando(i)}>Quitar</button>}
             </div>
             <label className="field">
-              <span>🥄 Qué comí o bebí</span>
+              <span><Ico n="plato" /> Qué comí o bebí</span>
               <textarea rows={2} aria-label={`Qué comí en la ${quien}`} placeholder="Alimentos, ingredientes, si era sobras, fermentado, en conserva…" value={x.comida ?? ''} onChange={(e) => poner(i, { comida: e.target.value || null })} />
             </label>
             <div className="row" style={{ marginTop: '.3rem' }}>
               <label className="row small" style={{ gap: '.4rem' }}>
-                <span className="muted">🕐 Empezó a las</span>
+                <span className="muted"><Ico n="hora" /> Empezó a las</span>
                 <input type="time" aria-label={`Hora de la ${quien}`} style={{ width: '7.5rem' }} value={x.hora ?? ''} onChange={(e) => poner(i, { hora: e.target.value || null })} />
               </label>
             </div>
             <div className="field">
-              <span>⏱️ Cuánto después de comer</span>
+              <span><Ico n="crono" /> Cuánto después de comer</span>
               <div className="chips" role="group" aria-label={`Cuánto después de comer empezó la ${quien}`}>
                 {REACCION_TRAS.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.tras === k ? 'on' : '')} aria-pressed={x.tras === k} onClick={() => poner(i, { tras: x.tras === k ? null : k })}>{l}</button>)}
               </div>
             </div>
             {REACCION_APARATOS.map((a) => (
               <div className="field" key={a.id}>
-                <span>{a.ico} {a.nombre}</span>
+                <span><Ico n={a.ico} /> {a.nombre}</span>
                 <div className="chips" role="group" aria-label={`${a.nombre} en la ${quien}`}>
                   {a.sintomas.map(([k, l]) => { const on = (x.sintomas ?? []).includes(k); return <button type="button" key={k} className={'chip ' + (on ? 'on' : '') + (REACCION_ALARMA.includes(k) ? ' alerta' : '')} aria-pressed={on} onClick={() => tocar(i, x, k)}>{l}</button> })}
                 </div>
               </div>
             ))}
-            {alarma && <div className="notice small">⚠️ Falta de aire, garganta cerrada, hinchazón de labios o párpados o sensación de desmayo tras comer pueden ser una reacción grave: llama al 112 sin esperar.</div>}
+            {alarma && <div className="notice small"><Ico n="aviso" /> Falta de aire, garganta cerrada, hinchazón de labios o párpados o sensación de desmayo tras comer pueden ser una reacción grave: llama al 112 sin esperar.</div>}
             {aps.length > 0 && <p className="muted small">Aparatos afectados: <strong>{aps.length}</strong> ({aps.map((a) => a.nombre.toLowerCase()).join(', ')}).</p>}
             <label className="field">
-              <span>✍️ Otros signos y síntomas</span>
+              <span><Ico n="nota" /> Otros signos y síntomas</span>
               <textarea rows={2} aria-label={`Otros signos y síntomas de la ${quien}`} placeholder="Lo que notaste con tus palabras" value={x.otros ?? ''} onChange={(e) => poner(i, { otros: e.target.value || null })} />
             </label>
             <div className="escala-fila">
@@ -92,11 +93,11 @@ export function Reacciones({ d, set, date }: { d: SintDia; set: (patch: SintDia 
               <CampoTiempo t={x.duracion} unidades={['min', 'h']} label={`Duración de la ${quien}`} poner={(t) => poner(i, { duracion: t })} />
             </div>
             <label className="field">
-              <span>💊 Qué hice o tomé, y si mejoró</span>
+              <span><Ico n="suplementos" /> Qué hice o tomé, y si mejoró</span>
               <textarea rows={2} aria-label={`Qué hice en la ${quien}`} placeholder="Antihistamínico, tumbarme, hidratarme… ¿a los cuántos minutos mejoré?" value={x.hice ?? ''} onChange={(e) => poner(i, { hice: e.target.value || null })} />
             </label>
             <label className="field">
-              <span>📝 Notas</span>
+              <span><Ico n="nota" /> Notas</span>
               <textarea rows={2} aria-label={`Notas de la ${quien}`} placeholder="Fase del ciclo, estrés, calor, ejercicio, alcohol, si me sacaron analítica…" value={x.notas ?? ''} onChange={(e) => poner(i, { notas: e.target.value || null })} />
             </label>
             <div className="row epi-guardar">

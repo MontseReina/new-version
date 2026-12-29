@@ -7,6 +7,7 @@ import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alt
 import { emojiOpcion } from './emojis'
 import { useSettings } from '../../store/useSettings'
 import { sintomasDe, type SamaCfg } from '../sama/logica'
+import { Ico } from '../../components/Icono'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
 const ahora = () => new Date().toTimeString().slice(0, 5)
@@ -16,7 +17,7 @@ const resumenEpisodio = (x: Detalle) => [
   x.gravedad != null && `intensidad ${x.gravedad}/10`,
   textoTiempo(x.duracion) && `duró ${textoTiempo(x.duracion)}`,
   x.conocimiento && 'pérdida de conocimiento',
-  x.urgencias && '🚑 urgencias',
+  x.urgencias && 'urgencias',
 ].filter(Boolean).join(' · ') || 'sin datos'
 
 /** Grupos de síntomas del día, para marcar con un toque. Lo usan Disautonomía y Ciclo menstrual:
@@ -144,7 +145,7 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
                   <span className="muted">Hora</span>
                   <input type="time" aria-label={`Hora del ${quien}`} style={{ width: '7.5rem' }} value={x.hora ?? ''} onChange={(e) => detalle(g, o.id, i, { hora: e.target.value || null })} />
                 </label>
-                <button type="button" className={'chip alerta ' + (x.urgencias ? 'on' : '')} aria-pressed={!!x.urgencias} onClick={() => detalle(g, o.id, i, { urgencias: !x.urgencias })}>🚑 Ingreso en urgencias</button>
+                <button type="button" className={'chip alerta ' + (x.urgencias ? 'on' : '')} aria-pressed={!!x.urgencias} onClick={() => detalle(g, o.id, i, { urgencias: !x.urgencias })}><Ico n="urgencias" /> Ingreso en urgencias</button>
               </div>
               <div className="escala-fila">
                 <span>Intensidad</span>
@@ -153,10 +154,10 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
                 </div>
               </div>
               {tomasDeEpisodio(d, g.id, o.id, x.hora).map((t, k) => (
-                <div key={k} className="epi-tomas small">🩺 <b>Constantes de la toma esporádica</b>{t.hora ? ` (${t.hora})` : ''}: {lineaMedida({ ...t, cuando: null, tipos: null, tipo: null })}</div>
+                <div key={k} className="epi-tomas small"><Ico n="tension" /> <b>Constantes de la toma esporádica</b>{t.hora ? ` (${t.hora})` : ''}: {lineaMedida({ ...t, cuando: null, tipos: null, tipo: null })}</div>
               ))}
               {/postprandial/i.test(nombres) && (d.reacciones ?? []).length > 0 && (
-                <div className="epi-tomas small">🍽️ <b>Reacciones al comer de este día</b> (se anotan en Nutrición e hidratación):
+                <div className="epi-tomas small"><Ico n="plato" /> <b>Reacciones al comer de este día</b> (se anotan en Nutrición e hidratación):
                   <ul style={{ margin: '.2rem 0 0', paddingLeft: '1.1rem' }}>{(d.reacciones ?? []).map((r, k) => <li key={k}>{textoReaccion(r)}</li>)}</ul>
                 </div>
               )}

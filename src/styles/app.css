@@ -1279,3 +1279,13 @@ details.section > summary { min-height: var(--toque); font-weight: 800; font-siz
 details.section > summary > span:first-child { flex: 1; }
 .plegable-marca { font-size: var(--fs-min); font-weight: 700; color: var(--green); white-space: nowrap; }
 .fuerza { margin-top: .6rem; padding: .6rem .75rem; border-radius: var(--r-control); background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); }
+
+/* ===== 0.55.0 · Iconos de línea dentro de las pantallas (en lugar de emojis) ===== */
+.icono.il { width: 1.2em; height: 1.2em; vertical-align: -0.22em; stroke-width: 1.7; }
+h2 > .icono.il, h3 > .icono.il, summary .icono.il { color: var(--primary); margin-right: .15em; }
+.btn .icono.il, .chip .icono.il { margin-right: .1em; }
+.toma-icono .icono.il, .chip-icono .icono.il { width: 1.25em; height: 1.25em; }
+.oura-mano .icono.il { width: 1.35em; height: 1.35em; }
+.oura-mano.bien { color: var(--green); }
+.oura-mano.mal { color: var(--red); }
+.oura-mano.regular { color: var(--muted); }

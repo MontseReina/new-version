@@ -4,6 +4,7 @@ import { addDays, fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { listDaily, type Daily } from '../../store/repo'
 import { useDaily } from '../../store/useDaily'
 import { CAUSAS, DESCARGAS, PARAR, resumenSesion, SENTIDO, type NurosymDia, type SesionNurosym } from './logica'
+import { Ico } from '../../components/Icono'
 
 const MINUTOS = [5, 10, 15, 20, 30]
 
@@ -42,7 +43,7 @@ export function Nurosym({ date }: { date: string }) {
   return (
     <div className="card sint-grupo">
       <div className="row between">
-        <h3>⚡ Nurosym</h3>
+        <h3><Ico n="rayo" /> Nurosym</h3>
         <span className="muted small">{state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : lista.length ? 'Guardado' : ''}</span>
       </div>
       {state === 'error' && <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>}
@@ -51,7 +52,7 @@ export function Nurosym({ date }: { date: string }) {
         {lista.map((s, i) => s.guardado ? (
           <div className="depo epi-plegado" key={i}>
             <div className="row between">
-              <span className="small anot-resumen"><strong>🕐 {s.hora || 'Sin hora'}</strong> · {resumenSesion(s)}</span>
+              <span className="small anot-resumen"><strong><Ico n="hora" /> {s.hora || 'Sin hora'}</strong> · {resumenSesion(s)}</span>
               <button type="button" className="linkbtn" aria-expanded={false} aria-label={`Desplegar la sesión ${i + 1}`} onClick={() => poner(i, { guardado: null })}>Desplegar ▾</button>
             </div>
             {s.que && <p className="small nuro-que">{s.que}</p>}
@@ -60,7 +61,7 @@ export function Nurosym({ date }: { date: string }) {
           <div className="depo" key={i}>
             <div className="row between">
               <label className="row small" style={{ gap: '.4rem' }}>
-                <span className="muted">🕐 Hora</span>
+                <span className="muted"><Ico n="hora" /> Hora</span>
                 <input type="time" aria-label={`Hora de la sesión ${i + 1}`} style={{ width: '7.5rem' }} value={s.hora ?? ''} onChange={(e) => poner(i, { hora: e.target.value || null })} />
               </label>
               {quitando === i ? (

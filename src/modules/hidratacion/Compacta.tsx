@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CHUPITO_ML, TAZA_ML, pastillas, type PautaFila } from './logica'
 import type { useHidra } from './useHidra'
+import { Ico } from '../../components/Icono'
 
 export type Hidra = ReturnType<typeof useHidra>
 
@@ -21,10 +22,10 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
 
   return (
     <div className="card sint-grupo hidra-mini">
-      <h3>💧 Hidratación</h3>
+      <h3><Ico n="hidratacion" /> Hidratación</h3>
       <div className="row between">
         <div className="vaso-total"><strong>{t.toLocaleString('es-ES')} ml</strong> de {obj.toLocaleString('es-ES')} ml</div>
-        <span className="muted small">🌊 mar {mar}{marMin ? `/${marMin}` : ''} ml</span>
+        <span className="muted small"><Ico n="ola" /> mar {mar}{marMin ? `/${marMin}` : ''} ml</span>
       </div>
       <div className="barra" style={{ margin: '.35rem 0 .6rem' }}><i className={lv} style={{ width: pct + '%' }} /></div>
       {marTope > 0 && mar > marTope && <div className="error small">Has pasado el tope de agua de mar ({marTope} ml).</div>}
@@ -46,16 +47,16 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
         })}
 
         <div className="vaso-botones tres" style={{ marginTop: '.5rem' }}>
-          {VASOS.map((ml) => <button type="button" key={ml} className="btn sm secondary" onClick={() => h.sumar('agua', `${ml} ml de agua`, ml)}>💧 + {ml} ml</button>)}
+          {VASOS.map((ml) => <button type="button" key={ml} className="btn sm secondary" onClick={() => h.sumar('agua', `${ml} ml de agua`, ml)}><Ico n="hidratacion" /> + {ml} ml</button>)}
         </div>
         <div className="row between hidra-pastillas" style={{ marginTop: '.5rem' }}>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('electrolito', 'pastilla de electrolitos')}>⚡ + pastilla de electrolitos</button>
+          <button type="button" className="btn sm secondary" onClick={() => h.sumar('electrolito', 'pastilla de electrolitos')}><Ico n="rayo" /> + pastilla de electrolitos</button>
           <span className="small"><strong>{pas.total}</strong> {pas.total === 1 ? 'pastilla' : 'pastillas'} hoy{pas.pauta ? <span className="muted"> ({pas.pauta} de la pauta)</span> : null}</span>
         </div>
         <div className="vaso-botones" style={{ marginTop: '.35rem' }}>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('mar', 'chupito de agua de mar')}>🌊 + chupito de mar</button>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('caldo', 'taza de caldo')}>🍲 + caldo</button>
-          <button type="button" className="btn sm secondary" onClick={() => h.sumar('infusion', 'taza de infusión')}>🌼 + infusión</button>
+          <button type="button" className="btn sm secondary" onClick={() => h.sumar('mar', 'chupito de agua de mar')}><Ico n="ola" /> + chupito de mar</button>
+          <button type="button" className="btn sm secondary" onClick={() => h.sumar('caldo', 'taza de caldo')}><Ico n="nutricion" /> + caldo</button>
+          <button type="button" className="btn sm secondary" onClick={() => h.sumar('infusion', 'taza de infusión')}><Ico n="taza" /> + infusión</button>
         </div>
         {h.ultimo && <button type="button" className="linkbtn small" onClick={h.deshacer}>↩︎ Deshacer «{h.ultimo.txt}»</button>}
       </fieldset>

@@ -13,6 +13,7 @@ import { detallesDisposicion, observacionDisposicion, subidaTemperatura, valorac
 import { FACTORES_DISPOSICION, FACTORES_SUENO, NIVELES, RESUMEN_ESTRES, type OuraDia } from './tipos'
 import { useOura } from './conexion'
 import { TarjetaOura } from './Tarjeta'
+import { Ico } from '../../components/Icono'
 
 /** Días que se ven en las gráficas y con los que se calcula tu media. */
 const DIAS = 30
@@ -75,7 +76,7 @@ export default function OuraYNurosym() {
         <button className="btn sm ghost" aria-label="Día siguiente" disabled={date >= hoy} onClick={() => setDate(addDays(date, 1))}>›</button>
       </div>
       <Nurosym date={date} />
-      <h2>💍 Oura Ring</h2>
+      <h2><Ico n="oura" /> Oura Ring</h2>
       <Oura date={date} hoy={hoy} ciclo={ciclo} info={info} />
     </div>
   )
@@ -165,7 +166,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
 
       {sinDatos ? <p className="card muted">Oura no tiene datos de este día.</p> : (
         <>
-          {d.modo_descanso && <div className="card tight oura-descanso">🛌 <strong>Modo descanso</strong> activo este día.</div>}
+          {d.modo_descanso && <div className="card tight oura-descanso"><Ico n="cama" /> <strong>Modo descanso</strong> activo este día.</div>}
 
           {/* ---------- Tu noche ---------- */}
           <div className="card accent">
@@ -184,7 +185,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </div>
 
           {/* ---------- Sueño ---------- */}
-          <Plegable id="oura-sueno" title={`😴 Sueño · ${num(d.sueno?.puntuacion)}`} abierto>
+          <Plegable id="oura-sueno" title={<><Ico n="luna" /> {`Sueño · ${num(d.sueno?.puntuacion)}`}</>} abierto>
             <p className="small oura-lead"><strong>Puntuación de sueño {num(d.sueno?.puntuacion)}</strong> <Mano n={nivelDe(d.sueno?.puntuacion)} /> Resume cómo dormiste esta noche, de 0 a 100, a partir de los siete factores de más abajo.</p>
             {n.fases && <Hipnograma fases={n.fases} dormir={n.dormir} />}
             <BarraFases profundo={n.profundo_min} rem={n.rem_min} ligero={n.ligero_min} despierta={n.despierta_min} />
@@ -227,7 +228,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Disposición ---------- */}
-          <Plegable id="oura-disposicion" title={`🔋 Disposición · ${num(d.disposicion?.puntuacion)}`}>
+          <Plegable id="oura-disposicion" title={<><Ico n="bateria" /> {`Disposición · ${num(d.disposicion?.puntuacion)}`}</>}>
             <p className="small oura-lead"><strong>Disposición {num(d.disposicion?.puntuacion)}</strong> <Mano n={nivelDe(d.disposicion?.puntuacion)} /> Indica, de 0 a 100, cuánto se ha recuperado tu cuerpo y cuánto le puedes exigir hoy.</p>
             <div className="oura-rangos small">
               <span><Mano n="bien" /> <b>85 o más</b>: recuperada; puedes exigirte más.</span>
@@ -260,7 +261,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Temperatura ---------- */}
-          <Plegable id="oura-temperatura" title={`🌡️ Temperatura · ${signo(d.disposicion?.temp_desv)} °C`}>
+          <Plegable id="oura-temperatura" title={<><Ico n="termometro" /> {`Temperatura · ${signo(d.disposicion?.temp_desv)} °C`}</>}>
             <div className="oura-kpis">
               <Dato v={`${signo(d.disposicion?.temp_desv)} °C`} t="Esta noche, frente a tu media" />
               <Dato v={`${signo(d.disposicion?.temp_tend)} °C`} t="Tendencia de varios días" />
@@ -284,7 +285,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Corazón ---------- */}
-          <Plegable id="oura-corazon" title={`❤️ Corazón · ${num(n.fc_min)} lpm · ${num(n.vfc_media)} ms`}>
+          <Plegable id="oura-corazon" title={<><Ico n="corazon" /> {`Corazón · ${num(n.fc_min)} lpm · ${num(n.vfc_media)} ms`}</>}>
             <div className="oura-kpis">
               <Dato v={num(n.fc_min)} u="lpm" t="FC mínima de la noche" n={nFc} comp={frente(n.fc_min, m.fcMin, 'lpm')} />
               <Dato v={num(n.fc_media)} u="lpm" t="FC media de la noche" />
@@ -319,7 +320,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Estrés y resiliencia ---------- */}
-          <Plegable id="oura-estres" title={`🌊 Estrés y resiliencia · ${d.resiliencia?.nivel ? NIVELES[d.resiliencia.nivel] : '—'}`}>
+          <Plegable id="oura-estres" title={<><Ico n="ola" /> {`Estrés y resiliencia · ${d.resiliencia?.nivel ? NIVELES[d.resiliencia.nivel] : '—'}`}</>}>
             <div className="oura-kpis">
               <Dato v={hm(d.estres?.alto_min)} t="En estrés alto" />
               <Dato v={hm(d.estres?.recuperacion_min)} t="En recuperación" />
@@ -347,7 +348,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Actividad ---------- */}
-          <Plegable id="oura-actividad" title={`🚶 Actividad · ${num(d.actividad?.pasos)} pasos`}>
+          <Plegable id="oura-actividad" title={<><Ico n="caminando" /> {`Actividad · ${num(d.actividad?.pasos)} pasos`}</>}>
             <div className="oura-kpis">
               <Dato v={num(d.actividad?.pasos)} t="Pasos del día" comp={frente(d.actividad?.pasos, m.pasos, 'pasos')} />
               <Dato v={hm(d.actividad?.sentada_min)} t="Tiempo sentada" />
@@ -372,7 +373,7 @@ function Oura({ date, hoy, ciclo, info }: { date: string; hoy: string; ciclo: Re
           </Plegable>
 
           {/* ---------- Respiración ---------- */}
-          <Plegable id="oura-respiracion" title={`🫁 Respiración durante el sueño · ${num(d.spo2?.media, 1)} %`}>
+          <Plegable id="oura-respiracion" title={<><Ico n="aire" /> {`Respiración durante el sueño · ${num(d.spo2?.media, 1)} %`}</>}>
             <div className="oura-kpis">
               <Dato v={num(n.resp, 1)} u="/min" t="Respiraciones por minuto mientras duermes" comp={frente(n.resp, m.resp, '/min', 1)} />
               <Dato v={`${num(d.spo2?.media, 1)} %`} t="Oxígeno medio de la noche" />

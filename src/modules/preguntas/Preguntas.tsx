@@ -1,3 +1,4 @@
+import { Ico } from '../../components/Icono'
 import { useState } from 'react'
 import { Empty, Field, Section } from '../../components/ui'
 import { fmtDate, todayStr } from '../../lib/dates'
@@ -138,7 +139,7 @@ function Ficha({ p, especialistas }: { p: Pregunta; especialistas: string[] }) {
           <textarea aria-label="Respuesta recibida" placeholder="Respuesta recibida" value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
           <div className="row" style={{ marginTop: '.3rem' }}>
             <button className="btn sm" disabled={!respuesta.trim()} onClick={() => hacer(() => responder(p, respuesta))}>Guardar respuesta</button>
-            <button className="btn sm secondary" onClick={empezar}>✏️ Modificar pregunta</button>
+            <button className="btn sm secondary" onClick={empezar}><Ico n="nota" /> Modificar pregunta</button>
             {p.estado === 'respondida' && <button className="btn sm ghost" onClick={() => hacer(() => reabrir(p))}>Reabrir</button>}
             {!confirmar && <button className="btn sm danger" onClick={() => setConfirmar(true)}>Borrar</button>}
             {confirmar && (

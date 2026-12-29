@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { FasesNoche } from './tipos'
+import { Ico } from '../../components/Icono'
 
 /** Gráficos propios del pilar Oura Ring. Colores solo con las variables de tokens.css. */
 
@@ -49,10 +50,10 @@ export const fechaLarga = (d: string) => `${DIAS_SEMANA[new Date(d + 'T12:00:00'
 export type Nivel = 'bien' | 'regular' | 'mal'
 /** 85 o más, óptimo; de 70 a 84, bien; menos de 70, a vigilar (rangos de Oura para puntuaciones y factores). */
 export const nivelDe = (v?: number | null): Nivel | null => (v == null ? null : v >= 85 ? 'bien' : v >= 70 ? 'regular' : 'mal')
-const MANO: Record<Nivel, [string, string]> = { bien: ['👍', 'Bien'], regular: ['🫳', 'Ni bien ni mal'], mal: ['👎', 'A vigilar'] }
+const MANO: Record<Nivel, [string, string]> = { bien: ['mano_bien', 'Bien'], regular: ['mano_regular', 'Ni bien ni mal'], mal: ['mano_mal', 'A vigilar'] }
 export function Mano({ n }: { n: Nivel | null }) {
   if (!n) return null
-  return <span className={'oura-mano ' + n} role="img" aria-label={MANO[n][1]} title={MANO[n][1]}>{MANO[n][0]}</span>
+  return <span className={'oura-mano ' + n} role="img" aria-label={MANO[n][1]} title={MANO[n][1]}><Ico n={MANO[n][0]} /></span>
 }
 export function LeyendaManos() {
   return (

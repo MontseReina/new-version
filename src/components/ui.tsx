@@ -23,7 +23,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1 }: { valu
   )
 }
 
-export function Section({ title, children, open, right }: { title: string; children: ReactNode; open?: boolean; right?: ReactNode }) {
+export function Section({ title, children, open, right }: { title: ReactNode; children: ReactNode; open?: boolean; right?: ReactNode }) {
   return (
     <details className="section" open={open}>
       <summary>
@@ -36,7 +36,7 @@ export function Section({ title, children, open, right }: { title: string; child
 }
 
 /** Sección plegable que recuerda en este dispositivo si se dejó abierta o cerrada. */
-export function Plegable({ id, title, children, abierto = false, right }: { id: string; title: string; children: ReactNode; abierto?: boolean; right?: ReactNode }) {
+export function Plegable({ id, title, children, abierto = false, right }: { id: string; title: ReactNode; children: ReactNode; abierto?: boolean; right?: ReactNode }) {
   const k = 'nv-plegable-' + id
   const [open, setOpen] = useState(() => {
     try { const v = localStorage.getItem(k); return v == null ? abierto : v === '1' } catch { return abierto }

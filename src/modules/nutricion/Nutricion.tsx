@@ -27,6 +27,7 @@ import { Reacciones } from '../sintomas/Reacciones'
 import { HistaminaDia } from './Histamina'
 import { diaH, type DiaH } from './histamina'
 import { Reloj } from './Reloj'
+import { Ico } from '../../components/Icono'
 
 /** Al apuntar hoy, la hora de ahora solo se pone sola si cae a menos de este margen de la hora prevista: apuntar el
  *  desayuno por la noche no debe mover los relojes de ayuno. */
@@ -339,7 +340,7 @@ function Detalle({ t, x, cfg, hidra, esHoy, poner, horaSola }: { t: TomaDef; x?:
       {raro.length > 0 && <div className="muted small">No reconozco {raro.map((w) => `«${w}»`).join(', ')}: queda apuntado, pero no suma proteína.</div>}
       <div className="row">
         {algo
-          ? <button type="button" className={'chip' + (desc ? ' on' : '')} aria-pressed={desc} onClick={() => poner({ hist: desc ? marcas.filter((m) => m !== 'descongelado') : [...marcas, 'descongelado'] })}>❄️ Descongelado en la nevera</button>
+          ? <button type="button" className={'chip' + (desc ? ' on' : '')} aria-pressed={desc} onClick={() => poner({ hist: desc ? marcas.filter((m) => m !== 'descongelado') : [...marcas, 'descongelado'] })}><Ico n="copo" /> Descongelado en la nevera</button>
           : !x?.estado && <button type="button" className="linkbtn small" onClick={() => poner({ estado: 'no', ini: null, fin: null })}>No he tomado nada</button>}
       </div>
       {agua && (

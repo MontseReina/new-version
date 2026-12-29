@@ -19,6 +19,7 @@ import { useGrupos } from '../sintomas/useGrupos'
 import { mediaSemana, SENALES, sintomasDe, totalCubo, uno, type Dias, type SamaCfg, type SamaDia } from './logica'
 import { Patron } from './Patron'
 import { Semana } from './Semana'
+import { Ico } from '../../components/Icono'
 
 type Hoja = 'cubo' | 'semana' | 'patron'
 const HOJAS: [Hoja, string][] = [['cubo', 'Cubo'], ['semana', 'Semana'], ['patron', 'Patrón']]
@@ -101,7 +102,7 @@ function Cubo({ date }: { date: string }) {
       <button type="button" className="btn block sama-episodio" onClick={() => { abrirEnEpisodio(); nav('/disautonomia') }}>Tengo un episodio ahora ›</button>
       <fieldset className="sint" disabled={state === 'cargando' || !cfg}>
         <div className="card sint-grupo">
-          <h3>🌅 Al despertar</h3>
+          <h3><Ico n="amanecer" /> Al despertar</h3>
           <div className="row between">
             <span>¿Descansada?</span>
             <div className="seg sama-sino" role="group" aria-label="¿Me he despertado descansada?">
@@ -111,7 +112,7 @@ function Cubo({ date }: { date: string }) {
         </div>
 
         <div className="card sint-grupo">
-          <h3>🪣 Cómo está mi cubo esta noche</h3>
+          <h3><Ico n="sama" /> Cómo está mi cubo esta noche</h3>
           <div className="sama-total">
             <Dibujo total={total ?? totalLeido} />
             <div>
@@ -144,7 +145,7 @@ function Cubo({ date }: { date: string }) {
         </div>
 
         <div className="card sint-grupo">
-          <h3>📝 Mi día</h3>
+          <h3><Ico n="nota" /> Mi día</h3>
           {/* Estrés (0.52.0): arriba, el que mide Oura; debajo, el que ella percibe (1 a 5), como hasta ahora. */}
           <div className="field"><span>Estrés del día</span>
             <div className="sama-auto">

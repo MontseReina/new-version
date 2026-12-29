@@ -36,15 +36,15 @@ export interface ModuleDef {
 }
 
 export const modules: ModuleDef[] = [
-  { id: 'disautonomia', name: 'Disautonomía', ico: '🫀', path: 'disautonomia', Page: Disautonomia },
-  { id: 'sama', name: 'SAMA', ico: '🪣', path: 'sama', Page: Sama },
-  { id: 'signos', name: 'Signos y síntomas', ico: '🩺', path: 'signos', Page: Signos },
-  { id: 'sintomas', name: 'Ciclo menstrual', ico: '🌸', path: 'sintomas', Page: Sintomas, Resumen: ResumenSintomas },
-  { id: 'oura', name: 'Oura Ring y Nurosym', ico: '💍', path: 'oura', Page: Oura },
-  { id: 'suplementos', name: 'Suplementos', ico: '💊', path: 'suplementos', Page: Suplementos, Resumen: ResumenSuplementos },
-  { id: 'nutricion', name: 'Nutrición e hidratación', ico: '🥣', path: 'nutricion', Page: Nutricion, Resumen: ResumenNutricion },
-  { id: 'hidratacion', name: 'Hidratación', ico: '💧', path: 'hidratacion', Page: Hidratacion, Resumen: ResumenHidratacion, oculto: true },
-  { id: 'ejercicio', name: 'Ejercicio', ico: '🏃', path: 'ejercicio', Page: Ejercicio },
-  { id: 'emocional', name: 'Emocional', ico: '❤️🧠', path: 'emocional', Page: Emocional },
-  { id: 'biohacking', name: 'Biohacking', ico: '🌙', path: 'biohacking', Page: Biohacking, oculto: true },
+  { id: 'disautonomia', name: 'Disautonomía', ico: '', path: 'disautonomia', Page: Disautonomia },
+  { id: 'sama', name: 'SAMA', ico: '', path: 'sama', Page: Sama },
+  { id: 'signos', name: 'Signos y síntomas', ico: '', path: 'signos', Page: Signos },
+  { id: 'sintomas', name: 'Ciclo menstrual', ico: '', path: 'sintomas', Page: Sintomas, Resumen: ResumenSintomas },
+  { id: 'oura', name: 'Oura Ring y Nurosym', ico: '', path: 'oura', Page: Oura },
+  { id: 'suplementos', name: 'Suplementos', ico: '', path: 'suplementos', Page: Suplementos, Resumen: ResumenSuplementos },
+  { id: 'nutricion', name: 'Nutrición e hidratación', ico: '', path: 'nutricion', Page: Nutricion, Resumen: ResumenNutricion },
+  { id: 'hidratacion', name: 'Hidratación', ico: '', path: 'hidratacion', Page: Hidratacion, Resumen: ResumenHidratacion, oculto: true },
+  { id: 'ejercicio', name: 'Ejercicio', ico: '', path: 'ejercicio', Page: Ejercicio },
+  { id: 'emocional', name: 'Emocional', ico: '', path: 'emocional', Page: Emocional },
+  { id: 'biohacking', name: 'Biohacking', ico: '', path: 'biohacking', Page: Biohacking, oculto: true },
 ]

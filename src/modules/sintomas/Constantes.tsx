@@ -4,12 +4,13 @@ import type { FcAlta } from '../oura/tipos'
 import type { RelojDia, TaReloj } from '../reloj/tipos'
 import { TestDePie, ahoraHMS, programarPitidos } from './TestDePie'
 import { MINUTO_SENTADA, HIDRATACIONES, RESCATE_TIPOS, RESCATE_MIN, minTrasRescate, sumarMin, type Hidratacion, MIN_COMIDA, MOMENTOS, MOMENTOS_DIA, MOMENTOS_TEST_TARDE, SESIONES_TEST, esMomentoTest, etiquetaMomento, POSICIONES, SINTOMAS_TEST, TIPOS_MEDIDA, alternarTipo, avisosMedida, etiquetaMinComida, medidaConDatos, tiposDe, porDefectoMomento, subtomasDe, enviarAEpisodio, completarPulsos, tensionesRelojConPulso, episodioDeToma, episodiosOpcion, moverHoraEpisodio, opcionesEnvioEpisodio, type CampoMedida, type Grupo, type Medida, type Momento, type SintDia } from './logica'
+import { Ico } from '../../components/Icono'
 
 const num = (v: string) => (v === '' ? null : Number(v))
 /** Iconos de los botones de la toma (0.31.0). */
-const ICONO_POSICION: Record<string, string> = { tumbada: '🛏️', sentada: '🪑', de_pie: '🧍', caminando: '🚶' }
-const ICONO_HIDRA: Record<string, string> = { sin: '🚫', con: '💧', rescate: '⚡' }
-const ICONO_TIPO: Record<string, string> = { habitual: '📅', episodio: '⚠️', postprandial: '🍽️' }
+const ICONO_POSICION: Record<string, string> = { tumbada: 'tumbada', sentada: 'sentada', de_pie: 'de_pie', caminando: 'caminando' }
+const ICONO_HIDRA: Record<string, string> = { sin: 'no', con: 'hidratacion', rescate: 'rayo' }
+const ICONO_TIPO: Record<string, string> = { habitual: 'calendario', episodio: 'aviso', postprandial: 'plato' }
 
 /**
  * Constantes del día. Arriba, las ocho mediciones fijas (al levantarme, poslevantarme… antes de irme a la cama), plegadas:
@@ -19,13 +20,13 @@ const ICONO_TIPO: Record<string, string> = { habitual: '📅', episodio: '⚠️
  * del día (si ese momento ya tiene toma, queda como esporádica de ese momento), con el pulso del reloj si lo había.
  * Desde la 0.27.0 los ratos de pulso alto (reloj y Oura) y «Siento taquicardia ahora» van en la hoja FC del día, no aquí.
  */
-export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = '🩺 Constantes', intro, grupos = [], irAEpisodio }: {
+export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = <><Ico n="tension" /> Constantes</>, intro, grupos = [], irAEpisodio }: {
   d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; /** Ya no se usa aquí (ratos de Oura en FC del día). */ oura?: FcAlta[]; relojDia?: RelojDia | null
   /** Mediciones fijas que se enseñan aquí (por defecto, todas). Con «Al levantarme» va también el arranque del test de pie. */
   momentos?: Momento[]
   /** ¿Se enseñan las esporádicas? */
   esporadicas?: boolean
-  titulo?: string
+  titulo?: ReactNode
   intro?: string
   /** Grupos de episodios de Disautonomía: en las esporádicas, para enviar la toma a Episodio como disautonomía (0.29.0). */
   grupos?: Grupo[]
@@ -172,7 +173,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         {d != null && <div>{d < 0 ? <>Esta toma es <b>de antes de tomarlos</b>.</> : <>Medida <b>a los {d} min</b> de tomarlos.</>}</div>}
         {serie.length > 0 && (antes.length + despues.length > 1 || despues.length > 0) && <div className="rescate-serie">
           {antes.map(({ x: y, n }) => <span key={n}><b>{y.hora}</b> {ta(y) || 'sin datos'} → </span>)}
-          <span>💧 <b>{x.rescate_hora}</b></span>
+          <span><Ico n="hidratacion" /> <b>{x.rescate_hora}</b></span>
           {despues.map(({ x: y, n }) => <span key={n}> → <span className="muted">{minTrasRescate(y)}′</span> {ta(y) || 'sin datos'}</span>)}
         </div>}
         {i >= 0 && x.rescate_hora && <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
@@ -196,7 +197,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
     const esEsporadica = !base && !x.momento
     const bloque = (icono: string, etiqueta: ReactNode, hijos: ReactNode, extra = '') => (
       <div className={'toma-bloque ' + extra}>
-        <div className="toma-eje"><span className="toma-icono" aria-hidden="true">{icono}</span>{etiqueta}</div>
+        <div className="toma-eje"><span className="toma-icono" aria-hidden="true"><Ico n={icono} /></span>{etiqueta}</div>
         {hijos}
       </div>
     )
@@ -205,7 +206,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         {titulo && <div className="medida-sub">{titulo}</div>}
         <div className="toma-cab">
           <label className="toma-hora">
-            <span className="toma-icono" aria-hidden="true">🕐</span>
+            <span className="toma-icono" aria-hidden="true"><Ico n="hora" /></span>
             <input type="time" aria-label="Hora de la toma" value={x.hora ?? ''} onChange={(e) => poner(i, { hora: e.target.value || null }, base)} />
           </label>
           {i >= 0 && <button type="button" className="linkbtn small" onClick={() => quitar(i)}>{base ? 'Borrar esta toma' : 'Quitar'}</button>}
@@ -214,10 +215,10 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
 
         <div className="toma-constantes">
           <div className="toma-tile">
-            {campo(x, i, 'fc', <><span aria-hidden="true">❤️</span> Pulso</>, <input type="number" inputMode="numeric" min={20} max={250} aria-label="Frecuencia cardíaca" placeholder="lpm" value={x.fc ?? ''} onChange={(e) => poner(i, { fc: num(e.target.value) }, base)} />, base)}
+            {campo(x, i, 'fc', <><Ico n="corazon" /> Pulso</>, <input type="number" inputMode="numeric" min={20} max={250} aria-label="Frecuencia cardíaca" placeholder="lpm" value={x.fc ?? ''} onChange={(e) => poner(i, { fc: num(e.target.value) }, base)} />, base)}
           </div>
           <div className="toma-tile toma-tile-ta">
-            {campo(x, i, 'ta', <><span aria-hidden="true">🩺</span> Tensión · mmHg</>, (
+            {campo(x, i, 'ta', <><Ico n="tension" /> Tensión · mmHg</>, (
               <div className="medida-ta">
                 <input type="number" inputMode="numeric" min={40} max={250} aria-label="Tensión sistólica (alta)" placeholder="Alta" value={x.pas ?? ''} onChange={(e) => poner(i, { pas: num(e.target.value) }, base)} />
                 <span aria-hidden="true">/</span>
@@ -226,26 +227,26 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
             ), base)}
           </div>
           <div className="toma-tile toma-tile-peq">
-            {campo(x, i, 'glucosa', <><span aria-hidden="true">🩸</span> Glucosa</>, <input type="number" inputMode="numeric" min={20} max={600} aria-label="Glucosa" placeholder="mg/dl" value={x.glucosa ?? ''} onChange={(e) => poner(i, { glucosa: num(e.target.value) }, base)} />, base, clave)}
+            {campo(x, i, 'glucosa', <><Ico n="glucosa" /> Glucosa</>, <input type="number" inputMode="numeric" min={20} max={600} aria-label="Glucosa" placeholder="mg/dl" value={x.glucosa ?? ''} onChange={(e) => poner(i, { glucosa: num(e.target.value) }, base)} />, base, clave)}
           </div>
           <div className="toma-tile toma-tile-peq">
-            {campo(x, i, 'spo2', <><span aria-hidden="true">🫁</span> Sat. O₂</>, <input type="number" inputMode="numeric" min={50} max={100} aria-label="Saturación de oxígeno" placeholder="%" value={x.spo2 ?? ''} onChange={(e) => poner(i, { spo2: num(e.target.value) }, base)} />, base, clave)}
+            {campo(x, i, 'spo2', <><Ico n="aire" /> Sat. O₂</>, <input type="number" inputMode="numeric" min={50} max={100} aria-label="Saturación de oxígeno" placeholder="%" value={x.spo2 ?? ''} onChange={(e) => poner(i, { spo2: num(e.target.value) }, base)} />, base, clave)}
           </div>
         </div>
         {avisos.length > 0 && <div className="medida-avisos">{avisos.map((a) => <span key={a} className="medida-aviso">{a}</span>)}</div>}
 
-        {bloque('🏷️', <>Tipo de medición <span className="medida-pista">· puedes marcar más de uno</span></>,
+        {bloque('etiqueta', <>Tipo de medición <span className="medida-pista">· puedes marcar más de uno</span></>,
           <div className="chips" role="group" aria-label="Tipo de medición">
-            {TIPOS_MEDIDA.map(([k, l]) => <button type="button" key={k} className={'chip ' + (tipos.includes(k) ? 'on' : '')} aria-pressed={tipos.includes(k)} onClick={() => poner(i, alternarTipo(x, k), base)}>{ICONO_TIPO[k]} {l}</button>)}
+            {TIPOS_MEDIDA.map(([k, l]) => <button type="button" key={k} className={'chip ' + (tipos.includes(k) ? 'on' : '')} aria-pressed={tipos.includes(k)} onClick={() => poner(i, alternarTipo(x, k), base)}><Ico n={ICONO_TIPO[k]} /> {l}</button>)}
           </div>)}
-        {tipos.includes('postprandial') && bloque('🍽️', 'Tiempo desde que terminé de comer',
+        {tipos.includes('postprandial') && bloque('plato', 'Tiempo desde que terminé de comer',
           <div className="chips" role="group" aria-label="Tiempo desde que terminé de comer">
             {MIN_COMIDA.map((n) => <button type="button" key={n} className={'chip ' + (x.min_comida === n ? 'on' : '')} aria-pressed={x.min_comida === n} onClick={() => poner(i, { min_comida: x.min_comida === n ? null : n }, base)}>{etiquetaMinComida(n)}</button>)}
           </div>)}
         {esEsporadica && envio && (() => {
           const epi = episodioDeToma(d, x)
           const nom = envio.ops.find((o) => o.id === x.episodio_de?.opcion)?.corto.toLowerCase()
-          return bloque('⚡', <>Disautonomía <span className="medida-pista">· se envía a la hoja Episodio</span></>, <>
+          return bloque('rayo', <>Disautonomía <span className="medida-pista">· se envía a la hoja Episodio</span></>, <>
             <div className="chips" role="group" aria-label="Enviar a Episodio como disautonomía">
               {envio.ops.map((o) => { const on = x.episodio_de?.opcion === o.id; return <button type="button" key={o.id} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => enviar(i, o.id)}>{o.corto}</button> })}
             </div>
@@ -256,11 +257,11 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
             </div>}
           </>)
         })()}
-        {bloque('🧍', 'Posición',
+        {bloque('de_pie', 'Posición',
           <div className="chips toma-iconos" role="group" aria-label="Posición al medir">
-            {POSICIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.posicion === k ? 'on' : '')} aria-pressed={x.posicion === k} onClick={() => poner(i, { posicion: x.posicion === k ? null : k }, base)}><span className="chip-icono" aria-hidden="true">{ICONO_POSICION[k]}</span>{l}</button>)}
+            {POSICIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.posicion === k ? 'on' : '')} aria-pressed={x.posicion === k} onClick={() => poner(i, { posicion: x.posicion === k ? null : k }, base)}><span className="chip-icono" aria-hidden="true"><Ico n={ICONO_POSICION[k]} /></span>{l}</button>)}
           </div>)}
-        {esMomentoTest(x.momento) && bloque('💭', '¿Qué notas ahora?',
+        {esMomentoTest(x.momento) && bloque('notar', '¿Qué notas ahora?',
           <div className="chips" role="group" aria-label="Qué notas al medir">
             {SINTOMAS_TEST.map((n) => {
               const on = (x.sintomas ?? []).includes(n)
@@ -268,20 +269,20 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
               return <button type="button" key={n} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => poner(i, { sintomas: nuevos.length ? nuevos : null }, base)}>{n}</button>
             })}
           </div>)}
-        {esEsporadica && bloque('🕰️', 'Momento del día',
+        {esEsporadica && bloque('hora', 'Momento del día',
           <div className="chips" role="group" aria-label="Momento del día de esta toma">
             {MOMENTOS.filter(([k]) => MOMENTOS_DIA.includes(k)).map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.cuando === k ? 'on' : '')} aria-pressed={x.cuando === k} onClick={() => poner(i, { cuando: x.cuando === k ? null : k })}>{l}</button>)}
           </div>)}
-        {bloque('💧', 'Hidratación', <>
+        {bloque('hidratacion', 'Hidratación', <>
           <div className="chips toma-iconos" role="group" aria-label="Hidratación antes de medir">
-            {HIDRATACIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.hidratacion === k ? 'on' : '')} aria-pressed={x.hidratacion === k} onClick={() => poner(i, hidratar(x, x.hidratacion === k ? null : k), base)}><span className="chip-icono" aria-hidden="true">{ICONO_HIDRA[k]}</span>{l}</button>)}
+            {HIDRATACIONES.map(([k, l]) => <button type="button" key={k} className={'chip ' + (x.hidratacion === k ? 'on' : '')} aria-pressed={x.hidratacion === k} onClick={() => poner(i, hidratar(x, x.hidratacion === k ? null : k), base)}><span className="chip-icono" aria-hidden="true"><Ico n={ICONO_HIDRA[k]} /></span>{l}</button>)}
           </div>
           {x.hidratacion === 'rescate' && rescate(x, i, base)}
         </>)}
-        {x.taquicardia && <div className="small toma-bloque">❤️ <b>Sentí taquicardia</b>{x.fc_de_reloj ? <span className="muted"> · pulso puesto por el reloj</span> : x.fc == null ? <span className="muted"> · el pulso del reloj se pondrá solo cuando llegue</span> : null}</div>}
-        {x.de_reloj && <div className="muted small toma-bloque">⌚ {x.pas != null ? 'Tensión' : 'Pulso'} del reloj de las {x.de_reloj}.</div>}
-        {x.de_oura && <div className="muted small toma-bloque">💍 Empezó como pulso alto del anillo Oura.</div>}
-        {bloque('📝', 'Notas de esta toma',
+        {x.taquicardia && <div className="small toma-bloque"><Ico n="corazon" /> <b>Sentí taquicardia</b>{x.fc_de_reloj ? <span className="muted"> · pulso puesto por el reloj</span> : x.fc == null ? <span className="muted"> · el pulso del reloj se pondrá solo cuando llegue</span> : null}</div>}
+        {x.de_reloj && <div className="muted small toma-bloque"><Ico n="reloj" /> {x.pas != null ? 'Tensión' : 'Pulso'} del reloj de las {x.de_reloj}.</div>}
+        {x.de_oura && <div className="muted small toma-bloque"><Ico n="oura" /> Empezó como pulso alto del anillo Oura.</div>}
+        {bloque('nota', 'Notas de esta toma',
           <textarea className="toma-nota" rows={2} aria-label="Notas de esta toma" placeholder="Qué estaba pasando, qué había comido y cuándo, cómo me encontraba…" value={x.nota ?? ''} onChange={(e) => poner(i, { nota: e.target.value || null }, base)} />)}
       </div>
     )
@@ -419,7 +420,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         </div>
         {conEsporadicas && envio && <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.4rem' }}>
           <span className="small muted">¿Es una disautonomía?</span>
-          {envio.ops.map((o) => <button type="button" key={o.id} className="chip" onClick={() => relojAEpisodio(t, o.id)}>⚡ {o.corto}</button>)}
+          {envio.ops.map((o) => <button type="button" key={o.id} className="chip" onClick={() => relojAEpisodio(t, o.id)}><Ico n="rayo" /> {o.corto}</button>)}
         </div>}
         {otra && !conTest && opciones.some((h) => !h.libre) && <p className="small muted" style={{ margin: '.3rem 0 0' }}>«+»: ese momento ya tiene toma; esta se guarda como otra toma dentro de ese momento.</p>}
         {otra && <div className="chips" role="group" aria-label="Guardar la tensión del reloj en" style={{ marginTop: '.3rem' }}>
@@ -453,7 +454,7 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
       {conTest && <TestDePie modo="banner" tumbada={etiquetaMomento(S.tumbada)} inicio={tp.inicio ?? null} sentadaMin={tp.sentada?.min ?? null} hoy={date === todayStr()} reiniciar={(h) => ponerTest({ ...tp, inicio: h, sentada: null })} />}
       {deRelojVer.length > 0 && (
         <div className="reloj-pendientes">
-          <div className="medida-eje small"><b>⌚ Del reloj</b> <span className="muted">· comprueba el momento y guárdala con un toque</span></div>
+          <div className="medida-eje small"><b><Ico n="reloj" /> Del reloj</b> <span className="muted">· comprueba el momento y guárdala con un toque</span></div>
           {[...deRelojVer].sort((p, q) => p.hora.localeCompare(q.hora)).map(tarjetaReloj)}
         </div>
       )}
@@ -472,9 +473,9 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
                     <span key={n} className="fija-linea">{s.sub ? <span className="muted">{s.sub}′ </span> : null}{s.x!.hora && <b>{s.x!.hora}</b>} {resumenDe(s.x!)}</span>
                   )) : !extras.length && <span className="muted">Sin registrar</span>}
                   {extras.map(({ x, i }) => (
-                    <span key={'extra-' + i} className="fija-linea"><span className="muted">{x.episodio_de ? '⚡' : x.de_reloj ? '⌚' : '+'} </span>{x.hora && <b>{x.hora}</b>} {resumenDe(x)}</span>
+                    <span key={'extra-' + i} className="fija-linea"><span className="muted">{x.episodio_de ? <Ico n="rayo" /> : x.de_reloj ? <Ico n="reloj" /> : '+'} </span>{x.hora && <b>{x.hora}</b>} {resumenDe(x)}</span>
                   ))}
-                  {av.length > 0 && <span className="fija-aviso" title={av.join(' · ')}> ⚠</span>}
+                  {av.length > 0 && <span className="fija-aviso" title={av.join(' · ')}> <Ico n="aviso" /></span>}
                 </span>
                 <span className="fija-flecha" aria-hidden="true">{abiertaEsta ? '▴' : '▾'}</span>
               </button>
@@ -519,9 +520,9 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
         return (
           <div key={'esp-' + i} className={'fija esporadica' + (abiertaE ? ' abierta' : '')}>
             <button type="button" className="fija-cab" aria-expanded={abiertaE} onClick={() => setEspAbierta(abiertaE ? null : i)}>
-              <span className="fija-marca" aria-hidden="true">{x.episodio_de ? '⚡' : x.taquicardia ? '❤️' : x.de_reloj ? '⌚' : ''}</span>
+              <span className="fija-marca" aria-hidden="true">{x.episodio_de ? <Ico n="rayo" /> : x.taquicardia ? <Ico n="corazon" /> : x.de_reloj ? <Ico n="reloj" /> : ''}</span>
               <span className="fija-nombre">{x.hora ?? 'Sin hora'}{x.cuando && <span className="muted small"> · {MOMENTOS.find(([k]) => k === x.cuando)?.[1]}</span>}{x.episodio_de && envio && <span className="muted small"> · disautonomía {envio.ops.find((o) => o.id === x.episodio_de!.opcion)?.corto.toLowerCase()}</span>}</span>
-              <span className="fija-resumen small">{resumenDe(x)}{avE.length > 0 && <span className="fija-aviso"> ⚠</span>}</span>
+              <span className="fija-resumen small">{resumenDe(x)}{avE.length > 0 && <span className="fija-aviso"> <Ico n="aviso" /></span>}</span>
               <span className="fija-flecha" aria-hidden="true">{abiertaE ? '▴' : '▾'}</span>
             </button>
             {abiertaE && <>

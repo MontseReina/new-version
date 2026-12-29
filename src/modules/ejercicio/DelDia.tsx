@@ -1,3 +1,4 @@
+import { Ico } from '../../components/Icono'
 import { useOuraDia } from '../oura/useOuraDia'
 import { useRelojDia } from '../reloj/useRelojDia'
 
@@ -25,11 +26,11 @@ export function EjercicioDelDia({ date }: { date: string }) {
   const altas = (oura?.fc_altas ?? []).filter((x) => x.contexto === 'movimiento' || x.contexto === 'entreno')
   const activos = (act?.alta_min ?? 0) + (act?.media_min ?? 0)
   if (!act && !entrenos.length && reloj?.pasos == null) {
-    return <div className="card sint-grupo"><h3>⌚ Del reloj y del anillo</h3><p className="muted small" style={{ margin: 0 }}>Aún no hay pasos ni entrenamientos de este día.</p></div>
+    return <div className="card sint-grupo"><h3><Ico n="reloj" /> Del reloj y del anillo</h3><p className="muted small" style={{ margin: 0 }}>Aún no hay pasos ni entrenamientos de este día.</p></div>
   }
   return (
     <div className="card sint-grupo">
-      <h3>⌚ Del reloj y del anillo</h3>
+      <h3><Ico n="reloj" /> Del reloj y del anillo</h3>
       <div className="grid2">
         <div><div className="muted small">Pasos · reloj</div><strong className="ej-num">{reloj?.pasos != null ? num(reloj.pasos) : '—'}</strong></div>
         <div><div className="muted small">Pasos · Oura</div><strong className="ej-num">{act?.pasos != null ? num(act.pasos) : '—'}</strong></div>

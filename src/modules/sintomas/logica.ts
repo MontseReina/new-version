@@ -989,11 +989,11 @@ export const REACCION_TRAS: [string, string][] = [
 /** Signos y síntomas por aparato. Agrupados así porque los criterios de activación mastocitaria
  *  piden síntomas en dos o más aparatos a la vez. */
 export const REACCION_APARATOS: { id: string; nombre: string; ico: string; sintomas: [string, string][] }[] = [
-  { id: 'piel', nombre: 'Piel', ico: '🌺', sintomas: [['rubor', 'Rubor o enrojecimiento'], ['sofoco', 'Sofoco o calor'], ['picor', 'Picor'], ['habones', 'Habones (ronchas)'], ['dermografismo', 'Dermografismo'], ['hinchazon_cara', 'Hinchazón de labios o párpados']] },
-  { id: 'digestivo', nombre: 'Digestivo', ico: '🫃', sintomas: [['dolor_abdominal', 'Dolor abdominal o cólico'], ['nauseas', 'Náuseas'], ['vomitos', 'Vómitos'], ['diarrea', 'Diarrea o urgencia'], ['hinchazon', 'Hinchazón o gases'], ['reflujo', 'Ardor o reflujo'], ['picor_boca', 'Picor en boca o garganta']] },
-  { id: 'cardio', nombre: 'Cardiovascular', ico: '🫀', sintomas: [['taquicardia', 'Taquicardia o palpitaciones'], ['mareo', 'Mareo'], ['presincope', 'Sensación de desmayo'], ['hipotension', 'Tensión baja']] },
-  { id: 'respiratorio', nombre: 'Respiratorio', ico: '🫁', sintomas: [['congestion', 'Congestión o goteo nasal'], ['estornudos', 'Estornudos'], ['carraspeo', 'Carraspeo o garganta cerrada'], ['falta_aire', 'Falta de aire o pitos']] },
-  { id: 'neuro', nombre: 'Neurológico y general', ico: '🧠', sintomas: [['cefalea', 'Dolor de cabeza'], ['niebla', 'Niebla mental'], ['ansiedad', 'Ansiedad o sensación de alarma'], ['fatiga', 'Cansancio brusco'], ['frio', 'Escalofríos o frío']] },
+  { id: 'piel', nombre: 'Piel', ico: 'piel', sintomas: [['rubor', 'Rubor o enrojecimiento'], ['sofoco', 'Sofoco o calor'], ['picor', 'Picor'], ['habones', 'Habones (ronchas)'], ['dermografismo', 'Dermografismo'], ['hinchazon_cara', 'Hinchazón de labios o párpados']] },
+  { id: 'digestivo', nombre: 'Digestivo', ico: 'digestivo', sintomas: [['dolor_abdominal', 'Dolor abdominal o cólico'], ['nauseas', 'Náuseas'], ['vomitos', 'Vómitos'], ['diarrea', 'Diarrea o urgencia'], ['hinchazon', 'Hinchazón o gases'], ['reflujo', 'Ardor o reflujo'], ['picor_boca', 'Picor en boca o garganta']] },
+  { id: 'cardio', nombre: 'Cardiovascular', ico: 'corazon', sintomas: [['taquicardia', 'Taquicardia o palpitaciones'], ['mareo', 'Mareo'], ['presincope', 'Sensación de desmayo'], ['hipotension', 'Tensión baja']] },
+  { id: 'respiratorio', nombre: 'Respiratorio', ico: 'aire', sintomas: [['congestion', 'Congestión o goteo nasal'], ['estornudos', 'Estornudos'], ['carraspeo', 'Carraspeo o garganta cerrada'], ['falta_aire', 'Falta de aire o pitos']] },
+  { id: 'neuro', nombre: 'Neurológico y general', ico: 'cerebro', sintomas: [['cefalea', 'Dolor de cabeza'], ['niebla', 'Niebla mental'], ['ansiedad', 'Ansiedad o sensación de alarma'], ['fatiga', 'Cansancio brusco'], ['frio', 'Escalofríos o frío']] },
 ]
 export const REACCION_SINTOMAS: [string, string][] = REACCION_APARATOS.flatMap((a) => a.sintomas)
 /** Señales de alarma: con ellas, urgencias (112) sin esperar. */
