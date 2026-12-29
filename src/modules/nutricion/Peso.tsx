@@ -5,27 +5,41 @@ import { fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { listAllEntries, removeEntry, saveEntry } from '../../store/repo'
 import type { Entry } from '../../store/types'
 
-/** Una pesada: el peso y, si la báscula es de bioimpedancia, la composición corporal. Cada una es
- *  un registro suelto del módulo `peso`. */
+/** Una pesada: el peso y lo que enseña la báscula de bioimpedancia (0.53.0: la OMRON BF511 da IMC,
+ *  grasa en %, músculo esquelético en % y nivel de grasa visceral; no da músculo en kg, hueso ni agua).
+ *  Cada una es un registro suelto del módulo `peso`. Las pesadas antiguas conservan sus medidas. */
 export interface Pesada {
   id?: string
   dia: string
   hora?: string | null
   kg?: number | null
+  imc?: number | null
   grasa_pct?: number | null
+  musculo_pct?: number | null
+  visceral?: number | null
+  /** Medidas de antes de la 0.53.0: ya no se piden, pero se siguen leyendo si alguna pesada las tiene. */
   musculo_kg?: number | null
   hueso_kg?: number | null
   agua_pct?: number | null
   notas?: string | null
 }
-type Medida = 'kg' | 'grasa_pct' | 'musculo_kg' | 'hueso_kg' | 'agua_pct'
-const MEDIDAS: { k: Medida; campo: string; titulo: string; unidad: string }[] = [
+type Medida = 'kg' | 'imc' | 'grasa_pct' | 'musculo_pct' | 'visceral' | 'musculo_kg' | 'hueso_kg' | 'agua_pct'
+interface DefMedida { k: Medida; campo: string; titulo: string; unidad: string; paso?: number; max?: number; ayuda?: string; antigua?: boolean }
+/** En el orden en que las va enseñando la báscula, con la palabra que sale en su pantalla. */
+const MEDIDAS: DefMedida[] = [
   { k: 'kg', campo: 'Peso (kg)', titulo: 'Peso', unidad: 'kg' },
-  { k: 'grasa_pct', campo: 'Masa grasa (%)', titulo: 'Grasa', unidad: '%' },
-  { k: 'musculo_kg', campo: 'Masa muscular (kg)', titulo: 'Músculo', unidad: 'kg' },
-  { k: 'hueso_kg', campo: 'Hueso (kg)', titulo: 'Hueso', unidad: 'kg' },
-  { k: 'agua_pct', campo: 'Agua corporal (%)', titulo: 'Agua corporal', unidad: '%' },
+  { k: 'imc', campo: 'IMC · en la báscula «BMI»', titulo: 'IMC', unidad: '' },
+  { k: 'grasa_pct', campo: 'Grasa corporal (%) · «FAT»', titulo: 'Grasa corporal', unidad: '%' },
+  { k: 'musculo_pct', campo: 'Músculo esquelético (%) · «MUSCLE»', titulo: 'Músculo esquelético', unidad: '%' },
+  { k: 'visceral', campo: 'Grasa visceral (nivel) · «V.FAT»', titulo: 'Grasa visceral', unidad: 'nivel', paso: 1, max: 30, ayuda: 'Nivel de 1 a 30, sin decimales.' },
+  { k: 'musculo_kg', campo: 'Masa muscular (kg)', titulo: 'Músculo', unidad: 'kg', antigua: true },
+  { k: 'hueso_kg', campo: 'Hueso (kg)', titulo: 'Hueso', unidad: 'kg', antigua: true },
+  { k: 'agua_pct', campo: 'Agua corporal (%)', titulo: 'Agua corporal', unidad: '%', antigua: true },
 ]
+const PEDIDAS = MEDIDAS.filter((m) => !m.antigua)
+/** Lectura del nivel de grasa visceral según el manual de la báscula (OMRON): 1-9 normal, 10-14 alto, 15-30 muy alto. */
+export const lecturaVisceral = (n: number) => (n <= 9 ? 'normal' : n <= 14 ? 'alto' : 'muy alto')
+const valor = (m: DefMedida, v: number) => (m.k === 'visceral' ? `${v} (${lecturaVisceral(v)})` : m.unidad ? `${v} ${m.unidad}` : `${v}`)
 const MODULO = 'peso'
 const deFila = (e: Entry): Pesada => ({ id: e.id, dia: e.day, notas: e.note, ...(e.value as Partial<Pesada>) })
 const corta = (dia: string) => fmtDate(dia).replace(/^\S+,\s*/, '')
@@ -48,8 +62,10 @@ export function Peso() {
   const ultima = pesadas[0]
   const asc = [...pesadas].reverse()
   const serie = (k: Medida) => asc.filter((x) => x[k] != null).map((x) => ({ x: corta(x.dia), y: x[k]! }))
-  const detalle = (x: Pesada) => MEDIDAS.slice(1).filter((m) => x[m.k] != null).map((m) => `${m.titulo.toLowerCase()} ${x[m.k]} ${m.unidad}`)
-  const hayAlgo = MEDIDAS.some((m) => w[m.k] != null)
+  const detalle = (x: Pesada) => MEDIDAS.slice(1).filter((m) => x[m.k] != null).map((m) => `${m.k === 'imc' ? m.titulo : m.titulo.toLowerCase()} ${valor(m, x[m.k]!)}`)
+  // Las medidas antiguas solo se dibujan si alguna pesada las tiene.
+  const graficos = MEDIDAS.filter((m) => !m.antigua || pesadas.some((x) => x[m.k] != null))
+  const hayAlgo = PEDIDAS.some((m) => w[m.k] != null)
 
   const guardar = async () => {
     setGuardando(true)
@@ -77,9 +93,9 @@ export function Peso() {
               <input type="datetime-local" max={todayStr() + 'T23:59'} value={`${w.dia}T${w.hora || '00:00'}`}
                 onChange={(e) => { const [d, h] = e.target.value.split('T'); if (d) setW({ ...w, dia: d, hora: h || null }) }} />
             </Field>
-            {MEDIDAS.map((m) => (
-              <Field key={m.k} label={m.campo}>
-                <input type="number" inputMode="decimal" step={0.1} min={0} value={w[m.k] ?? ''} onChange={(e) => setW({ ...w, [m.k]: e.target.value === '' ? null : Number(e.target.value) })} />
+            {PEDIDAS.map((m) => (
+              <Field key={m.k} label={m.campo} hint={m.k === 'visceral' ? (w.visceral != null && w.visceral >= 1 ? `Nivel ${lecturaVisceral(w.visceral)} según la báscula. ` : '') + m.ayuda : undefined}>
+                <input type="number" inputMode={m.paso === 1 ? 'numeric' : 'decimal'} step={m.paso ?? 0.1} min={0} max={m.max} value={w[m.k] ?? ''} onChange={(e) => setW({ ...w, [m.k]: e.target.value === '' ? null : Number(e.target.value) })} />
               </Field>
             ))}
           </div>
@@ -92,10 +108,10 @@ export function Peso() {
       ) : (
         <button type="button" className="btn sm secondary" onClick={() => setAbierto(true)}>+ Nueva pesada</button>
       )}
-      <p className="muted small">Una vez por semana, el mismo día y en las mismas condiciones.</p>
+      <p className="muted small">Una vez por semana, el mismo día y en las mismas condiciones. Se apunta lo que va enseñando la báscula, en su orden: peso, BMI, FAT, MUSCLE y V.FAT. La grasa visceral va por niveles: de 1 a 9 normal, de 10 a 14 alto y de 15 a 30 muy alto (manual de la báscula).</p>
 
       <div className="charts">
-        {MEDIDAS.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.unidad} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} />)}
+        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} />)}
       </div>
 
       {pesadas.length > 0 && (
