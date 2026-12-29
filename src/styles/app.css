@@ -344,6 +344,9 @@ fieldset.sint { border: 0; padding: 0; margin: 0; min-width: 0; }
 .minichart .notas li.verde .ico { background: var(--green); color: #fff; }
 .minichart .notas li.rojo { color: var(--red); font-weight: 600; }
 .minichart .notas li.rojo .ico { background: var(--red); color: #fff; }
+.minichart .influyo { color: var(--amber-text); margin-top: .15rem; }
+.row.factores { flex-wrap: wrap; gap: .4rem; }
+.leyenda-peso .ambar { color: var(--amber-text); font-weight: 600; }
 .leyenda-peso .verde { color: var(--green); font-weight: 600; }
 .leyenda-peso .rojo { color: var(--red); font-weight: 600; }
 .row.franja { flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
