@@ -45,6 +45,7 @@ const PEDIDAS = MEDIDAS.filter((m) => !m.antigua)
 export const FACTORES: { id: string; nombre: string }[] = [
   { id: 'enfermedad', nombre: 'Gripe o infección' },
   { id: 'come_menos', nombre: 'He comido menos' },
+  { id: 'sin_batido', nombre: 'Sin batido hiperproteico' },
   { id: 'nauseas', nombre: 'Náuseas' },
   { id: 'diarrea', nombre: 'Diarrea o vómitos' },
   { id: 'estres', nombre: 'Estrés' },
