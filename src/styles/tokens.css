@@ -53,6 +53,7 @@
   --radius: 16px;          /* tarjeta */
   --r-control: 10px;       /* botón y campo */
   /* Letra: seis tamaños con nombre (0.51.0). */
+  --fs-gigante: 4.5rem;   /* 0.57.0: solo la cifra principal de una pantalla de la línea nueva (anillo del cubo, media de la semana) */
   --fs-cifra: 2.125rem; --fs-titulo: 1.75rem; --fs-seccion: 1.25rem; --fs-cuerpo: 1rem; --fs-sec: .875rem; --fs-min: .75rem;
   /* Zona pulsable: 48 px siempre que quepa; 44 como mínimo. */
   --toque: 48px; --toque-min: 44px;

@@ -18,7 +18,8 @@ import { cuboDesdeSignos, type SintDia } from '../sintomas/logica'
 import { useGrupos } from '../sintomas/useGrupos'
 import { mediaSemana, SENALES, sintomasDe, totalCubo, uno, type Dias, type SamaCfg, type SamaDia } from './logica'
 import { Semana } from './Semana'
-import { Ico } from '../../components/Icono'
+import { Icono } from '../../components/Icono'
+import { Bloque } from '../../components/Ayuda'
 
 type Hoja = 'cubo' | 'semana' | 'patron'
 const HOJAS: [Hoja, string][] = [['cubo', 'Cubo'], ['semana', 'Semana']]
@@ -30,26 +31,33 @@ export default function Sama() {
   const date = useParams().date ?? todayStr()
   const [hoja, setHoja] = useState<Hoja>(ultima)
   return (
-    <div>
+    <div className="nl">
       <h1>SAMA</h1>
-      <nav className="hojas sama-hojas" role="tablist" aria-label="Hojas de SAMA">
-        {HOJAS.map(([k, l]) => <button type="button" role="tab" key={k} aria-selected={hoja === k} className={'hoja' + (hoja === k ? ' on' : '')} onClick={() => { ultima = k; setHoja(k) }}>{l}</button>)}
+      <nav className="nl-hojas" role="tablist" aria-label="Hojas de SAMA">
+        {HOJAS.map(([k, l]) => <button type="button" role="tab" key={k} aria-selected={hoja === k} className={hoja === k ? 'on' : ''} onClick={() => { ultima = k; setHoja(k) }}>{l}</button>)}
       </nav>
       {hoja === 'semana' ? <Semana date={date} /> : <Cubo date={date} />}
     </div>
   )
 }
 
-function Dibujo({ total }: { total: number | null }) {
-  const t = total ?? 0
+const LARGO = 2 * Math.PI * 84
+/** Anillo del cubo (0.57.0): un tramo por síntoma, con su color; el hueco es lo que falta hasta 30. */
+function Anillo({ partes, total, pendiente }: { partes: number[]; total: number | null; pendiente: boolean }) {
+  let desde = 0
   return (
-    <svg className={'sama-cubo ' + (t >= 20 ? 'alto' : t >= 10 ? 'medio' : 'bajo')} viewBox="0 0 140 150" role="img" aria-label={total == null ? 'Cubo sin puntuar' : `Cubo: ${total} de 30`}>
-      <defs><clipPath id="sama-cubo"><path d="M14 34 L126 34 L110 142 L30 142 Z" /></clipPath></defs>
-      <path className="asa" d="M22 34 C22 -4 118 -4 118 34" />
-      <path className="fondo" d="M14 34 L126 34 L110 142 L30 142 Z" />
-      <rect className="nivel" x="0" y={142 - (108 * t) / 30} width="140" height="150" clipPath="url(#sama-cubo)" />
-      <path className="borde" d="M14 34 L126 34 L110 142 L30 142 Z" />
-    </svg>
+    <div className="nl-anillo">
+      <svg viewBox="0 0 200 200" role="img" aria-label={total == null ? 'Cubo sin puntuar' : `Cubo: ${total} de 30`}>
+        <circle className="aro" cx="100" cy="100" r="84" />
+        {partes.map((v, i) => {
+          const largo = (v / 30) * LARGO
+          const c = <circle key={i} className={'tramo t' + (i + 1)} cx="100" cy="100" r="84" strokeDasharray={`${Math.max(0, largo - (v ? 3 : 0))} ${LARGO}`} strokeDashoffset={-desde} />
+          desde += largo
+          return c
+        })}
+      </svg>
+      <div><strong>{total ?? '—'}</strong><span>de 30{pendiente ? ' · sin guardar' : ''}</span></div>
+    </div>
   )
 }
 
@@ -98,87 +106,70 @@ function Cubo({ date }: { date: string }) {
     <>
       <DateNav date={date} base="/sama" sub={estado} />
       {state === 'error' && <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>}
-      <button type="button" className="btn block sama-episodio" onClick={() => { abrirEnEpisodio(); nav('/disautonomia') }}>Tengo un episodio ahora ›</button>
-      <fieldset className="sint" disabled={state === 'cargando' || !cfg}>
-        <div className="card sint-grupo">
-          <h3><Ico n="amanecer" /> Al despertar</h3>
-          <div className="row between">
-            <span>¿Descansada?</span>
-            <div className="seg sama-sino" role="group" aria-label="¿Me he despertado descansada?">
-              {([[true, 'Sí'], [false, 'No']] as const).map(([v, l]) => <button type="button" key={l} className={d.descansada === v ? 'on' : ''} aria-pressed={d.descansada === v} onClick={() => set({ descansada: d.descansada === v ? null : v })}>{l}</button>)}
-            </div>
+      <button type="button" className="nl-episodio" onClick={() => { abrirEnEpisodio(); nav('/disautonomia') }}>Tengo un episodio ahora ›</button>
+      <fieldset className="sint nl-campos" disabled={state === 'cargando' || !cfg}>
+        <Bloque titulo="¿Has descansado?" ayuda="Cómo te has levantado esta mañana, sin pensarlo mucho. Sirve para cruzar el descanso con el cubo de la noche.">
+          <div className="nl-sino" role="group" aria-label="¿Me he despertado descansada?">
+            {([[true, 'Sí', 'sol'], [false, 'No', 'luna']] as const).map(([v, l, ico]) => <button type="button" key={l} className={d.descansada === v ? 'on' : ''} aria-pressed={d.descansada === v} onClick={() => set({ descansada: d.descansada === v ? null : v })}><Icono n={ico} /><span>{d.descansada === v ? '✓ ' : ''}{l}</span></button>)}
           </div>
-        </div>
+        </Bloque>
 
-        <div className="card sint-grupo">
-          <h3><Ico n="sama" /> Cómo está mi cubo esta noche</h3>
-          <div className="sama-total">
-            <Dibujo total={total ?? totalLeido} />
-            <div>
-              <div><strong className="sama-num">{total ?? totalLeido ?? '—'}</strong> <span className="muted">/ 30{total == null && totalLeido != null ? ' · sin guardar' : ''}</span></div>
-              <div className="muted small">{faltan > 0 && faltan < 3 ? `Falta${faltan > 1 ? 'n' : ''} ${faltan} por puntuar. ` : ''}{antes?.media != null ? <>Media de la semana anterior: <strong>{uno(antes.media)}</strong></> : 'Semana anterior sin puntuar'}</div>
-            </div>
-          </div>
-          {sinGuardar && (
-            <div className="sama-auto" style={{ marginBottom: '.6rem' }}>
-              <strong>Leído de Signos y síntomas</strong>
-              <span className="muted small">{leido.filter((p) => p.enlazado).map((p) => `${p.n}: ${valor(p.n) ?? (p.v == null ? 'falta su intensidad' : p.v)}`).join(' · ')}. Lo que no está marcado allí cuenta 0. Puedes cambiarlo abajo antes de guardar.</span>
-              <button type="button" className="btn block" style={{ marginTop: '.5rem' }} disabled={!completo} onClick={guardarLeido}>Guardar el cubo de esta noche</button>
-              {!completo && <span className="muted small" style={{ display: 'block' }}>Falta una intensidad: ponla en <Link to={'/signos/' + date}>Signos y síntomas</Link> o con la barra de abajo.</span>}
-            </div>
-          )}
-          {sintomas.map((s) => {
+        <Bloque titulo="Tu cubo" ayuda="Tres síntomas, de 0 (nada) a 10 (lo peor). La suma es el cubo de esta noche, sobre 30. Lo marcado en Signos y síntomas llega ya puesto, y se guarda cuando tú lo confirmas.">
+          <Anillo partes={sintomas.map((s) => valor(s) ?? propuesto(s) ?? 0)} total={total ?? totalLeido} pendiente={total == null && totalLeido != null} />
+          <p className="nl-sub centro">{faltan > 0 && faltan < 3 ? `Falta${faltan > 1 ? 'n' : ''} ${faltan} por puntuar. ` : ''}{antes?.media != null ? <>Media de la semana anterior: <strong>{uno(antes.media)}</strong></> : 'Semana anterior sin puntuar'}</p>
+          {sintomas.map((s, i) => {
             const v = valor(s) ?? propuesto(s)
+            const deSignos = valor(s) == null && propuesto(s) != null
             return (
-              <div className="sama-sintoma" key={s}>
-                <div className="row between"><strong>{s}</strong><strong className="sama-v">{v ?? '—'}</strong></div>
-                <div className="sama-linea">
-                  <button type="button" aria-label={`Bajar ${s}`} onClick={() => poner(s, (v ?? 0) - 1)}>−</button>
-                  <input type="range" min={0} max={10} step={1} aria-label={s} aria-valuetext={v == null ? 'Sin puntuar' : String(v)} value={v ?? 0} onChange={(e) => poner(s, Number(e.target.value))} />
-                  <button type="button" aria-label={`Subir ${s}`} onClick={() => poner(s, (v ?? 0) + 1)}>+</button>
+              <div className={'nl-sintoma t' + (i + 1)} key={s}>
+                <div className="nl-sintoma-cab"><span><i />{s}{deSignos && <small> · de Signos y síntomas</small>}</span><strong>{v ?? '—'}</strong></div>
+                <div className="nl-puntos">
+                  <div aria-hidden="true">{Array.from({ length: 11 }, (_, k) => <i key={k} className={v != null && k <= v ? (k === 0 && v > 0 ? 'cero' : 'on') : ''} />)}</div>
+                  <input type="range" min={0} max={10} step={1} aria-label={s} aria-valuetext={v == null ? 'Sin puntuar' : String(v)} value={v ?? 0}
+                    onChange={(e) => poner(s, Number(e.target.value))} onClick={(e) => { if (valor(s) == null) poner(s, Number(e.currentTarget.value)) }} />
                 </div>
               </div>
             )
           })}
-          <p className="muted small">0 nada · 10 lo peor. Para marcar un 0, toca −.</p>
-        </div>
+          <p className="nl-sub">Toca o arrastra sobre los puntos: el primero es 0 (nada) y el último, 10 (lo peor).</p>
+          {sinGuardar && <>
+            <button type="button" className="nl-boton" disabled={!completo} onClick={guardarLeido}>Guardar la noche</button>
+            {!completo && <p className="nl-sub">Falta una intensidad: ponla en <Link to={'/signos/' + date}>Signos y síntomas</Link> o en los puntos de arriba.</p>}
+          </>}
+        </Bloque>
 
-        <div className="card sint-grupo">
-          <h3><Ico n="nota" /> Mi día</h3>
-          {/* Estrés (0.52.0): arriba, el que mide Oura; debajo, el que ella percibe (1 a 5), como hasta ahora. */}
-          <div className="field"><span>Estrés del día</span>
-            <div className="sama-auto">
+        <Bloque titulo="Mi día" ayuda="El estrés de Oura es lo que mide el anillo; el tuyo, lo que has sentido, de 1 (nada) a 5 (muchísimo). Los dos se guardan: uno no sustituye al otro. Las señales con casilla en Signos y síntomas se leen de allí.">
+          <div className="nl-par">
+            <div>
+              <span className="nl-rotulo">Estrés según Oura</span>
               {hayEstres ? <>
-                <strong>{est?.resumen ? RESUMEN_ESTRES[est.resumen] ?? 'Sin resumen todavía' : 'Sin resumen todavía'}</strong>
-                <span className="muted small">{[est?.alto_min != null && `${horas(est.alto_min)} de estrés alto`, est?.recuperacion_min != null && `${horas(est.recuperacion_min)} de recuperación`].filter(Boolean).join(' · ')}{' · medido por Oura'}</span>
-              </> : <span className="muted small">Oura todavía no tiene el estrés de este día.</span>}
+                <strong className="nl-dato">{est?.resumen ? RESUMEN_ESTRES[est.resumen] ?? 'Sin resumen' : 'Sin resumen'}</strong>
+                <span className="nl-sub">{[est?.alto_min != null && `${horas(est.alto_min)} en estrés alto`, est?.recuperacion_min != null && `${horas(est.recuperacion_min)} de recuperación`].filter(Boolean).join(' · ')}</span>
+              </> : <span className="nl-sub">Oura todavía no lo tiene.</span>}
             </div>
-            <div className="muted small" style={{ marginTop: '.5rem' }}>Cómo lo he sentido yo</div>
-            <div className="seg" role="group" aria-label="Estrés que he sentido, de 1 a 5">
-              {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={d.estres === n ? 'on' : ''} aria-pressed={d.estres === n} onClick={() => set({ estres: d.estres === n ? null : n })}>{n}</button>)}
-            </div>
-            <div className="muted small">1 nada · 5 muchísimo</div>
-          </div>
-          {/* Señales (0.52.0): las que tienen su casilla en Signos y síntomas se leen de allí; aquí solo se marcan las que no la tienen. */}
-          <div className="field"><span>Señales de hoy</span>
-            <div className="sama-auto">
-              <strong>{leidas.length ? leidas.map((o) => o.t).join(' · ') : 'Ninguna marcada hoy'}</strong>
-              <span className="muted small">De {SENALES.filter((o) => o.en.length).map((o) => o.t.toLowerCase()).join(', ')}. Se marcan en <Link to={'/signos/' + date}>Signos y síntomas</Link>.</span>
-            </div>
-            <div className="chips" style={{ marginTop: '.5rem' }}>
-              {SENALES.filter((o) => !o.en.length).map((o) => {
-                const on = !!d.senales?.includes(o.id)
-                return <button type="button" key={o.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                  onClick={() => set((a) => ({ senales: a.senales?.includes(o.id) ? a.senales.filter((x) => x !== o.id) : [...(a.senales ?? []), o.id] }))}>{o.t}</button>
-              })}
+            <div className="nl-sentido">
+              <span className="nl-rotulo">Cómo lo he sentido yo</span>
+              <button type="button" className={d.estres ? 'on' : ''} aria-label={`Estrés que he sentido: ${d.estres ?? 'sin marcar'}. Toca para subir, de 1 a 5`} onClick={() => set({ estres: !d.estres ? 1 : d.estres >= 5 ? null : d.estres + 1 })}>{d.estres ?? '–'}</button>
+              <span className="nl-sub">toca para subir · de 1 a 5</span>
             </div>
           </div>
-          <label className="field"><span>¿Algo nuevo hoy?</span>
+          <span className="nl-rotulo">Señales de hoy</span>
+          <div className="nl-chips">
+            {SENALES.map((o) => {
+              const leida = leidas.includes(o)
+              if (o.en.length) return leida ? <span key={o.id} className="on">✓ {o.t}</span> : null
+              const on = !!d.senales?.includes(o.id)
+              return <button type="button" key={o.id} className={on ? 'on' : ''} aria-pressed={on}
+                onClick={() => set((a) => ({ senales: a.senales?.includes(o.id) ? a.senales.filter((x) => x !== o.id) : [...(a.senales ?? []), o.id] }))}>{on ? '✓ ' : ''}{o.t}</button>
+            })}
+          </div>
+          <p className="nl-sub">El resto se marca en <Link to={'/signos/' + date}>Signos y síntomas</Link> y aparece aquí.</p>
+          <label className="nl-campo"><span className="nl-rotulo">¿Algo nuevo hoy?</span>
             <input type="text" placeholder="Alimento, producto, lugar o dosis" value={d.nuevo ?? ''} onChange={(e) => set({ nuevo: e.target.value || null })} /></label>
-          {/* «Una línea» se retira en la 0.52.0: solo se enseña en los días que ya la tienen escrita. */}
-          {!!d.linea && <label className="field"><span>Una línea</span>
+          {/* «Una línea» se retiró en la 0.52.0: solo se enseña en los días que ya la tienen escrita. */}
+          {!!d.linea && <label className="nl-campo"><span className="nl-rotulo">Una línea</span>
             <input type="text" value={d.linea ?? ''} onChange={(e) => set({ linea: e.target.value || null })} /></label>}
-        </div>
+        </Bloque>
       </fieldset>
       <Solo date={date} />
       <Section title="Cambiar mis tres síntomas">
@@ -220,16 +211,15 @@ function Solo({ date }: { date: string }) {
   const h = nutri && otros.n ? diaH(nutri, otros.n, () => []) : null
   const entreno = (oura?.entrenos ?? []).reduce((n, x) => n + x.min, 0)
   const act = otros.e?.actividades?.filter((x) => x.que?.trim()).length ?? 0
-  const datos: [string, string, string][] = [
-    ['Día del ciclo', dia != null ? String(dia) : '—', 'Ciclo menstrual'],
-    ['Sueño', sue != null ? `${Math.floor(sue / 60)} h ${String(Math.round(sue % 60)).padStart(2, '0')}` : '—', 'Oura'],
-    ['Histamina', h?.tomas ? NOMBRE_COLOR[h.color] : '—', 'Nutrición'],
-    ['Ejercicio', entreno ? `${Math.round(entreno)} min` : act ? `${act} ${act === 1 ? 'actividad' : 'actividades'}` : '—', entreno ? 'Oura' : 'Ejercicio'],
+  const datos: [string, string, string, string][] = [
+    ['Día del ciclo', dia != null ? String(dia) : '—', 'Ciclo menstrual', 'calendario'],
+    ['Sueño', sue != null ? `${Math.floor(sue / 60)} h ${String(Math.round(sue % 60)).padStart(2, '0')}` : '—', 'Oura', 'luna'],
+    ['Histamina', h?.tomas ? NOMBRE_COLOR[h.color] : '—', 'Nutrición', 'plato'],
+    ['Ejercicio', entreno ? `${Math.round(entreno)} min` : act ? `${act} ${act === 1 ? 'actividad' : 'actividades'}` : '—', entreno ? 'Oura' : 'Ejercicio', 'ejercicio'],
   ]
   return (
-    <div className="card accent">
-      <h3 className="sama-h">Esto se rellena solo</h3>
-      <div className="grid2">{datos.map(([t, v, de]) => <div className="sama-dato" key={t}><span className="muted small">{t}</span><strong>{v}</strong><span className="muted small">{de}</span></div>)}</div>
-    </div>
+    <Bloque titulo="Se rellena solo" ayuda="Vienen de Ciclo menstrual, Oura, Nutrición y Ejercicio. Aquí solo se leen, para verlos junto al cubo.">
+      <div className="nl-solo">{datos.map(([t, v, de, ico]) => <div key={t}><Icono n={ico} /><strong>{v}</strong><span>{t}</span><small>{de}</small></div>)}</div>
+    </Bloque>
   )
 }
