@@ -120,7 +120,7 @@ export function Peso() {
         <div className="row franja">
           <span className="small">Franja de edad, para leer grasa y músculo:</span>
           {FRANJAS.map((f) => (
-            <button key={f.id} type="button" className={'chip' + (franja === f.id ? ' on' : '')} aria-pressed={franja === f.id} onClick={() => void setCfg({ franja: f.id })}>{franja === f.id ? '✓ ' : ''}{f.nombre}</button>
+            <button key={f.id} type="button" className={'chip' + (franja === f.id ? ' on' : '')} aria-pressed={franja === f.id} onClick={() => void setCfg({ franja: f.id })}>{f.nombre}</button>
           ))}
         </div>
       )}
