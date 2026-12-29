@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { addDays, fmtDate, todayStr } from '../../lib/dates'
-import { listDaily } from '../../store/repo'
+import { diasAnotados, listDaily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
 import { FASES, infoDia } from '../ciclo/logica'
 import { useCiclo } from '../ciclo/useCiclo'
@@ -36,6 +36,8 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
   const [supl, setSupl] = useState<Dias<SuplDia>>([])
   const [hidra, setHidra] = useState<Dias<HidraDia>>([])
   const [error, setError] = useState('')
+  /** Días con algo anotado a mano: en los demás, los suplementos habituales no se dan por tomados (0.54.0). */
+  const [anotados, setAnotados] = useState<Set<string>>(new Set())
   const [cfgSint] = useSettings<SintCfg>('sintomas')
   const [cfgSupl] = useSettings<SuplCfg>('suplementos')
   const [cfgHidra] = useSettings<HidraCfg>('hidratacion')
@@ -43,8 +45,8 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
 
   useEffect(() => {
     let vivo = true
-    Promise.all([listDaily<SintDia>('sintomas', desde, hasta), listDaily<SuplDia>('suplementos', desde, hasta), listDaily<HidraDia>('hidratacion', desde, hasta)]).then(
-      ([a, b, c]) => { if (vivo) { setSint(a); setSupl(b); setHidra(c); setError('') } },
+    Promise.all([listDaily<SintDia>('sintomas', desde, hasta), listDaily<SuplDia>('suplementos', desde, hasta), listDaily<HidraDia>('hidratacion', desde, hasta), diasAnotados(desde, hasta)]).then(
+      ([a, b, c, an]) => { if (vivo) { setSint(a); setSupl(b); setHidra(c); setAnotados(an); setError('') } },
       (e: Error) => { if (vivo) setError(e.message) },
     )
     return () => { vivo = false }
@@ -108,7 +110,7 @@ export default function Informe({ especialistas, preguntas, onClose }: { especia
   const diasSupl: string[] = []
   for (let d = desde; d <= hasta && d <= todayStr(); d = addDays(d, 1)) diasSupl.push(d)
   const conAuto = productos.some((p) => !!p.auto)
-  const cumpl = diasSupl.map((d) => cumplimiento(cfgSupl?.lista ?? [], suplDe.get(d) ?? {}, d)).filter((c) => c.marcadas > 0 && c.pautadas > 0)
+  const cumpl = diasSupl.filter((d) => suplDe.has(d) || anotados.has(d)).map((d) => cumplimiento(cfgSupl?.lista ?? [], suplDe.get(d) ?? {}, d)).filter((c) => c.marcadas > 0 && c.pautadas > 0)
 
   // Hidratación
   const litros = hidra.map((d) => total(d.value)).filter((t) => t > 0)

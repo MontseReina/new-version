@@ -22,7 +22,7 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 // ---------- Modo demostración: memoria + almacenamiento del navegador ----------
 interface DemoState { settings: Obj; daily: { [key: string]: Obj }; entries?: Entry[] }
 // La clave cambia con cada demostración para no arrastrar datos de una anterior.
-const DEMO_KEY = 'new-version-demo-0540-cubo-2'
+const DEMO_KEY = 'new-version-demo-0540-cubo-3'
 let demoState: DemoState | null = null
 function demo(): DemoState {
   if (demoState) return demoState
@@ -185,4 +185,13 @@ export async function counts(): Promise<{ definitions: number; entries: number }
   if (d.error) throw new Error(d.error.message)
   if (e.error) throw new Error(e.error.message)
   return { definitions: d.count ?? 0, entries: e.count ?? 0 }
+}
+
+/** Registros diarios que se rellenan a mano. Los que llegan solos (Oura, reloj, descanso) no cuentan. */
+const A_MANO = ['sintomas', 'nutricion', 'hidratacion', 'suplementos', 'sama', 'ciclo', 'nurosym', 'ejercicio', 'emocional', 'biohacking']
+/** Días del periodo con algo anotado a mano en la app (0.54.0). Un día que no está aquí no se usó: no cuenta ni a
+ *  favor ni en contra en medias, objetivos e informes. */
+export async function diasAnotados(fromDay: string, toDay: string): Promise<Set<string>> {
+  const todo = await Promise.all(A_MANO.map((m) => listDaily(m, fromDay, toDay)))
+  return new Set(todo.flat().filter((d) => d.value && Object.keys(d.value).length > 0).map((d) => d.day))
 }

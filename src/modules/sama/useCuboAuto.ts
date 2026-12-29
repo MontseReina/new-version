@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { addDays, todayStr } from '../../lib/dates'
-import { listDaily, saveDaily } from '../../store/repo'
+import { diasAnotados, listDaily, saveDaily } from '../../store/repo'
 import { useDaily, type SaveState } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
 import type { SintDia } from '../sintomas/logica'
@@ -40,12 +40,12 @@ export function useCierreCubo() {
     cerrando = true
     void (async () => {
       try {
-        const [s, m] = await Promise.all([listDaily<SintDia>('sintomas', desde, hasta), listDaily<SamaDia>('sama', desde, hasta)])
+        const [s, m, usados] = await Promise.all([listDaily<SintDia>('sintomas', desde, hasta), listDaily<SamaDia>('sama', desde, hasta), diasAnotados(desde, hasta)])
         const sint = new Map(s.map((x) => [x.day, x.value]))
         const sama = new Map(m.map((x) => [x.day, x.value]))
         for (let day = desde; day <= hasta; day = addDays(day, 1)) {
           const d = sama.get(day) ?? {}
-          const c = cuboAuto(d, sint.get(day) ?? {}, todos, cfg, true)
+          const c = cuboAuto(d, sint.get(day) ?? {}, todos, cfg, true, usados.has(day))
           if (c) await saveDaily('sama', day, { ...d, ...c })
         }
         cerradoHasta = hoy

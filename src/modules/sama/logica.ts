@@ -30,12 +30,12 @@ export const sintomasDelDia = (d: SamaDia, c: SamaCfg | null) => (d.cubo?.length
 /** Cubo al día con Signos y síntomas (0.54.0): lo marcado allí con intensidad manda; si hay algo marcado, lo que no lo está
  *  cuenta 0; lo puntuado a mano en SAMA se respeta. Devuelve el cambio que hay que guardar, o `null` si ya está al día.
  *  `cerrado` (0.54.0): el día ya pasó las 12 de la noche; lo que no esté marcado cuenta 0 aunque no haya nada marcado,
- *  siempre que ese día se usara la app (hay algo en su registro de síntomas o en el de SAMA): un día sin abrirla no se
+ *  siempre que ese día se usara la app (`anotado`: algo anotado a mano en cualquier área; sin ese dato, en síntomas o en SAMA): un día sin abrirla no se
  *  inventa. Una casilla marcada sin intensidad no se convierte en 0: ese día queda sin puntuar. */
-export function cuboAuto(d: SamaDia, sint: SintDia, grupos: Grupo[], c: SamaCfg | null, cerrado = false): { cubo: Punto[] | null; auto: string[] | null } | null {
+export function cuboAuto(d: SamaDia, sint: SintDia, grupos: Grupo[], c: SamaCfg | null, cerrado = false, anotado?: boolean): { cubo: Punto[] | null; auto: string[] | null } | null {
   const antes = d.auto ?? []
   const leido = cuboDesdeSignos(sint, grupos, sintomasDelDia(d, c))
-  const usado = Object.keys(sint).length > 0 || Object.keys(d).length > 0
+  const usado = anotado ?? (Object.keys(sint).length > 0 || Object.keys(d).length > 0)
   const hay = leido.some((p) => p.de.length > 0 && p.v != null) || (cerrado && usado)
   if (!hay && !antes.length) return null
   const cubo: Punto[] = []

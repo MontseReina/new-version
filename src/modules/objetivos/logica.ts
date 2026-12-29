@@ -38,6 +38,8 @@ export interface Datos {
   descanso: Map<string, DescansoDia>
   /** Registro de Disautonomía de cada día: la toma «Al levantarme» da la hora de levantarse (desde la 0.24.0). */
   sint?: Map<string, SintDia>
+  /** Días con algo anotado a mano en la app (0.54.0): en los demás, los suplementos habituales no se dan por tomados. */
+  anotados?: Set<string>
   /** Menú de cada día (según el ciclo o el menú fijado), para las kilocalorías previstas. */
   menuDia?: (day: string) => MenuHoy | null
 }
@@ -144,7 +146,7 @@ export function objetivosDe(lunes: string, D: Datos): Objetivo[] {
   let hechas = 0, pautadas = 0
   const supl = dias.map((d): Marca => {
     const x = D.supl.get(d)
-    if (d > D.hoy || (!x && d !== D.hoy && !hayAuto(lista, d))) return 'nada'
+    if (d > D.hoy || (!x && d !== D.hoy && (!hayAuto(lista, d) || (D.anotados != null && !D.anotados.has(d))))) return 'nada'
     const c = cumplimiento(lista, x ?? {}, d)
     if (!c.pautadas) return 'nada'
     hechas += c.hechas; pautadas += c.pautadas

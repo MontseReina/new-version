@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDays, fmtDate, nowHM, todayStr, weekStart } from '../../lib/dates'
-import { listDaily } from '../../store/repo'
+import { diasAnotados, listDaily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
 import type { HidraCfg, HidraDia } from '../hidratacion/logica'
 import { infoDia } from '../ciclo/logica'
@@ -17,7 +17,7 @@ const DICE: { [k in Marca]: string } = { ok: 'cumplido', no: 'no cumplido', parc
 const pct = (x: number) => Math.round(x * 100) + ' %'
 const color = (x: number) => ({ ok: 'verde', parcial: 'amarillo', no: 'rojo' })[grado(x)]
 
-type Semana = { nutri: Map<string, NutriDia>; hidra: Map<string, HidraDia>; supl: Map<string, SuplDia>; descanso: Map<string, DescansoDia>; sint: Map<string, SintDia> }
+type Semana = { nutri: Map<string, NutriDia>; hidra: Map<string, HidraDia>; supl: Map<string, SuplDia>; descanso: Map<string, DescansoDia>; sint: Map<string, SintDia>; anotados: Set<string> }
 const mapa = <T,>(r: { day: string; value: T }[]) => new Map(r.map((x) => [x.day, x.value]))
 
 /** Objetivos de la semana (pilar Evaluaciones): los objetivos de cumplimiento de la semana (de lunes a domingo), con un recuadro por día. */
@@ -44,7 +44,8 @@ export function Portada() {
       listDaily<SuplDia>('suplementos', lunes, fin),
       listDaily<DescansoDia>('descanso', lunes, fin),
       listDaily<SintDia>('sintomas', lunes, fin),
-    ]).then(([n, h, s, d, si]) => alive && setSem({ nutri: mapa(n), hidra: mapa(h), supl: mapa(s), descanso: mapa(d), sint: mapa(si) }), () => {})
+      diasAnotados(lunes, fin),
+    ]).then(([n, h, s, d, si, an]) => alive && setSem({ nutri: mapa(n), hidra: mapa(h), supl: mapa(s), descanso: mapa(d), sint: mapa(si), anotados: an }), () => {})
     return () => { alive = false }
   }, [lunes])
 
