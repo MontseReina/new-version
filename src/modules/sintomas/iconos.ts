@@ -46,6 +46,24 @@ const OPCION: Regla[] = [
   [/pelvi|vulva|libido|deseo/, 'sintomas', 'dolor'],
   [/dolor|molestia/, 'rayo', 'dolor'],
 ]
+/** Reglas que solo valen dentro de un grupo: la misma palabra («seca») no es lo mismo en Piel que en Cabello. */
+const EN_GRUPO: [RegExp, Regla[]][] = [
+  [/cabello|pelo/, [
+    [/cuero cabelludo.*gras|gras.*cuero/, 'cuero_graso', 'piel'],
+    [/cuero cabelludo|caspa|descama/, 'cuero_seco', 'piel'],
+    [/bonito|brill|suave/, 'brillo', 'calma'],
+    [/sec[oa]|aspero|quebradiz/, 'cabello_seco', 'piel'],
+    [/encresp|rizad|frizz/, 'cabello_rizo', 'piel'],
+    [/caida|cae/, 'cabello_caida', 'dolor'],
+    [/gras/, 'cuero_graso', 'piel'],
+  ]],
+  [/piel/, [
+    [/acne|granit|espinilla/, 'piel_puntos', 'dolor'],
+    [/sec[oa]|tirante|descama/, 'piel_grietas', 'piel'],
+    [/gras|brillo/, 'piel_grasa', 'piel'],
+    [/comezon|picor|pica/, 'picor', 'dolor'],
+  ]],
+]
 const GRUPO: Regla[] = [
   [/energia/, 'bateria', 'calma'],
   [/neuro/, 'cerebro', 'neuro'],
@@ -67,5 +85,8 @@ const busca = (rs: Regla[], t: string): IconoSintoma | null => {
 
 /** Icono de una casilla; null si ni la opción ni su grupo dicen nada reconocible (sale solo el nombre). */
 export function iconoOpcion(grupo: { id: string; nombre: string }, opcion: string): IconoSintoma | null {
-  return busca(OPCION, norma(opcion)) ?? busca(GRUPO, norma(grupo.id + ' ' + grupo.nombre))
+  const g = norma(grupo.id + ' ' + grupo.nombre)
+  const o = norma(opcion)
+  const propias = EN_GRUPO.find(([re]) => re.test(g))?.[1] ?? []
+  return busca(propias, o) ?? busca(OPCION, o) ?? busca(GRUPO, g)
 }

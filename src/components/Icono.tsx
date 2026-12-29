@@ -91,6 +91,17 @@ const TRAZOS: { [k: string]: ReactNode } = {
   cara_nausea: <><circle cx="12" cy="12" r="9" /><path d="M8 15.500c1.3-1.5 2.7 1.5 4 0s2.7 1.5 4 0M8.5 9.500l1.5 1M15.5 9.500l-1.5 1" /></>,
   hinchazon: <><circle cx="12" cy="12" r="5" /><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.5 12H22M5 5l1.8 1.800M17.2 17.200L19 19M19 5l-1.8 1.800M6.8 17.200L5 19" /></>,
   burbujas: <><circle cx="8" cy="15" r="4.5" /><circle cx="16.5" cy="8.5" r="3" /><circle cx="17.5" cy="18.5" r="1.8" /><circle cx="8.5" cy="5.5" r="1.5" /></>,
+  // Piel y cabello: un dibujo distinto por casilla
+  piel_puntos: <><circle cx="12" cy="12" r="9" /><g fill="currentColor"><circle cx="9" cy="9.5" r="1.2" /><circle cx="14.5" cy="8.5" r="1.2" /><circle cx="12" cy="13.5" r="1.2" /><circle cx="8" cy="15" r="1.2" /><circle cx="16" cy="14.5" r="1.2" /></g></>,
+  piel_grietas: <><circle cx="12" cy="12" r="9" /><path d="M12 3l-2 5 3 3-2 4 2 6M10 8L5.5 9M13 11l5.5-1.500M11 15l-4.5 2" /></>,
+  piel_grasa: <><path d="M10 6s5.5 6 5.5 10a5.5 5.5 0 0 1-11 0C4.5 12 10 6 10 6z" /><path d="M18.5 2.500v5M16 5h5" /></>,
+  picor: <path d="M5 18.500L12.5 5M10 20.500L17.5 7M15.5 21l4.5-8" />,
+  brillo: <path d="M12 3l2.2 6.800L21 12l-6.8 2.2L12 21l-2.2-6.800L3 12l6.8-2.2z" />,
+  cabello_seco: <path d="M6 3v18M12 3v18M18 3v18" strokeDasharray="3 2.6" />,
+  cabello_rizo: <path d="M4.5 3l3 3-3 3 3 3-3 3 3 3-3 3M10.5 3l3 3-3 3 3 3-3 3 3 3-3 3M16.5 3l3 3-3 3 3 3-3 3 3 3-3 3" />,
+  cabello_caida: <path d="M8 3c-2 3.5 2 5.5 0 9s2 5.5 0 9M16.5 5v12M13 13.500l3.5 3.5 3.5-3.5" />,
+  cuero_graso: <><path d="M3 20.500a9 9 0 0 1 18 0" /><path d="M12 2.500s2.8 3 2.8 5a2.8 2.8 0 0 1-5.6 0c0-2 2.8-5 2.8-5z" fill="currentColor" /></>,
+  cuero_seco: <><path d="M3 20.500a9 9 0 0 1 18 0" /><path d="M7 6h.01M12 3.500h.01M17 6h.01M9.5 9.500h.01M14.5 9.500h.01" strokeWidth="2.6" /></>,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
 }
 
