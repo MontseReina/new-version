@@ -92,7 +92,6 @@ export function Patron() {
       <div className="card accent">
         <h3 className="sama-h">Lo que dicen mis datos</h3>
         <p><strong>{fin.titulo}</strong> {fin.pie}</p>
-        <Link className="btn sm secondary block" to="/evaluaciones">Informe para el médico</Link>
       </div>
     </>
   )

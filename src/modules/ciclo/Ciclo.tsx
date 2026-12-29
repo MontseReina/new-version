@@ -162,7 +162,6 @@ export default function Ciclo({ date, onDate, sintDia }: { date: string; onDate:
         </p>
         {epis.lista.some((e) => e.dia === vista) && <ListaEpisodios lista={epis.lista.filter((e) => e.dia === vista)} conFecha={false} />}
         <p className="muted small">Toca un día pasado para abrir su registro; uno futuro, para ver la previsión.</p>
-        <p className="muted small">El registro de episodios de cada mes y la evaluación de tus ciclos están en Pilares → Evaluaciones.</p>
       </Plegable>
     </div>
   )

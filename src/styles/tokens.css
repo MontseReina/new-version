@@ -56,4 +56,8 @@
   --fs-cifra: 2.125rem; --fs-titulo: 1.75rem; --fs-seccion: 1.25rem; --fs-cuerpo: 1rem; --fs-sec: .875rem; --fs-min: .75rem;
   /* Zona pulsable: 48 px siempre que quepa; 44 como mínimo. */
   --toque: 48px; --toque-min: 44px;
-  --font-title: 'Cormorant Garamond', 'Aire Bold Pro', Georgia, serif;
+  /* Títulos: Aire Bold Pro, la principal del manual. El archivo no va en este repositorio (es público y la fuente es de pago):
+     hasta tener licencia web se ve en los dispositivos que la tengan instalada y, si no, la de reserva. */
+  --font-title: 'Aire Bold Pro', 'Cormorant Garamond', Georgia, serif;
+  --sobre-primario: #fff;  /* texto sobre el color principal */
+

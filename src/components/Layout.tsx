@@ -5,6 +5,7 @@ import { atrasado, porHacer, usePendientes } from '../modules/pendientes/store'
 import { BARRA } from '../secciones'
 import { DEMO } from '../store/repo'
 import { Icono } from './Icono'
+import loba from '../assets/loba.svg'
 
 export function Layout() {
   const { lista } = usePendientes()
@@ -17,7 +18,7 @@ export function Layout() {
   return (
     <div className="app">
       <header className="topbar">
-        <Link to="/" className="title" style={{ color: 'inherit', textDecoration: 'none' }}>New Version</Link>
+        <Link to="/" className="title logo" aria-label="Inicio"><img src={loba} alt="" width={40} height={40} /></Link>
         {DEMO && <span className="badge demo">Demo</span>}
         <Link to="/estado" className={'badge ' + (alerta ? 'alert' : pend.length ? 'warn' : '')} title="Pendientes" aria-label={`Pendientes: ${pend.length}`}><Icono n="pendientes" /> {pend.length}</Link>
         <Link to="/estado" state={{ calendario: true }} className={'badge ' + (cerca ? 'warn' : '')} title="Calendario: hoy y mañana" aria-label={`Eventos de hoy y de mañana: ${cerca}`}><Icono n="calendario" /> {cerca}</Link>

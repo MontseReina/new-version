@@ -1150,7 +1150,8 @@ const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]));
 const NUEVAS = /* @__PURE__ */ new Set([
 	"queso_coco",
 	"caldo_huesos",
-	"ajo_negro"
+	"ajo_negro",
+	"yogur_coco"
 ]);
 let cuenta = 0;
 const teclas = (filas, numerar = true) => filas.map(([id, emo, nombre, clase, al, extra]) => ({
@@ -1345,6 +1346,14 @@ const PASILLOS = [
 				"Queso de coco",
 				"baja",
 				void 0,
+				{ obs: "mira la etiqueta" }
+			],
+			[
+				"yogur_coco",
+				"🥥",
+				"Yogur de coco",
+				"baja",
+				"yogur_coco",
 				{ obs: "mira la etiqueta" }
 			]
 		])
@@ -2836,17 +2845,21 @@ function horaLevantarse(sint, hc, hidra) {
 }
 //#endregion
 //#region src/modules/sintomas/logica.ts
+/** Mediciones fijas del test de pie (hoja POTS) y del resto del día (hoja Hipotensión), desde la 0.27.0. */
+const MOMENTOS_TEST = ["levantarme", "poslevantarme"];
 /** Minutos del test con aviso al móvil (el de 1 y 3 minutos suena solo en la app, que está abierta). */
 const MINUTOS_AVISO_PIE = [5, 10];
-/** ¿Tiene la toma algo anotado además de la hora, el tipo y la posición (que pueden venir puestos)? */
+const esTestManana = (m) => !!m && MOMENTOS_TEST.includes(m);
+/** ¿Tiene la toma algo anotado además de la hora, el tipo, la postura y lo que ya viene puesto (en el test de la mañana, «sin hidratar»)? */
 function medidaConDatos(m) {
+	const hidratacionPuesta = !!m.hidratacion && !(m.hidratacion === "sin" && esTestManana(m.momento));
 	return [
 		m.fc,
 		m.pas,
 		m.pad,
 		m.glucosa,
 		m.spo2
-	].some((v) => v != null) || !!m.ta_no_capta || !!(m.no_medible ?? []).length || !!m.hidratacion || !!m.nota;
+	].some((v) => v != null) || !!m.ta_no_capta || !!(m.no_medible ?? []).length || hidratacionPuesta || !!m.nota;
 }
 const op = (...nombres) => nombres.map((n) => ({
 	id: slug(n),
@@ -2870,7 +2883,7 @@ const GRUPOS_DISAUTONOMIA = [
 		tipo: "varias",
 		neutra: true,
 		pagina: "disautonomia",
-		opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Náuseas", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Dolor de cuello", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
+		opciones: op("Nada hoy", "Dolor abdominal después de comer", "Saciedad precoz", "Náuseas", "Vómitos después de comer", "Disfagia", "Alivio tumbada boca arriba", "Alivio tumbada boca abajo", "Alivio tumbada sobre el lado izquierdo", "Dolor pélvico que empeora de pie", "Sangre en la orina", "Rubor o enrojecimiento", "Sofocos", "Picor", "Granitos que pican", "Habones (ronchas)", "Dermografismo (marcas al rascar)", "Congestión nasal", "Subluxación o luxación", "Dolor articular", "Dolor de cuello", "Hematomas sin golpe", "Piernas o manos moradas de pie", "Manos y pies fríos")
 	},
 	{
 		id: "signos_disautonomia",
@@ -2892,7 +2905,7 @@ const GRUPOS_DISAUTONOMIA = [
 	{
 		id: "piel",
 		nombre: "Piel",
-		ico: "🌺",
+		ico: "piel",
 		sintomas: [
 			["rubor", "Rubor o enrojecimiento"],
 			["sofoco", "Sofoco o calor"],
@@ -2905,7 +2918,7 @@ const GRUPOS_DISAUTONOMIA = [
 	{
 		id: "digestivo",
 		nombre: "Digestivo",
-		ico: "🫃",
+		ico: "digestivo",
 		sintomas: [
 			["dolor_abdominal", "Dolor abdominal o cólico"],
 			["nauseas", "Náuseas"],
@@ -2919,7 +2932,7 @@ const GRUPOS_DISAUTONOMIA = [
 	{
 		id: "cardio",
 		nombre: "Cardiovascular",
-		ico: "🫀",
+		ico: "corazon",
 		sintomas: [
 			["taquicardia", "Taquicardia o palpitaciones"],
 			["mareo", "Mareo"],
@@ -2930,7 +2943,7 @@ const GRUPOS_DISAUTONOMIA = [
 	{
 		id: "respiratorio",
 		nombre: "Respiratorio",
-		ico: "🫁",
+		ico: "aire",
 		sintomas: [
 			["congestion", "Congestión o goteo nasal"],
 			["estornudos", "Estornudos"],
@@ -2941,7 +2954,7 @@ const GRUPOS_DISAUTONOMIA = [
 	{
 		id: "neuro",
 		nombre: "Neurológico y general",
-		ico: "🧠",
+		ico: "cerebro",
 		sintomas: [
 			["cefalea", "Dolor de cabeza"],
 			["niebla", "Niebla mental"],
@@ -3051,7 +3064,7 @@ function avisosPieDe(x, campo, dePie) {
 		titulo: "Test de pie",
 		ruta: "disautonomia",
 		ttl: 180,
-		cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso 🩺`
+		cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso`
 	}));
 }
 const nombreMomento = (k) => MOMENTOS.find(([m]) => m === k)?.[1] ?? k;
@@ -3083,14 +3096,14 @@ function avisosSupl(x) {
 		if (h == null || !dentro(x.ahoraMin, h, 60)) continue;
 		const lineas = toca.map((p) => p.nombre + (p.dosis ? ` (${p.dosis})` : ""));
 		const nuevos = toca.filter((p) => empiezan.has(p.id)).map((p) => p.nombre);
-		const aviso = !nuevos.length ? "" : nuevos.length === toca.length && toca.length > 1 ? "Hoy empiezas pauta nueva ✨ " : `Hoy empiezas: ${nuevos.join(", ")} ✨ `;
+		const aviso = !nuevos.length ? "" : nuevos.length === toca.length && toca.length > 1 ? "Hoy empiezas pauta nueva " : `Hoy empiezas: ${nuevos.join(", ")} `;
 		out.push({
 			clave: "supl-" + m,
 			id: "suplementos",
 			titulo: "Suplementos · " + nombreMomento(m),
 			ruta: "suplementos",
 			ttl: 3600,
-			cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(", ")}. Un pequeño gesto de cuidado 💊`
+			cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(", ")}. Un pequeño gesto de cuidado`
 		});
 	}
 	return out;
@@ -3115,7 +3128,7 @@ function avisosAhora(x) {
 				id: "ayuno",
 				titulo: "Ayuno",
 				ruta: "nutricion",
-				cuerpo: algunaHoy ? `A las ${aHora(m + max - u.minutos)} se cumplen ${max / 60} horas desde tu última comida. Buen momento para preparar algo rico 🌿${nota}` : `A las ${aHora(m + max - u.minutos)} se cumplen tus ${max / 60} horas de descanso digestivo. Buen momento para preparar tu ${primera} 🌿${nota}`
+				cuerpo: algunaHoy ? `A las ${aHora(m + max - u.minutos)} se cumplen ${max / 60} horas desde tu última comida. Buen momento para preparar algo rico${nota}` : `A las ${aHora(m + max - u.minutos)} se cumplen tus ${max / 60} horas de descanso digestivo. Buen momento para preparar tu ${primera}${nota}`
 			});
 			else if (u.minutos >= max) {
 				const h = Math.floor(u.minutos / 60);
@@ -3136,14 +3149,14 @@ function avisosAhora(x) {
 			id: "primera",
 			titulo: "Primera toma",
 			ruta: "nutricion",
-			cuerpo: `Llevas 45 minutos levantada: tu primera toma, antes de las ${aHora((w + 60) % 1440)} 🍳`
+			cuerpo: `Llevas 45 minutos levantada: tu primera toma, antes de las ${aHora((w + 60) % 1440)}`
 		});
 		if (w != null && dentro(m, w + 60, 90)) out.push({
 			clave: "primera",
 			id: "primera",
 			titulo: "Primera toma",
 			ruta: "nutricion",
-			cuerpo: `Buenos días ☀️ Hace una hora que te levantaste: tu primera toma es el primer gesto de cuidado del día.`
+			cuerpo: `Buenos días Hace una hora que te levantaste: tu primera toma es el primer gesto de cuidado del día.`
 		});
 	}
 	if (activo(cfg, "agua")) {
@@ -3154,7 +3167,7 @@ function avisosAhora(x) {
 			id: "agua",
 			titulo: "Hidratación",
 			ruta: "hidratacion",
-			cuerpo: `Mediodía: llevas ${t} ml. ${min - t <= 250 ? "Un vaso más" : `Unos ${min - t} ml más`} y llegas a los ${min} 💧`
+			cuerpo: `Mediodía: llevas ${t} ml. ${min - t <= 250 ? "Un vaso más" : `Unos ${min - t} ml más`} y llegas a los ${min}`
 		});
 	}
 	if (activo(cfg, "kcal")) {
@@ -3170,7 +3183,7 @@ function avisosAhora(x) {
 					id: "kcal",
 					titulo: "Kilocalorías",
 					ruta: "nutricion",
-					cuerpo: ok ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así 💪${sin(k.sinDato)}` : `Llevas unas ${fmtKcal(k.comido)} kcal. Con la media tarde y la cena te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}`
+					cuerpo: ok ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así${sin(k.sinDato)}` : `Llevas unas ${fmtKcal(k.comido)} kcal. Con la media tarde y la cena te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}`
 				});
 			}
 		}
@@ -3190,7 +3203,7 @@ function avisosAhora(x) {
 					id: "kcal",
 					titulo: "Kilocalorías del día",
 					ruta: "nutricion",
-					cuerpo: (k.comido >= ref * rango ? `¡Día cumplido! Unas ${fmtKcal(k.comido)} kcal (${pct} %). Gracias por cuidarte hoy 🌸` : `Hoy has llegado a unas ${fmtKcal(k.comido)} kcal (${pct} %). Mañana es otra oportunidad para nutrirte un poquito más.`) + (finCena == null ? " Si ya has cenado, anótalo en la app 😊" : "") + sin(k.sinDato)
+					cuerpo: (k.comido >= ref * rango ? `¡Día cumplido! Unas ${fmtKcal(k.comido)} kcal (${pct} %). Gracias por cuidarte hoy` : `Hoy has llegado a unas ${fmtKcal(k.comido)} kcal (${pct} %). Mañana es otra oportunidad para nutrirte un poquito más.`) + (finCena == null ? " Si ya has cenado, anótalo en la app" : "") + sin(k.sinDato)
 				});
 			}
 		}
@@ -3205,7 +3218,7 @@ function avisosAhora(x) {
 			id: "dormir",
 			titulo: "A dormir",
 			ruta: "nutricion",
-			cuerpo: `Ya han pasado ${tras % 60 ? `${Math.floor(tras / 60)} h ${tras % 60} min` : `${tras / 60} horas`} desde la cena. Buen momento para irte a descansar. Que duermas bien 🌙`
+			cuerpo: `Ya han pasado ${tras % 60 ? `${Math.floor(tras / 60)} h ${tras % 60} min` : `${tras / 60} horas`} desde la cena. Buen momento para irte a descansar. Que duermas bien`
 		});
 	}
 	if (activo(cfg, "pendiente")) {
@@ -3217,7 +3230,7 @@ function avisosAhora(x) {
 				id: "pendiente",
 				titulo: t.nombre,
 				ruta: "nutricion",
-				cuerpo: `¿Qué tal ${t.nombre.toLowerCase() === "comida" ? "la comida" : t.nombre.toLowerCase() === "cena" ? "la cena" : "el " + t.nombre.toLowerCase()}? Cuando puedas, anótalo en la app 😊`
+				cuerpo: `¿Qué tal ${t.nombre.toLowerCase() === "comida" ? "la comida" : t.nombre.toLowerCase() === "cena" ? "la cena" : "el " + t.nombre.toLowerCase()}? Cuando puedas, anótalo en la app`
 			});
 		}
 	}

@@ -110,7 +110,7 @@ function avisosPieDe(x: Contexto, campo: 'test_pie' | 'test_pie_tarde', dePie: '
   const anotada = (n: number) => (x.sintHoy?.constantes ?? []).some((c) => c.momento === dePie && c.min_de_pie === n && medidaConDatos(c))
   return MINUTOS_AVISO_PIE.filter((n) => pasado >= n * 60 && pasado < n * 60 + 180 && !anotada(n)).map((n) => ({
     clave: `pie-${ini}-${n}`, id: 'pie' as const, titulo: 'Test de pie', ruta: 'disautonomia', ttl: 180,
-    cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso 🩺`,
+    cuerpo: `Llevas ${n} minutos de pie: tómate ahora la tensión y el pulso`,
   }))
 }
 
@@ -133,10 +133,10 @@ export function avisosSupl(x: Contexto): Aviso[] {
     if (h == null || !dentro(x.ahoraMin, h, 60)) continue
     const lineas = toca.map((p) => p.nombre + (p.dosis ? ` (${p.dosis})` : ''))
     const nuevos = toca.filter((p) => empiezan.has(p.id)).map((p) => p.nombre)
-    const aviso = !nuevos.length ? '' : nuevos.length === toca.length && toca.length > 1 ? 'Hoy empiezas pauta nueva ✨ ' : `Hoy empiezas: ${nuevos.join(', ')} ✨ `
+    const aviso = !nuevos.length ? '' : nuevos.length === toca.length && toca.length > 1 ? 'Hoy empiezas pauta nueva ' : `Hoy empiezas: ${nuevos.join(', ')} `
     out.push({
       clave: 'supl-' + m, id: 'suplementos', titulo: 'Suplementos · ' + nombreMomento(m), ruta: 'suplementos', ttl: 3600,
-      cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(', ')}. Un pequeño gesto de cuidado 💊`,
+      cuerpo: aviso + `Tus tomas ${deLa(m)}: ${lineas.join(', ')}. Un pequeño gesto de cuidado`,
     })
   }
   return out
@@ -164,8 +164,8 @@ export function avisosAhora(x: Contexto): Aviso[] {
       if (dentro(u.minutos, max - 30, 30)) {
         out.push({ clave: 'ayuno-antes', id: 'ayuno', titulo: 'Ayuno', ruta: 'nutricion',
           cuerpo: algunaHoy
-            ? `A las ${aHora(m + max - u.minutos)} se cumplen ${max / 60} horas desde tu última comida. Buen momento para preparar algo rico 🌿${nota}`
-            : `A las ${aHora(m + max - u.minutos)} se cumplen tus ${max / 60} horas de descanso digestivo. Buen momento para preparar tu ${primera} 🌿${nota}` })
+            ? `A las ${aHora(m + max - u.minutos)} se cumplen ${max / 60} horas desde tu última comida. Buen momento para preparar algo rico${nota}`
+            : `A las ${aHora(m + max - u.minutos)} se cumplen tus ${max / 60} horas de descanso digestivo. Buen momento para preparar tu ${primera}${nota}` })
       } else if (u.minutos >= max) {
         const h = Math.floor(u.minutos / 60)
         if (u.minutos - h * 60 < 30 && h <= 20) {
@@ -183,11 +183,11 @@ export function avisosAhora(x: Contexto): Aviso[] {
     const w = horaLevantar(x.hidraCfg, x.hidraHoy, x.sintHoy)
     if (w != null && dentro(m, w + 45, 15)) {
       out.push({ clave: 'primera-45', id: 'primera', titulo: 'Primera toma', ruta: 'nutricion',
-        cuerpo: `Llevas 45 minutos levantada: tu primera toma, antes de las ${aHora((w + 60) % 1440)} 🍳` })
+        cuerpo: `Llevas 45 minutos levantada: tu primera toma, antes de las ${aHora((w + 60) % 1440)}` })
     }
     if (w != null && dentro(m, w + 60, 90)) {
       out.push({ clave: 'primera', id: 'primera', titulo: 'Primera toma', ruta: 'nutricion',
-        cuerpo: `Buenos días ☀️ Hace una hora que te levantaste: tu primera toma es el primer gesto de cuidado del día.` })
+        cuerpo: `Buenos días Hace una hora que te levantaste: tu primera toma es el primer gesto de cuidado del día.` })
     }
   }
 
@@ -197,7 +197,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
     const t = total(x.hidraHoy)
     if (dentro(m, h, 90) && t < min) {
       out.push({ clave: 'agua', id: 'agua', titulo: 'Hidratación', ruta: 'hidratacion',
-        cuerpo: `Mediodía: llevas ${t} ml. ${min - t <= 250 ? 'Un vaso más' : `Unos ${min - t} ml más`} y llegas a los ${min} 💧` })
+        cuerpo: `Mediodía: llevas ${t} ml. ${min - t <= 250 ? 'Un vaso más' : `Unos ${min - t} ml más`} y llegas a los ${min}` })
     }
   }
 
@@ -212,7 +212,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
         const ok = k.comido >= k.referenciaHasta * rango
         out.push({ clave: 'kcal-tarde', id: 'kcal', titulo: 'Kilocalorías', ruta: 'nutricion',
           cuerpo: ok
-            ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así 💪${sin(k.sinDato)}`
+            ? `¡Vas genial! Unas ${fmtKcal(k.comido)} kcal de las ${fmtKcal(k.referenciaHasta)} previstas hasta ahora. Sigue así${sin(k.sinDato)}`
             : `Llevas unas ${fmtKcal(k.comido)} kcal. Con la media tarde y la cena te acercas a lo previsto: cada bocado suma.${sin(k.sinDato)}` })
       }
     }
@@ -230,9 +230,9 @@ export function avisosAhora(x: Contexto): Aviso[] {
         const de = k.deMenu ? 'del menú' : 'pautadas'
         out.push({ clave: 'kcal-dia', id: 'kcal', titulo: 'Kilocalorías del día', ruta: 'nutricion',
           cuerpo: (k.comido >= ref * rango
-            ? `¡Día cumplido! Unas ${fmtKcal(k.comido)} kcal (${pct} %). Gracias por cuidarte hoy 🌸`
+            ? `¡Día cumplido! Unas ${fmtKcal(k.comido)} kcal (${pct} %). Gracias por cuidarte hoy`
             : `Hoy has llegado a unas ${fmtKcal(k.comido)} kcal (${pct} %). Mañana es otra oportunidad para nutrirte un poquito más.`)
-            + (finCena == null ? ' Si ya has cenado, anótalo en la app 😊' : '') + sin(k.sinDato) })
+            + (finCena == null ? ' Si ya has cenado, anótalo en la app' : '') + sin(k.sinDato) })
       }
     }
   }
@@ -245,7 +245,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
     const tras = x.objCfg.dormir_tras_cena_min ?? DORMIR_TRAS_CENA_MIN
     if (fin != null && dentro(m, fin + tras, 60)) {
       out.push({ clave: 'dormir', id: 'dormir', titulo: 'A dormir', ruta: 'nutricion',
-        cuerpo: `Ya han pasado ${tras % 60 ? `${Math.floor(tras / 60)} h ${tras % 60} min` : `${tras / 60} horas`} desde la cena. Buen momento para irte a descansar. Que duermas bien 🌙` })
+        cuerpo: `Ya han pasado ${tras % 60 ? `${Math.floor(tras / 60)} h ${tras % 60} min` : `${tras / 60} horas`} desde la cena. Buen momento para irte a descansar. Que duermas bien` })
     }
   }
 
@@ -257,7 +257,7 @@ export function avisosAhora(x: Contexto): Aviso[] {
       const xt = x.nutriHoy.tomas?.[t.id], l = limite(t)
       if (l != null && !hecha(xt) && xt?.estado !== 'no' && dentro(m, l + GRACIA_MIN, 60)) {
         out.push({ clave: 'pendiente-' + t.id, id: 'pendiente', titulo: t.nombre, ruta: 'nutricion',
-          cuerpo: `¿Qué tal ${t.nombre.toLowerCase() === 'comida' ? 'la comida' : t.nombre.toLowerCase() === 'cena' ? 'la cena' : 'el ' + t.nombre.toLowerCase()}? Cuando puedas, anótalo en la app 😊` })
+          cuerpo: `¿Qué tal ${t.nombre.toLowerCase() === 'comida' ? 'la comida' : t.nombre.toLowerCase() === 'cena' ? 'la cena' : 'el ' + t.nombre.toLowerCase()}? Cuando puedas, anótalo en la app` })
       }
     }
   }
