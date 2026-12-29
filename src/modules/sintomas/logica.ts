@@ -3,7 +3,7 @@
 
 import { nombresDe, PISTAS_MASTOCITO, PISTAS_REFLEJO, pistasDe, PREVIOS } from './pistas'
 
-/** `retirada` (0.53.0): ya no se ofrece para marcar; solo se enseña en los días que la tienen marcada, para leerlos igual. */
+/** `retirada` (0.54.0): ya no se ofrece para marcar; solo se enseña en los días que la tienen marcada, para leerlos igual. */
 export type Opcion = { id: string; nombre: string; retirada?: boolean }
 /**
  * 'una': se elige una opción · 'varias': las que hagan falta · 'detalle': varias, y cada una
@@ -455,8 +455,8 @@ export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
 export const EXTRAS_0400 = 'disautonomia-0.40.0-madrugada'
 /** 0.52.0: «Granitos que pican» en «Ehlers-Danlos y compresiones», detrás de «Picor»; el cubo de SAMA la lee de aquí. */
 export const EXTRAS_0520 = 'signos-0.52.0-granitos'
-/** 0.53.0: «Náuseas» se deja de ofrecer en «Ehlers-Danlos y compresiones» si está en otro grupo (Digestión). */
-export const EXTRAS_0530 = 'signos-0.53.0-nauseas-solo-digestion'
+/** 0.54.0: «Náuseas» se deja de ofrecer en «Ehlers-Danlos y compresiones» si está en otro grupo (Digestión). */
+export const EXTRAS_0540 = 'signos-0.54.0-nauseas-solo-digestion'
 export const NOMBRE_MADRUGADA = 'Disautonomía de madrugada'
 const esOpcionDe = (nombre: string, clase: string) => sinTildes(nombre).includes('disautonom') && sinTildes(nombre).includes(clase)
 /** Grupo de episodios con la opción nocturna, y los ids de la nocturna y de la de madrugada (si ya existe). */
@@ -583,10 +583,10 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
     })
     extras.push(EXTRAS_0520)
   }
-  if (!extras.includes(EXTRAS_0530)) {
+  if (!extras.includes(EXTRAS_0540)) {
     const enOtro = grupos.some((g) => g.id !== 'eds_compresiones' && g.tipo !== 'detalle' && (g.opciones ?? []).some((o) => esNauseas(o) && !o.retirada))
     if (enOtro) grupos = grupos.map((g) => (g.id !== 'eds_compresiones' ? g : { ...g, opciones: (g.opciones ?? []).map((o) => (esNauseas(o) ? { ...o, retirada: true } : o)) }))
-    extras.push(EXTRAS_0530)
+    extras.push(EXTRAS_0540)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
@@ -663,7 +663,7 @@ export function cuboDesdeSignos(d: SintDia, grupos: Grupo[], sintomas: string[])
   })
 }
 
-/** Casillas que se pueden seguir en SAMA además de las del cubo (0.53.0): las de marcar, sin repetir nombre. */
+/** Casillas que se pueden seguir en SAMA además de las del cubo (0.54.0): las de marcar, sin repetir nombre. */
 export function casillasSeguibles(grupos: Grupo[], sintomas: string[]): { id: string; nombre: string; grupo: string }[] {
   const vistos = new Set<string>()
   return grupos.filter((g) => g.tipo === 'una' || g.tipo === 'varias').flatMap((g) => (g.opciones ?? [])

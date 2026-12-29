@@ -7,7 +7,7 @@ export type Punto = { n: string; v: number }
 export type SamaDia = {
   descansada?: boolean | null
   cubo?: Punto[] | null
-  /** Síntomas del cubo cuyo valor viene de Signos y síntomas (0.53.0); los demás se puntuaron a mano. */
+  /** Síntomas del cubo cuyo valor viene de Signos y síntomas (0.54.0); los demás se puntuaron a mano. */
   auto?: string[] | null
   /** Estrés del día, de 1 a 5. */
   estres?: number | null
@@ -18,7 +18,7 @@ export type SamaDia = {
 }
 /** Revisión de la semana; se guarda en su lunes. */
 export type SamaSemana = { frase?: string | null; sintoma_nuevo?: boolean | null; sin_alimento?: boolean | null }
-/** `otros` (0.53.0): casillas de Signos y síntomas que se siguen además del cubo, con su intensidad; no suman al total. */
+/** `otros` (0.54.0): casillas de Signos y síntomas que se siguen además del cubo, con su intensidad; no suman al total. */
 /** `cierre` (0.54.0): primer día que se cierra solo a las 12 de la noche; los anteriores no se tocan. */
 export type SamaCfg = { sintomas?: string[]; otros?: { id: string; n: string }[]; cierre?: string }
 
@@ -27,7 +27,7 @@ export const SINTOMAS_BASE = ['Náuseas', 'Dolor de barriga', 'Cara roja o sofoc
 export const sintomasDe = (c: SamaCfg | null) => (c?.sintomas?.length === 3 ? c.sintomas : SINTOMAS_BASE)
 /** Síntomas con los que se puntúa un día: los suyos si ya está puntuado, y si no, los de los ajustes. */
 export const sintomasDelDia = (d: SamaDia, c: SamaCfg | null) => (d.cubo?.length === 3 ? d.cubo.map((p) => p.n) : sintomasDe(c))
-/** Cubo al día con Signos y síntomas (0.53.0): lo marcado allí con intensidad manda; si hay algo marcado, lo que no lo está
+/** Cubo al día con Signos y síntomas (0.54.0): lo marcado allí con intensidad manda; si hay algo marcado, lo que no lo está
  *  cuenta 0; lo puntuado a mano en SAMA se respeta. Devuelve el cambio que hay que guardar, o `null` si ya está al día.
  *  `cerrado` (0.54.0): el día ya pasó las 12 de la noche; lo que no esté marcado cuenta 0 aunque no haya nada marcado,
  *  siempre que ese día se usara la app (hay algo en su registro de síntomas o en el de SAMA): un día sin abrirla no se

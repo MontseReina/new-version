@@ -64,7 +64,7 @@ function Cubo({ date }: { date: string }) {
   const sintomas = sintomasDelDia(d, cfg)
   const valor = (n: string) => d.cubo?.find((p) => p.n === n)?.v ?? null
   const leido = cuboDesdeSignos(sint, todos, sintomas)
-  // Cubo automático (0.53.0): lo anotado en Signos y síntomas entra y se actualiza solo, sin botón.
+  // Cubo automático (0.54.0): lo anotado en Signos y síntomas entra y se actualiza solo, sin botón.
   useEffect(() => {
     if (state === 'cargando' || state === 'error' || estadoSint === 'cargando' || estadoSint === 'error' || !cfg || !gruposCfg) return
     const c = cuboAuto(d, sint, todos, cfg, diaCerrado(date, todayStr(), cfg))
@@ -223,7 +223,7 @@ function Sintomas({ actuales, guardar }: { actuales: string[]; guardar: (s: stri
   )
 }
 
-/** Otros síntomas que se siguen (0.53.0): se eligen entre las casillas de Signos y síntomas; no suman al cubo. */
+/** Otros síntomas que se siguen (0.54.0): se eligen entre las casillas de Signos y síntomas; no suman al cubo. */
 function Otros({ otros, casillas, guardar }: { otros: { id: string; n: string }[]; casillas: { id: string; nombre: string; grupo: string }[]; guardar: (o: { id: string; n: string }[]) => Promise<void> }) {
   const [id, setId] = useState('')
   const [msg, setMsg] = useState('')

@@ -7,7 +7,7 @@ import type { SintDia } from '../sintomas/logica'
 import { useGrupos } from '../sintomas/useGrupos'
 import { cuboAuto, diaCerrado, type SamaCfg, type SamaDia } from './logica'
 
-/** Mantiene el cubo de SAMA al día con lo que se anota en Signos y síntomas (0.53.0), desde las pantallas que escriben
+/** Mantiene el cubo de SAMA al día con lo que se anota en Signos y síntomas (0.54.0), desde las pantallas que escriben
  *  el registro `sintomas`. Solo actúa con los dos registros y los ajustes ya cargados, para no pisar nada a medias. */
 export function useCuboAuto(date: string, sint: SintDia, estadoSint: SaveState) {
   const { value: d, set, state } = useDaily<SamaDia>('sama', date)

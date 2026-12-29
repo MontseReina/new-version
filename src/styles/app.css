@@ -1280,6 +1280,6 @@ details.section > summary > span:first-child { flex: 1; }
 .plegable-marca { font-size: var(--fs-min); font-weight: 700; color: var(--green); white-space: nowrap; }
 .fuerza { margin-top: .6rem; padding: .6rem .75rem; border-radius: var(--r-control); background: color-mix(in srgb, var(--primary-soft) 35%, var(--card)); }
 
-/* SAMA 0.53.0: síntomas que se siguen además del cubo. */
+/* SAMA 0.54.0: síntomas que se siguen además del cubo. */
 .sama-otros { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); display: grid; gap: .35rem; }
 .sama-otro { min-height: var(--toque); border-bottom: 1px solid var(--line); }
