@@ -9,15 +9,15 @@ const W = 320
 const H = 120
 const PAD = { l: 8, r: 8, t: 10, b: 22 }
 
-export function MiniChart({ title, unit, points, kind, decimals = 1, color = 'var(--primary)', note }: {
+export function MiniChart({ title, unit, points, kind, decimals = 1, color = 'var(--primary)', notes }: {
   title: string
   unit: string
   points: ChartPoint[]
   kind: 'bar' | 'line'
   decimals?: number
   color?: string
-  /** Lectura corta bajo el gráfico (0.54.0). */
-  note?: string | null
+  /** Lectura corta bajo el gráfico (0.54.0): puntos con color y símbolo. */
+  notes?: { tono: 'verde' | 'rojo' | 'neutro'; ico: string; texto: string }[]
 }) {
   const [sel, setSel] = useState<number | null>(null)
   if (!points.length) {
@@ -73,7 +73,11 @@ export function MiniChart({ title, unit, points, kind, decimals = 1, color = 'va
           </g>
         ))}
       </svg>
-      {note && <p className="small nota">{note}</p>}
+      {notes && notes.length > 0 && (
+        <ul className="notas small">
+          {notes.map((x, i) => <li key={i} className={x.tono}><span className="ico" aria-hidden="true">{x.ico}</span><span>{x.texto}</span></li>)}
+        </ul>
+      )}
     </div>
   )
 }

@@ -67,7 +67,7 @@ export function Peso() {
   const ultima = pesadas[0]
   const asc = [...pesadas].reverse()
   const serie = (k: Medida) => asc.filter((x) => x[k] != null).map((x) => ({ x: corta(x.dia), y: x[k]! }))
-  const lectura = (k: Medida) => lecturaDe(k, asc.filter((x) => x[k] != null).map((x) => ({ fecha: corta(x.dia), v: x[k]! })), franja)
+  const lectura = (k: Medida) => lecturaDe(k, asc.filter((x) => x[k] != null).map((x) => ({ fecha: corta(x.dia), v: x[k]! })), franja, ultima?.imc ?? null)
   const detalle = (x: Pesada) => MEDIDAS.slice(1).filter((m) => x[m.k] != null).map((m) => `${m.k === 'imc' ? m.titulo : m.titulo.toLowerCase()} ${valor(m, x[m.k]!)}`)
   // Las medidas antiguas solo se dibujan si alguna pesada las tiene.
   const graficos = MEDIDAS.filter((m) => !m.antigua || pesadas.some((x) => x[m.k] != null))
@@ -124,8 +124,11 @@ export function Peso() {
           ))}
         </div>
       )}
+      {pesadas.length > 0 && (
+        <p className="muted small leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja.</p>
+      )}
       <div className="charts">
-        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} note={lectura(m.k)} />)}
+        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={lectura(m.k)} />)}
       </div>
 
       {pesadas.length > 0 && (
