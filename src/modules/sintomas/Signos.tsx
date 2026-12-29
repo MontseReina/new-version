@@ -7,6 +7,7 @@ import { Editor } from './Editor'
 import { Grupos } from './Grupos'
 import { gruposDeSignos, enlazarNauseas, type SintDia } from './logica'
 import { useGrupos } from './useGrupos'
+import { useCuboAuto } from '../sama/useCuboAuto'
 
 /**
  * Signos y síntomas: desde la 0.51.0, todos los grupos que no son de Disautonomía, en este orden: energía, neurológico y
@@ -18,6 +19,7 @@ export default function Signos() {
   const date = useParams().date ?? todayStr()
   const { value: d, set, state, retry } = useDaily<SintDia>('sintomas', date)
   const { cfg, saveCfg, todos } = useGrupos()
+  useCuboAuto(date, d, state)
   /** «Náuseas» sigue enlazada entre Digestión, Ehlers-Danlos y el episodio (0.29.1). */
   const setGrupos = (patch: SintDia | ((actual: SintDia) => SintDia)) =>
     set((a) => enlazarNauseas(a, { ...a, ...(typeof patch === 'function' ? patch(a) : patch) }, todos))

@@ -24,6 +24,7 @@ const resumenEpisodio = (x: Detalle) => [
 export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegables }: { grupos: Grupo[]; d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; acciones?: string[]; disabled?: boolean; plegables?: boolean }) {
   const [samaCfg] = useSettings<SamaCfg>('sama')
   const delCubo = sintomasDe(samaCfg)
+  const seguidas = (samaCfg?.otros ?? []).map((o) => o.id)
   const marcar = (g: Grupo, id: string) => set((dd) => ({ sel: { ...(dd.sel ?? {}), [g.id]: alternar(g, dd.sel?.[g.id] ?? [], id) } }))
   const nuevoEpisodio = (): Detalle => (date === todayStr() ? { hora: ahora() } : {})
   /** Episodios de una opción marcada (al menos uno), leídos del día que se pasa. */
@@ -282,7 +283,8 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
               {!g.opciones?.length && <span className="muted small">Sin opciones todavía. Añádelas en «Editar mis grupos».</span>}
             </div>
             {/* Casillas que alimentan el cubo de SAMA (0.52.0): al marcarlas piden su intensidad, y el cubo la lee de aquí. */}
-            {(g.opciones ?? []).filter((o) => marcadas.includes(o.id) && sintomaDelCubo(o.nombre, delCubo)).map((o) => {
+            {(g.opciones ?? []).filter((o) => marcadas.includes(o.id) && (sintomaDelCubo(o.nombre, delCubo) || seguidas.includes(o.id))).map((o) => {
+              const cubo = !!sintomaDelCubo(o.nombre, delCubo)
               const v = d.fuerza?.[o.id] ?? null
               const poner = (n: number) => set((dd) => ({ fuerza: { ...(dd.fuerza ?? {}), [o.id]: Math.max(0, Math.min(10, n)) } }))
               return (
@@ -293,7 +295,7 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
                     <input type="range" min={0} max={10} step={1} aria-label={`Intensidad de ${o.nombre}`} aria-valuetext={v == null ? 'Sin puntuar' : String(v)} value={v ?? 0} onChange={(e) => poner(Number(e.target.value))} />
                     <button type="button" aria-label={`Subir la intensidad de ${o.nombre}`} onClick={() => poner((v ?? 0) + 1)}>+</button>
                   </div>
-                  <div className="muted small">0 nada · 10 lo peor. La lee el cubo de SAMA.</div>
+                  <div className="muted small">0 nada · 10 lo peor. {cubo ? 'La lee el cubo de SAMA.' : 'Se ve en SAMA, sin sumar al cubo.'}</div>
                 </div>
               )
             })}

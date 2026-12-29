@@ -4,6 +4,7 @@ import { DateNav } from '../../components/DateNav'
 import { Field, Plegable , diaVacio } from '../../components/ui'
 import { addDays, fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { getDaily, listDaily, type Daily } from '../../store/repo'
+import { useCuboAuto } from '../sama/useCuboAuto'
 import { useDaily } from '../../store/useDaily'
 import { useSettings } from '../../store/useSettings'
 import { infoDia } from '../ciclo/logica'
@@ -45,6 +46,7 @@ export default function Nutricion() {
   const hid = useHidra(date)
   const hidra = hid.value
   const { value: sint, set: setSint, state: estadoSint } = useDaily<SintDia>('sintomas', date)
+  useCuboAuto(date, sint, estadoSint)
   const [hidraCfg] = useSettings<HidraCfg>('hidratacion')
   const { modelo, mapa } = useCiclo()
   const c = cfg ?? {}

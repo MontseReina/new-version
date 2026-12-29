@@ -17,6 +17,7 @@ import { Taquicardias } from './Taquicardias'
 import { TensionesDia } from './TensionesDia'
 import { TestOrtostatico } from './TestOrtostatico'
 import { MOMENTOS_DIA, MOMENTOS_TEST, MOMENTOS_TEST_TARDE, medidaConDatos, gruposDePagina, enlazarNauseas, type SintDia } from './logica'
+import { useCuboAuto } from '../sama/useCuboAuto'
 import { useGrupos } from './useGrupos'
 
 /** Hojas de Disautonomía (desde la 0.26.0), en su orden. */
@@ -40,6 +41,7 @@ export default function Disautonomia() {
   const date = useParams().date ?? todayStr()
   const { value: d, set, state, retry } = useDaily<SintDia>('sintomas', date)
   const { cfg, saveCfg, todos } = useGrupos()
+  useCuboAuto(date, d, state)
   const oura = useOuraDia(date)
   const reloj = useRelojDia(date)
   const relojAyer = useRelojDia(addDays(date, -1))

@@ -1,12 +1,14 @@
 import { addDays, diffDays, weekStart } from '../../lib/dates'
 import { infoDia, type Mapa, type Modelo } from '../ciclo/logica'
-import type { Episodio } from '../sintomas/logica'
+import { cuboDesdeSignos, type Episodio, type Grupo, type SintDia } from '../sintomas/logica'
 
 /** Un síntoma puntuado: se guarda con su nombre, para que cambiar la lista no cambie los días de antes. */
 export type Punto = { n: string; v: number }
 export type SamaDia = {
   descansada?: boolean | null
   cubo?: Punto[] | null
+  /** Síntomas del cubo cuyo valor viene de Signos y síntomas (0.53.0); los demás se puntuaron a mano. */
+  auto?: string[] | null
   /** Estrés del día, de 1 a 5. */
   estres?: number | null
   /** Señales del día (ids de `SENALES`). */
@@ -16,11 +18,41 @@ export type SamaDia = {
 }
 /** Revisión de la semana; se guarda en su lunes. */
 export type SamaSemana = { frase?: string | null; sintoma_nuevo?: boolean | null; sin_alimento?: boolean | null }
-export type SamaCfg = { sintomas?: string[] }
+/** `otros` (0.53.0): casillas de Signos y síntomas que se siguen además del cubo, con su intensidad; no suman al total. */
+/** `cierre` (0.54.0): primer día que se cierra solo a las 12 de la noche; los anteriores no se tocan. */
+export type SamaCfg = { sintomas?: string[]; otros?: { id: string; n: string }[]; cierre?: string }
 
 /** Síntomas de partida; cada usuaria pone los suyos en sus ajustes. */
 export const SINTOMAS_BASE = ['Náuseas', 'Dolor de barriga', 'Cara roja o sofoco']
 export const sintomasDe = (c: SamaCfg | null) => (c?.sintomas?.length === 3 ? c.sintomas : SINTOMAS_BASE)
+/** Síntomas con los que se puntúa un día: los suyos si ya está puntuado, y si no, los de los ajustes. */
+export const sintomasDelDia = (d: SamaDia, c: SamaCfg | null) => (d.cubo?.length === 3 ? d.cubo.map((p) => p.n) : sintomasDe(c))
+/** Cubo al día con Signos y síntomas (0.53.0): lo marcado allí con intensidad manda; si hay algo marcado, lo que no lo está
+ *  cuenta 0; lo puntuado a mano en SAMA se respeta. Devuelve el cambio que hay que guardar, o `null` si ya está al día.
+ *  `cerrado` (0.54.0): el día ya pasó las 12 de la noche; lo que no esté marcado cuenta 0 aunque no haya nada marcado,
+ *  siempre que ese día se usara la app (hay algo en su registro de síntomas o en el de SAMA): un día sin abrirla no se
+ *  inventa. Una casilla marcada sin intensidad no se convierte en 0: ese día queda sin puntuar. */
+export function cuboAuto(d: SamaDia, sint: SintDia, grupos: Grupo[], c: SamaCfg | null, cerrado = false): { cubo: Punto[] | null; auto: string[] | null } | null {
+  const antes = d.auto ?? []
+  const leido = cuboDesdeSignos(sint, grupos, sintomasDelDia(d, c))
+  const usado = Object.keys(sint).length > 0 || Object.keys(d).length > 0
+  const hay = leido.some((p) => p.de.length > 0 && p.v != null) || (cerrado && usado)
+  if (!hay && !antes.length) return null
+  const cubo: Punto[] = []
+  const auto: string[] = []
+  for (const p of leido) {
+    const mano = antes.includes(p.n) ? null : d.cubo?.find((x) => x.n === p.n)?.v ?? null
+    if (p.de.length > 0 && p.v != null) { cubo.push({ n: p.n, v: p.v }); auto.push(p.n) }
+    else if (mano != null) cubo.push({ n: p.n, v: mano })
+    else if (hay && p.enlazado && !p.de.length) { cubo.push({ n: p.n, v: 0 }); auto.push(p.n) }
+  }
+  const igual = JSON.stringify(cubo) === JSON.stringify(d.cubo ?? []) && JSON.stringify(auto) === JSON.stringify(antes)
+  return igual ? null : { cubo: cubo.length ? cubo : null, auto: auto.length ? auto : null }
+}
+
+/** ¿Se cierra solo ese día? Ya pasó (es anterior a hoy) y no es anterior al primer día de cierre. */
+export const diaCerrado = (day: string, hoy: string, c: SamaCfg | null) => !!c?.cierre && day < hoy && day >= c.cierre
+
 /** `en`: opciones de los grupos de síntomas que dicen lo mismo, para no marcarlo dos veces. */
 export const SENALES: { id: string; t: string; en: string[] }[] = [
   { id: 'granitos', t: 'Granitos que pican', en: ['granitos_que_pican'] },

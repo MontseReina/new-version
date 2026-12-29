@@ -3,7 +3,8 @@
 
 import { nombresDe, PISTAS_MASTOCITO, PISTAS_REFLEJO, pistasDe, PREVIOS } from './pistas'
 
-export type Opcion = { id: string; nombre: string }
+/** `retirada` (0.53.0): ya no se ofrece para marcar; solo se enseña en los días que la tienen marcada, para leerlos igual. */
+export type Opcion = { id: string; nombre: string; retirada?: boolean }
 /**
  * 'una': se elige una opción · 'varias': las que hagan falta · 'detalle': varias, y cada una
  * marcada pide hora, gravedad y si hubo ingreso en urgencias, con uno o más episodios al día · 'hambre', 'heces', 'micciones':
@@ -52,11 +53,16 @@ const ordenSignos = (g: Grupo): number => {
  * el orden de «Editar mis grupos». Un solo recuadro de texto libre: los demás solo en los días que ya tienen algo escrito.
  * No cambia los ajustes guardados ni ningún dato.
  */
+/** El grupo sin las opciones retiradas, salvo las que ese día están marcadas. */
+export function sinRetiradas(g: Grupo, d: SintDia): Grupo {
+  if (!(g.opciones ?? []).some((o) => o.retirada)) return g
+  return { ...g, opciones: g.opciones!.filter((o) => !o.retirada || (d.sel?.[g.id] ?? []).includes(o.id)) }
+}
 export function gruposDeSignos(gs: Grupo[], d: SintDia): { resto: Grupo[]; texto: Grupo[] } {
   const mios = gs.filter((g) => g.tipo !== 'detalle' && paginaDe(g) !== 'disautonomia')
   const conMicciones = d.micciones != null || d.orina_color != null
   const resto = mios.filter((g) => g.tipo !== 'texto' && (!esRetirado(g) || conMicciones))
-    .map((g, i) => ({ g, i })).sort((a, b) => ordenSignos(a.g) - ordenSignos(b.g) || a.i - b.i).map(({ g }) => g)
+    .map((g, i) => ({ g, i })).sort((a, b) => ordenSignos(a.g) - ordenSignos(b.g) || a.i - b.i).map(({ g }) => sinRetiradas(g, d))
   const textos = mios.filter((g) => g.tipo === 'texto')
   const principal = textos.find((g) => /^otros/.test(slug(g.nombre))) ?? textos[0]
   const texto = textos.filter((g) => g === principal || !!d.texto?.[g.id]?.trim())
@@ -449,6 +455,8 @@ export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
 export const EXTRAS_0400 = 'disautonomia-0.40.0-madrugada'
 /** 0.52.0: «Granitos que pican» en «Ehlers-Danlos y compresiones», detrás de «Picor»; el cubo de SAMA la lee de aquí. */
 export const EXTRAS_0520 = 'signos-0.52.0-granitos'
+/** 0.53.0: «Náuseas» se deja de ofrecer en «Ehlers-Danlos y compresiones» si está en otro grupo (Digestión). */
+export const EXTRAS_0530 = 'signos-0.53.0-nauseas-solo-digestion'
 export const NOMBRE_MADRUGADA = 'Disautonomía de madrugada'
 const esOpcionDe = (nombre: string, clase: string) => sinTildes(nombre).includes('disautonom') && sinTildes(nombre).includes(clase)
 /** Grupo de episodios con la opción nocturna, y los ids de la nocturna y de la de madrugada (si ya existe). */
@@ -575,6 +583,11 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
     })
     extras.push(EXTRAS_0520)
   }
+  if (!extras.includes(EXTRAS_0530)) {
+    const enOtro = grupos.some((g) => g.id !== 'eds_compresiones' && g.tipo !== 'detalle' && (g.opciones ?? []).some((o) => esNauseas(o) && !o.retirada))
+    if (enOtro) grupos = grupos.map((g) => (g.id !== 'eds_compresiones' ? g : { ...g, opciones: (g.opciones ?? []).map((o) => (esNauseas(o) ? { ...o, retirada: true } : o)) }))
+    extras.push(EXTRAS_0530)
+  }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }
 
@@ -641,13 +654,25 @@ export function sintomaDelCubo(nombreOpcion: string, sintomas: string[]): string
 }
 /** Lo que el cubo puede leer de un día de Signos y síntomas. `v`: la mayor intensidad de sus casillas marcadas; 0 si no hay
  *  ninguna marcada; null si hay alguna marcada sin intensidad. `enlazado: false` si ese síntoma no tiene casillas. */
-export function cuboDesdeSignos(d: SintDia, grupos: Grupo[], sintomas: string[]): { n: string; v: number | null; enlazado: boolean; de: string[] }[] {
+export function cuboDesdeSignos(d: SintDia, grupos: Grupo[], sintomas: string[]): { n: string; v: number | null; enlazado: boolean; de: string[]; ids: string[] }[] {
   return sintomas.map((n) => {
-    const casillas = grupos.filter((g) => g.tipo !== 'detalle').flatMap((g) => (g.opciones ?? []).filter((o) => sintomaDelCubo(o.nombre, [n])).map((o) => ({ o, on: (d.sel?.[g.id] ?? []).includes(o.id) })))
+    const casillas = grupos.filter((g) => g.tipo !== 'detalle').flatMap((g) => (g.opciones ?? []).map((o) => ({ o, on: (d.sel?.[g.id] ?? []).includes(o.id) })).filter((c) => sintomaDelCubo(c.o.nombre, [n]) && (!c.o.retirada || c.on)))
     const marcadas = casillas.filter((c) => c.on)
     const fuerzas = marcadas.map((c) => d.fuerza?.[c.o.id]).filter((v): v is number => v != null)
-    return { n, enlazado: casillas.length > 0, de: [...new Set(marcadas.map((c) => c.o.nombre))], v: !marcadas.length ? 0 : fuerzas.length ? Math.max(...fuerzas) : null }
+    return { n, enlazado: casillas.length > 0, de: [...new Set(marcadas.map((c) => c.o.nombre))], ids: marcadas.map((c) => c.o.id), v: !marcadas.length ? 0 : fuerzas.length ? Math.max(...fuerzas) : null }
   })
+}
+
+/** Casillas que se pueden seguir en SAMA además de las del cubo (0.53.0): las de marcar, sin repetir nombre. */
+export function casillasSeguibles(grupos: Grupo[], sintomas: string[]): { id: string; nombre: string; grupo: string }[] {
+  const vistos = new Set<string>()
+  return grupos.filter((g) => g.tipo === 'una' || g.tipo === 'varias').flatMap((g) => (g.opciones ?? [])
+    .filter((o) => !o.retirada && !sintomaDelCubo(o.nombre, sintomas) && !vistos.has(sinAcentos(o.nombre)) && !!vistos.add(sinAcentos(o.nombre)))
+    .map((o) => ({ id: o.id, nombre: o.nombre, grupo: g.nombre })))
+}
+/** Lo anotado hoy de una casilla seguida: `on` si está marcada en algún grupo y su intensidad, si la tiene. */
+export function seguidoHoy(d: SintDia, id: string): { on: boolean; v: number | null } {
+  return { on: Object.values(d.sel ?? {}).some((x) => x.includes(id)), v: d.fuerza?.[id] ?? null }
 }
 
 /** ¿Tiene el grupo algo anotado ese día? Para avisarlo en su título cuando está plegado (0.52.0). */
@@ -688,7 +713,7 @@ export function leerGrupos(texto: string): Grupo[] | null {
       const nombre = typeof o === 'string' ? o : (o as { nombre?: unknown } | null)?.nombre
       if (typeof nombre !== 'string' || !nombre.trim()) return null
       const oid = typeof o === 'object' && o && typeof (o as { id?: unknown }).id === 'string' ? (o as { id: string }).id : idLibre(nombre, opciones.map((p) => p.id))
-      opciones.push({ id: oid, nombre: nombre.trim() })
+      opciones.push({ id: oid, nombre: nombre.trim(), ...((o as { retirada?: unknown } | null)?.retirada === true ? { retirada: true } : {}) })
     }
     if (conOpciones(tipo) && !opciones.length) return null
     const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -908,11 +933,11 @@ export const tomasDeEpisodio = (d: SintDia, grupo: string, opcion: string, hora?
 
 /* ── Náuseas enlazadas (0.29.1) ───────────────────────────────────────────────────────────── */
 /** Si una opción es «Náuseas» (por id o por nombre). «Náuseas postprandiales» u otras parecidas no cuentan. */
-const esNauseas = (o: Opcion) => o.id === 'nauseas' || slug(o.nombre) === 'nauseas'
+function esNauseas(o: Opcion) { return o.id === 'nauseas' || slug(o.nombre) === 'nauseas' }
 /** Grupos de chips del día (no de episodios) que tienen la opción «Náuseas», con el id de esa opción. */
 function chipsNauseas(grupos: Grupo[]) {
   return grupos.filter((g) => g.tipo !== 'detalle').flatMap((g) => {
-    const o = (g.opciones ?? []).find(esNauseas)
+    const o = (g.opciones ?? []).find((x) => esNauseas(x) && !x.retirada)
     return o ? [{ g, id: o.id }] : []
   })
 }

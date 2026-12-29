@@ -89,7 +89,7 @@ export function Editor({ grupos, guardar, acciones = [], guardarAcciones }: { gr
                 {(g.opciones ?? []).map((o, k) => (
                   <span className="chip" key={o.id} style={{ cursor: 'default' }}>
                     {k > 0 && <button type="button" className="quitar" style={{ padding: '0 .2rem 0 0' }} aria-label={`Mover ${o.nombre} antes`} title="Mover antes" onClick={() => moverOpcion(g, k)}>‹</button>}
-                    {o.nombre} <button type="button" className="quitar" aria-label={`Quitar ${o.nombre}`} onClick={() => cambia(g.id, { opciones: g.opciones!.filter((x) => x.id !== o.id) })}>×</button>
+                    {o.nombre}{o.retirada ? ' (ya no se ofrece)' : ''} <button type="button" className="quitar" aria-label={`Quitar ${o.nombre}`} onClick={() => cambia(g.id, { opciones: g.opciones!.filter((x) => x.id !== o.id) })}>×</button>
                   </span>
                 ))}
               </div>

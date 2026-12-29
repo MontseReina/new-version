@@ -1,3 +1,4 @@
+import { useCierreCubo } from '../modules/sama/useCuboAuto'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { addDays, todayStr } from '../lib/dates'
 import { useEventos } from '../modules/calendario/store'
@@ -7,6 +8,7 @@ import { DEMO } from '../store/repo'
 import { Icono } from './Icono'
 
 export function Layout() {
+  useCierreCubo()
   const { lista } = usePendientes()
   const hoy = todayStr()
   const pend = porHacer(lista ?? [])
