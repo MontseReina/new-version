@@ -56,8 +56,8 @@
   --fs-cifra: 2.125rem; --fs-titulo: 1.75rem; --fs-seccion: 1.25rem; --fs-cuerpo: 1rem; --fs-sec: .875rem; --fs-min: .75rem;
   /* Zona pulsable: 48 px siempre que quepa; 44 como mínimo. */
   --toque: 48px; --toque-min: 44px;
-  /* Títulos: Aire Bold Pro, la principal del manual. El archivo no va en este repositorio (es público y la fuente es de pago):
-     hasta tener licencia web se ve en los dispositivos que la tengan instalada y, si no, la de reserva. */
-  --font-title: 'Aire Bold Pro', 'Cormorant Garamond', Georgia, serif;
+  /* Títulos y cifras grandes: Poiret One (0.56.0). La Aire Bold Pro del manual ya no se vende; Poiret One es libre (Google Fonts)
+     y la eligió la usuaria. El texto sigue en Nunito. Solo tiene un grosor y es muy fina: usarla de 24 px en adelante. */
+  --font-title: 'Poiret One', 'Nunito', system-ui, sans-serif;
   --sobre-primario: #fff;  /* texto sobre el color principal */
 

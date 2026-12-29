@@ -1365,3 +1365,10 @@ h2 > .icono.il, h3 > .icono.il, summary .icono.il { color: var(--primary); margi
     color-scheme: dark;
   }
 }
+
+/* ===== 0.56.0 · Títulos en Poiret One ===== */
+/* Un solo grosor y muy fina: va en el título de la pantalla y en las cifras grandes, sin negrita falsa. */
+h1, .ciclo-dia strong, .sem-global strong, .intro-veces b, .vida-frase, .oura-dato strong { font-weight: 400; font-synthesis: none; }
+h1 { font-size: var(--fs-cifra); letter-spacing: .01em; line-height: 1.1; }
+/* Los títulos medianos (20 px) se quedan en Nunito: Poiret One ahí pierde lectura. */
+h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3, .vida-pct b, .est-acceso strong { font-family: var(--font-text); font-weight: 800; }
