@@ -337,6 +337,8 @@ fieldset.sint { border: 0; padding: 0; margin: 0; min-width: 0; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem; margin: .6rem 0; }
 .minichart { border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem .2rem; background: var(--card); }
 .minichart svg { width: 100%; height: auto; display: block; }
+.minichart .nota { margin: .2rem 0 .4rem; color: var(--muted); }
+.row.franja { flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
 details.pesadas { margin-top: .8rem; border-top: 1px solid var(--line); }
 details.pesadas > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; }
 details.pesadas > summary::-webkit-details-marker { display: none; }

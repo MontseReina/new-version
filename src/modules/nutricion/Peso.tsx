@@ -4,6 +4,8 @@ import { Field } from '../../components/ui'
 import { fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { listAllEntries, removeEntry, saveEntry } from '../../store/repo'
 import type { Entry } from '../../store/types'
+import { useSettings } from '../../store/useSettings'
+import { FRANJAS, lecturaDe, type Franja } from './lecturaPeso'
 
 /** Una pesada: el peso y lo que enseña la báscula de bioimpedancia (0.53.0: la OMRON BF511 da IMC,
  *  grasa en %, músculo esquelético en % y nivel de grasa visceral; no da músculo en kg, hueso ni agua).
@@ -53,6 +55,9 @@ export function Peso() {
   const [abierto, setAbierto] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [borrar, setBorrar] = useState<string | null>(null)
+  // Franja de edad para leer grasa y músculo con las tablas de la báscula; se guarda en los ajustes.
+  const [cfg, setCfg] = useSettings<{ franja?: Franja }>('peso')
+  const franja = cfg?.franja ?? null
 
   const leer = () => listAllEntries(MODULO).then((r) => { setFilas(r.map(deFila)); setError(false) }, () => setError(true))
   useEffect(() => { void leer() }, [])
@@ -62,6 +67,7 @@ export function Peso() {
   const ultima = pesadas[0]
   const asc = [...pesadas].reverse()
   const serie = (k: Medida) => asc.filter((x) => x[k] != null).map((x) => ({ x: corta(x.dia), y: x[k]! }))
+  const lectura = (k: Medida) => lecturaDe(k, asc.filter((x) => x[k] != null).map((x) => ({ fecha: corta(x.dia), v: x[k]! })), franja)
   const detalle = (x: Pesada) => MEDIDAS.slice(1).filter((m) => x[m.k] != null).map((m) => `${m.k === 'imc' ? m.titulo : m.titulo.toLowerCase()} ${valor(m, x[m.k]!)}`)
   // Las medidas antiguas solo se dibujan si alguna pesada las tiene.
   const graficos = MEDIDAS.filter((m) => !m.antigua || pesadas.some((x) => x[m.k] != null))
@@ -110,8 +116,16 @@ export function Peso() {
       )}
       <p className="muted small">Una vez por semana, el mismo día y en las mismas condiciones. Se apunta lo que va enseñando la báscula, en su orden: peso, BMI, FAT, MUSCLE y V.FAT. La grasa visceral va por niveles: de 1 a 9 normal, de 10 a 14 alto y de 15 a 30 muy alto (manual de la báscula).</p>
 
+      {pesadas.length > 0 && cfg && (
+        <div className="row franja">
+          <span className="small">Franja de edad, para leer grasa y músculo:</span>
+          {FRANJAS.map((f) => (
+            <button key={f.id} type="button" className={'chip' + (franja === f.id ? ' on' : '')} aria-pressed={franja === f.id} onClick={() => void setCfg({ franja: f.id })}>{franja === f.id ? '✓ ' : ''}{f.nombre}</button>
+          ))}
+        </div>
+      )}
       <div className="charts">
-        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} />)}
+        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} note={lectura(m.k)} />)}
       </div>
 
       {pesadas.length > 0 && (
