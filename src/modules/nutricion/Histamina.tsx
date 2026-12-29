@@ -26,17 +26,12 @@ export function Cuenta({ l }: { l: Luces }) {
 /** Histamina del día, debajo de la proteína efectiva. */
 export function HistaminaDia({ h }: { h: DiaH }) {
   return (
-    <div className="hist-dia">
-      <div className="row between">
-        <strong>Histamina</strong>
-        <span className="hist-dia-der">{h.tomas > 0 && <strong>{NOMBRE_COLOR[h.color]}</strong>}<Semaforo color={h.tomas ? h.color : null} de="día entero" tumbado /></span>
-      </div>
+    <div className="card nutri-tile hist-tile">
+      <strong>Histamina</strong>
+      <div className="hist-tile-luz"><Semaforo color={h.tomas ? h.color : null} de="día entero" /></div>
       {h.tomas === 0
-        ? <div className="muted small">Toca abajo lo que vayas comiendo y se calcula sola.</div>
-        : <>
-          <Cuenta l={h.luces} />
-          {h.conH.length > 0 && <div className="muted small">Suman: {h.conH.map((c) => `${c.que} (${c.toma.toLowerCase()})`).join(', ')}.</div>}
-        </>}
+        ? <span className="muted small">Se calcula sola al anotar lo que comes</span>
+        : <span className="small"><strong>{NOMBRE_COLOR[h.color]}</strong><Cuenta l={h.luces} /></span>}
     </div>
   )
 }

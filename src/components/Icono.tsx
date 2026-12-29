@@ -67,6 +67,19 @@ const TRAZOS: { [k: string]: ReactNode } = {
   digestivo: <path d="M9 3v5.500a3 3 0 0 1-3 3 3 3 0 0 0-3 3c0 4 3.5 6.5 8 6.5 5.5 0 9-3.5 9-9V9.500a3 3 0 0 0-6 0V11" />,
   cerebro: <><path d="M12 5a3 3 0 0 0-5.5-1.500A3.5 3.5 0 0 0 4 9a3.5 3.5 0 0 0 .5 6.500A3.5 3.5 0 0 0 12 18z" /><path d="M12 5a3 3 0 0 1 5.5-1.500A3.5 3.5 0 0 1 20 9a3.5 3.5 0 0 1-.5 6.500A3.5 3.5 0 0 1 12 18z" /></>,
   biohacking: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  // Iconos de los síntomas (casillas de Signos y síntomas)
+  bien: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.8 2.8L16 9.5" /></>,
+  cabeza: <><path d="M6 21v-3.5A7.5 7.5 0 1 1 18.5 12l1.5 2.5h-2V17a2 2 0 0 1-2 2h-2v2" /><path d="M12.5 6.5l-2 3h3l-2 3" /></>,
+  espiral: <path d="M12 12a1.5 1.5 0 1 1 1.5 1.5A3.5 3.5 0 1 1 9 10a5.5 5.5 0 1 1 5.5 5.5A7.5 7.5 0 0 1 7 8" />,
+  ojo: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>,
+  oido: <path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.5M10 9.5a2 2 0 0 1 4 0c0 1-1 1.5-1.5 2.5M19.5 5a8 8 0 0 1 0 8" />,
+  cara_triste: <><circle cx="12" cy="12" r="9" /><path d="M8.5 16s1.3-1.5 3.5-1.5 3.5 1.5 3.5 1.5M9 9.5h.01M15 9.5h.01" /></>,
+  bateria_baja: <><rect x="3" y="8" width="16" height="9" rx="2" /><path d="M22 11v3M7 11v3" /></>,
+  hueso: <path d="M8.5 15.5l7-7M6.2 13.8a2.4 2.4 0 1 0-2 4 2.4 2.4 0 1 0 4 2 2.4 2.4 0 0 0 .3-3.700zM17.8 10.200a2.4 2.4 0 1 0 2-4 2.4 2.4 0 1 0-4-2 2.4 2.4 0 0 0-.3 3.700z" />,
+  llama: <path d="M12 21.5c-3.6 0-6.5-2.7-6.5-6.3 0-2.7 1.7-4.2 3-6 1-1.4 1.5-3 1.5-6.2 3.5 1.5 5 4.5 5 7 1-.5 1.5-1.5 1.7-2.5 1.3 1.7 1.8 3.7 1.8 5.7 0 3.6-2.9 8.3-6.5 8.300z" />,
+  cabello: <path d="M6 3c-2 3.5 2 5.5 0 9s2 5.5 0 9M12 3c-2 3.5 2 5.5 0 9s2 5.5 0 9M18 3c-2 3.5 2 5.5 0 9s2 5.5 0 9" />,
+  medias: <path d="M9 3h7v9.500l-4.5 4.300A3.7 3.7 0 0 1 6.2 11.700L9 9zM9 6.500h7" />,
+  gotas: <path d="M8 4s3.5 4 3.5 6.500a3.5 3.5 0 0 1-7 0C4.5 8 8 4 8 4zM16.5 11s3 3.5 3 5.700a3 3 0 0 1-6 0c0-2.2 3-5.7 3-5.700z" />,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
 }
 
@@ -76,8 +89,8 @@ export function Icono({ n }: { n: string }) {
   return t ? <svg className="icono" viewBox="0 0 24 24" aria-hidden="true">{t}</svg> : null
 }
 /** El mismo icono al tamaño de la letra que lo acompaña, para títulos, botones y líneas de texto (0.55.0). */
-export function Ico({ n }: { n: string }) {
+export function Ico({ n, tono }: { n: string; tono?: string }) {
   const t = TRAZOS[n]
-  return t ? <svg className="icono il" viewBox="0 0 24 24" aria-hidden="true">{t}</svg> : null
+  return t ? <svg className={'icono il' + (tono ? ' tono-' + tono : '')} viewBox="0 0 24 24" aria-hidden="true">{t}</svg> : null
 }
 export const hayIcono = (n: string) => n in TRAZOS

@@ -139,16 +139,17 @@ export default function Nutricion() {
       {date === hoy && <Reloj cfg={c} ayer={ayer} dia={d} levantar={horaLevantarse(sint, hidraCfg, hidra)} />}
       <Balance cfg={c} pr={pr} kc={kc} esHoy={date === hoy} hist={hist} />
 
+      {/* Reacciones al comer (desde la 0.55.0, justo después de la histamina y antes de las tomas). Se guardan donde siempre, en el registro diario `sintomas`. */}
+      <fieldset className="sint" disabled={estadoSint === 'cargando'}>
+        <Reacciones d={sint} set={setSint} date={date} />
+      </fieldset>
+
       <fieldset className="sint" disabled={state === 'cargando'}>
         <Tomas defs={defs} dia={d.tomas} hist={hist.porToma} activa={toma.id} elegir={elegir} poner={poner}>
           <Dictado key={date + toma.id} toma={toma.nombre} poner={dictar} escribir={(txt) => poner(toma, (x) => ({ otro: [x.otro?.trim(), txt].filter(Boolean).join(', '), ...(x.estado === 'no' ? { estado: null } : {}), ...horaSola(toma, x) }))} />
           <Detalle t={toma} x={d.tomas?.[toma.id]} cfg={c} hidra={hidra} esHoy={date === hoy} poner={(p) => poner(toma, p)} horaSola={(x) => horaSola(toma, x)} />
         </Tomas>
         <Bascula defs={defs} toma={toma} alim={d.tomas?.[toma.id]?.alim ?? []} elegir={elegir} tocar={tocar} />
-      </fieldset>
-      {/* Reacciones al comer (0.51.0; antes en Signos y síntomas). Se guardan donde siempre, en el registro diario `sintomas`. */}
-      <fieldset className="sint" disabled={estadoSint === 'cargando'}>
-        <Reacciones d={sint} set={setSint} date={date} />
       </fieldset>
 
       <Plegable id="nutri-hist-como" title="Cómo se calcula el semáforo">
@@ -230,33 +231,37 @@ function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<t
   const refK = kc.referencia == null ? null : esHoy ? kc.referenciaHasta : kc.referencia
   const pctK = refK ? Math.min(1, kc.comido / refK) : 0
   return (
-    <div className="card nutri-balance">
-      <div className="row between">
-        <strong>Proteína efectiva</strong>
-        <span className="vaso-total"><strong>{fmtG(pr.comida)} g</strong>{obj ? <> de {obj} g</> : null}</span>
+    <div className="nutri-balance">
+      {/* 0.55.0: proteína e histamina, dos recuadros cuadrados uno al lado del otro (antes, dos filas con barra). */}
+      <div className="nutri-duo">
+        <div className="card nutri-tile">
+          <strong>Proteína efectiva</strong>
+          <svg className="anillo" viewBox="0 0 100 100" role="img" aria-label={obj ? `${fmtG(pr.comida)} de ${obj} gramos de proteína` : `${fmtG(pr.comida)} gramos de proteína`}>
+            <circle cx="50" cy="50" r="42" className="anillo-fondo" />
+            {obj != null && pct > 0 && <circle cx="50" cy="50" r="42" className={'anillo-valor ' + (llega ? 'verde' : 'amarillo')} strokeDasharray={`${Math.round(pct * 263.9)} 263.9`} transform="rotate(-90 50 50)" />}
+            <text x="50" y="52" textAnchor="middle" className="anillo-cifra">{fmtG(pr.comida)} g</text>
+            {obj != null && <text x="50" y="67" textAnchor="middle" className="anillo-meta">de {obj} g</text>}
+          </svg>
+          <span className="small">{!obj ? 'Sin meta puesta' : llega ? '✓ Llegas a la del día' : <>Te faltan <strong>{fmtG(obj - pr.comida)} g</strong></>}</span>
+        </div>
+        <HistaminaDia h={hist} />
       </div>
-      {obj ? (
-        <>
-          <div className="barra"><i className={llega ? 'verde' : 'amarillo'} style={{ width: Math.round(pct * 100) + '%' }} /></div>
-          <div className="muted small">
-            {llega ? 'Llegas a la proteína del día.' : <>Te faltan unos <strong>{fmtG(obj - pr.comida)} g</strong> de proteína.</>}
-            {' '}Estimada con raciones caseras. Meta: {coma(cfg.proteina!.g_kg!)} g por kilo de {coma(cfg.proteina!.peso_kg!)} kg.
-            {pr.sinDato.length > 0 && <> Sin contar: {pr.sinDato.join(', ').toLowerCase()}.</>}
-          </div>
-        </>
-      ) : <div className="muted small">Pon tu meta de proteína (gramos por kilo y peso deseado) en «Mis horarios y reglas».</div>}
-
-      <HistaminaDia h={hist} />
+      <div className="muted small nutri-duo-nota">
+        {obj
+          ? <>Proteína estimada con raciones caseras. Meta: {coma(cfg.proteina!.g_kg!)} g por kilo de {coma(cfg.proteina!.peso_kg!)} kg.{pr.sinDato.length > 0 && <> Sin contar: {pr.sinDato.join(', ').toLowerCase()}.</>}</>
+          : <>Pon tu meta de proteína (gramos por kilo y peso deseado) en «Mis horarios y reglas».</>}
+        {hist.tomas > 0 && hist.conH.length > 0 && <> Histamina, suman: {hist.conH.map((q) => `${q.que} (${q.toma.toLowerCase()})`).join(', ')}.</>}
+      </div>
 
       {cfg.kcal_min != null && kc.referencia != null && (
-        <>
-          <div className="row between" style={{ marginTop: '.7rem' }}>
+        <div className="card">
+          <div className="row between">
             <strong>Kilocalorías</strong>
             <span className="vaso-total"><strong>{fmtKcal(kc.comido)}</strong>{refK ? <> de {fmtKcal(refK)}</> : null}</span>
           </div>
           {refK ? <div className="barra"><i className={kc.comido >= refK * (RANGO_POR_DEFECTO / 100) ? 'verde' : 'amarillo'} style={{ width: Math.round(pctK * 100) + '%' }} /></div> : null}
           <Kcal kc={kc} esHoy={esHoy} />
-        </>
+        </div>
       )}
     </div>
   )

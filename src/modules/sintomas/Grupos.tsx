@@ -4,12 +4,14 @@ import { todayStr } from '../../lib/dates'
 import { Bristol } from './Bristol'
 import { DatosEpisodio, HaciaDonde } from './DatosEpisodio'
 import { COMIDAS, HECES_COLORES, HECES_MARCAS, ORINA_COLORES, ORINA_NOMBRES, alternar, episodiosOpcion, lineaMedida, tieneEscala, conAlgo, sintomaDelCubo, tomasDeEpisodio, tiposEpisodio, type Deposicion, type Detalle, type Grupo, type SintDia, textoTiempo, textoReaccion } from './logica'
-import { emojiOpcion } from './emojis'
+import { iconoOpcion } from './iconos'
 import { useSettings } from '../../store/useSettings'
 import { sintomasDe, type SamaCfg } from '../sama/logica'
 import { Ico } from '../../components/Icono'
 
 const DIEZ = Array.from({ length: 10 }, (_, i) => i + 1)
+/** Icono de línea de una casilla, con el color de su familia. */
+const icoDe = (g: { id: string; nombre: string }, nombre: string) => { const i = iconoOpcion(g, nombre); return i ? <Ico n={i.n} tono={i.tono} /> : null }
 const ahora = () => new Date().toTimeString().slice(0, 5)
 /** Una línea con lo esencial de un episodio plegado: hora, intensidad, duración e ingreso. */
 const resumenEpisodio = (x: Detalle) => [
@@ -106,7 +108,7 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
   const episodiosGrupo = (g: Grupo) => {
     const lista = episodiosDia(g)
     const opciones = g.opciones ?? []
-    const nombreTipo = (o: { nombre: string }) => <>{emojiOpcion(g, o.nombre) && <span className="chip-emoji" aria-hidden="true">{emojiOpcion(g, o.nombre)} </span>}{o.nombre}</>
+    const nombreTipo = (o: { nombre: string }) => <>{icoDe(g, o.nombre)}{o.nombre}</>
     return (
       <>
         {lista.length === 0 && <p className="muted small" style={{ margin: '0 0 .4rem' }}>Hoy sin episodios.</p>}
@@ -278,7 +280,7 @@ export function Grupos({ grupos, d, set, date, acciones = [], disabled, plegable
             <div className="chips">
               {(g.opciones ?? []).map((o) => {
                 const on = marcadas.includes(o.id)
-                return <button type="button" key={o.id} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => marcar(g, o.id)}>{emojiOpcion(g, o.nombre) && <span className="chip-emoji" aria-hidden="true">{emojiOpcion(g, o.nombre)} </span>}{o.nombre}</button>
+                return <button type="button" key={o.id} className={'chip ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => marcar(g, o.id)}>{icoDe(g, o.nombre)}{o.nombre}</button>
               })}
               {!g.opciones?.length && <span className="muted small">Sin opciones todavía. Añádelas en «Editar mis grupos».</span>}
             </div>

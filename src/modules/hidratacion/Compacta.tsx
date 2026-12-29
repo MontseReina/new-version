@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CHUPITO_ML, TAZA_ML, pastillas, type PautaFila } from './logica'
 import type { useHidra } from './useHidra'
 import { Ico } from '../../components/Icono'
+import { Vaso } from '../../components/Vaso'
 
 export type Hidra = ReturnType<typeof useHidra>
 
@@ -16,18 +17,21 @@ export function HidraCompacta({ date, h }: { date: string; h: Hidra }) {
   const mar = d.mar_ml ?? 0
   const marMin = cfg?.mar_min_ml ?? 0
   const marTope = cfg?.mar_tope_ml ?? 0
-  const pct = Math.min(100, Math.round((t / obj) * 100))
   const conCantidad = pauta.map((f, i) => [f, i] as const).filter(([f]) => f.agua_ml || f.mar_ml)
   const pas = pastillas(cfg, d)
 
   return (
     <div className="card sint-grupo hidra-mini">
       <h3><Ico n="hidratacion" /> Hidratación</h3>
-      <div className="row between">
-        <div className="vaso-total"><strong>{t.toLocaleString('es-ES')} ml</strong> de {obj.toLocaleString('es-ES')} ml</div>
-        <span className="muted small"><Ico n="ola" /> mar {mar}{marMin ? `/${marMin}` : ''} ml</span>
+      {/* 0.55.0: vuelve el vaso que se llena (antes, una barra): se ve de un vistazo cuánto llevo. */}
+      <div className="hidra-vaso">
+        <Vaso total={t} objetivo={obj} nivel={lv} />
+        <div>
+          <div className="vaso-total"><strong>{t.toLocaleString('es-ES')} ml</strong> de {obj.toLocaleString('es-ES')} ml</div>
+          <div className="muted small">{t >= obj ? 'Objetivo del día cumplido' : `Te faltan ${(obj - t).toLocaleString('es-ES')} ml`}</div>
+          <div className="muted small"><Ico n="ola" /> mar {mar}{marMin ? `/${marMin}` : ''} ml</div>
+        </div>
       </div>
-      <div className="barra" style={{ margin: '.35rem 0 .6rem' }}><i className={lv} style={{ width: pct + '%' }} /></div>
       {marTope > 0 && mar > marTope && <div className="error small">Has pasado el tope de agua de mar ({marTope} ml).</div>}
 
       <fieldset className="sint" disabled={state === 'cargando'}>

@@ -1289,3 +1289,30 @@ h2 > .icono.il, h3 > .icono.il, summary .icono.il { color: var(--primary); margi
 .oura-mano.bien { color: var(--green); }
 .oura-mano.mal { color: var(--red); }
 .oura-mano.regular { color: var(--muted); }
+/* Casillas de síntomas: icono de línea con el color de su familia (colores del manual, todos a 3:1 o más sobre blanco) */
+.chip .icono.il { width: 1.3em; height: 1.3em; margin-right: 0; }
+.icono.tono-calma { color: var(--primary); }
+.icono.tono-neuro { color: var(--green); }
+.icono.tono-animo { color: var(--bio-boca); }
+.icono.tono-digestivo { color: var(--amber-text); }
+.icono.tono-dolor { color: var(--bio-luz); }
+.icono.tono-piel { color: var(--bio-estira); }
+/* Hidratación dentro de Nutrición: el vaso junto al total */
+.hidra-vaso { display: grid; grid-template-columns: 88px 1fr; gap: 1rem; align-items: center; margin: .2rem 0 .7rem; }
+.hidra-vaso .vaso { width: 88px; }
+.hidra-vaso .vaso-total { font-size: var(--fs-seccion); }
+/* Nutrición: proteína e histamina en dos recuadros cuadrados, con anillo y semáforo grandes (0.55.0) */
+.nutri-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; }
+.nutri-duo > .card { margin: 0; }
+.nutri-tile { min-width: 0; min-height: 11.5rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: .9rem .6rem; border-radius: 28px; }
+.nutri-tile.hist-tile { background: color-mix(in srgb, var(--primary-soft) 45%, var(--card)); }
+.anillo { width: 62%; height: auto; flex: none; }
+.anillo-fondo { fill: none; stroke: var(--line); stroke-width: 9; }
+.anillo-valor { fill: none; stroke-width: 9; stroke-linecap: round; }
+.anillo-valor.verde { stroke: var(--green); }
+.anillo-valor.amarillo { stroke: var(--amber); }
+.anillo-cifra { font-size: 19px; font-weight: 800; fill: var(--text); }
+.anillo-meta { font-size: 10.5px; fill: var(--muted); }
+.hist-tile-luz .semaforo { gap: 6px; padding: 8px; }
+.hist-tile-luz .semaforo i { width: 24px; height: 24px; }
+.nutri-duo-nota { margin: .5rem .25rem 1rem; }
