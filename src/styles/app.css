@@ -337,6 +337,19 @@ fieldset.sint { border: 0; padding: 0; margin: 0; min-width: 0; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem; margin: .6rem 0; }
 .minichart { border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem .2rem; background: var(--card); }
 .minichart svg { width: 100%; height: auto; display: block; }
+.minichart .notas { list-style: none; margin: .3rem 0 .5rem; padding: 0; display: grid; gap: .3rem; }
+.minichart .notas li { display: flex; gap: .45rem; align-items: baseline; color: var(--muted); }
+.minichart .notas .ico { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 999px; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; background: var(--line); color: var(--muted); }
+.minichart .notas li.verde { color: var(--text); }
+.minichart .notas li.verde .ico { background: var(--green); color: #fff; }
+.minichart .notas li.rojo { color: var(--red); font-weight: 600; }
+.minichart .notas li.rojo .ico { background: var(--red); color: #fff; }
+.minichart .influyo { color: var(--amber-text); margin-top: .15rem; }
+.row.factores { flex-wrap: wrap; gap: .4rem; }
+.leyenda-peso .ambar { color: var(--amber-text); font-weight: 600; }
+.leyenda-peso .verde { color: var(--green); font-weight: 600; }
+.leyenda-peso .rojo { color: var(--red); font-weight: 600; }
+.row.franja { flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
 details.pesadas { margin-top: .8rem; border-top: 1px solid var(--line); }
 details.pesadas > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; }
 details.pesadas > summary::-webkit-details-marker { display: none; }

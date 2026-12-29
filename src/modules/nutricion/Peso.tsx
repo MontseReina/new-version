@@ -4,6 +4,8 @@ import { Field } from '../../components/ui'
 import { fmtDate, nowHM, todayStr } from '../../lib/dates'
 import { listAllEntries, removeEntry, saveEntry } from '../../store/repo'
 import type { Entry } from '../../store/types'
+import { useSettings } from '../../store/useSettings'
+import { FRANJAS, lecturaDe, type Franja } from './lecturaPeso'
 
 /** Una pesada: el peso y lo que enseña la báscula de bioimpedancia (0.53.0: la OMRON BF511 da IMC,
  *  grasa en %, músculo esquelético en % y nivel de grasa visceral; no da músculo en kg, hueso ni agua).
@@ -21,6 +23,8 @@ export interface Pesada {
   musculo_kg?: number | null
   hueso_kg?: number | null
   agua_pct?: number | null
+  /** Lo que pudo influir esa semana (0.54.0): ids de `FACTORES`. Lo demás se escribe en `notas`. */
+  factores?: string[] | null
   notas?: string | null
 }
 type Medida = 'kg' | 'imc' | 'grasa_pct' | 'musculo_pct' | 'visceral' | 'musculo_kg' | 'hueso_kg' | 'agua_pct'
@@ -37,6 +41,23 @@ const MEDIDAS: DefMedida[] = [
   { k: 'agua_pct', campo: 'Agua corporal (%)', titulo: 'Agua corporal', unidad: '%', antigua: true },
 ]
 const PEDIDAS = MEDIDAS.filter((m) => !m.antigua)
+/** Cosas de la semana que pueden mover el peso o la composición, para marcarlas con un toque. Genéricas. */
+export const FACTORES: { id: string; nombre: string }[] = [
+  { id: 'enfermedad', nombre: 'Gripe o infección' },
+  { id: 'come_menos', nombre: 'He comido menos' },
+  { id: 'nauseas', nombre: 'Náuseas' },
+  { id: 'diarrea', nombre: 'Diarrea o vómitos' },
+  { id: 'estres', nombre: 'Estrés' },
+  { id: 'sueno', nombre: 'He dormido mal' },
+  { id: 'regla', nombre: 'Regla' },
+  { id: 'liquidos', nombre: 'Menos líquidos' },
+  { id: 'reposo', nombre: 'Reposo o cama' },
+  { id: 'ejercicio', nombre: 'Más ejercicio' },
+  { id: 'rutina', nombre: 'Viaje o cambio de rutina' },
+]
+const nombreFactor = (id: string) => FACTORES.find((f) => f.id === id)?.nombre ?? id
+/** Lo apuntado en una pesada como texto corto: factores marcados y nota. Vacío si no hay nada. */
+const influyo = (x: Pesada) => [...(x.factores ?? []).map(nombreFactor), ...(x.notas ? [x.notas] : [])].join(', ')
 /** Lectura del nivel de grasa visceral según el manual de la báscula (OMRON): 1-9 normal, 10-14 alto, 15-30 muy alto. */
 export const lecturaVisceral = (n: number) => (n <= 9 ? 'normal' : n <= 14 ? 'alto' : 'muy alto')
 const valor = (m: DefMedida, v: number) => (m.k === 'visceral' ? `${v} (${lecturaVisceral(v)})` : m.unidad ? `${v} ${m.unidad}` : `${v}`)
@@ -53,6 +74,9 @@ export function Peso() {
   const [abierto, setAbierto] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [borrar, setBorrar] = useState<string | null>(null)
+  // Franja de edad para leer grasa y músculo con las tablas de la báscula; se guarda en los ajustes.
+  const [cfg, setCfg] = useSettings<{ franja?: Franja }>('peso')
+  const franja = cfg?.franja ?? null
 
   const leer = () => listAllEntries(MODULO).then((r) => { setFilas(r.map(deFila)); setError(false) }, () => setError(true))
   useEffect(() => { void leer() }, [])
@@ -61,17 +85,21 @@ export function Peso() {
   const pesadas = [...(filas ?? [])].sort((a, b) => (b.dia + (b.hora ?? '')).localeCompare(a.dia + (a.hora ?? '')))
   const ultima = pesadas[0]
   const asc = [...pesadas].reverse()
-  const serie = (k: Medida) => asc.filter((x) => x[k] != null).map((x) => ({ x: corta(x.dia), y: x[k]! }))
+  const serie = (k: Medida) => asc.filter((x) => x[k] != null).map((x) => ({ x: corta(x.dia), y: x[k]!, mark: influyo(x) || undefined }))
+  const lectura = (k: Medida) => lecturaDe(k, asc.filter((x) => x[k] != null).map((x) => ({ fecha: corta(x.dia), v: x[k]! })), franja, ultima?.imc ?? null)
   const detalle = (x: Pesada) => MEDIDAS.slice(1).filter((m) => x[m.k] != null).map((m) => `${m.k === 'imc' ? m.titulo : m.titulo.toLowerCase()} ${valor(m, x[m.k]!)}`)
   // Las medidas antiguas solo se dibujan si alguna pesada las tiene.
   const graficos = MEDIDAS.filter((m) => !m.antigua || pesadas.some((x) => x[m.k] != null))
-  const hayAlgo = PEDIDAS.some((m) => w[m.k] != null)
+  const hayAlgo = PEDIDAS.some((m) => w[m.k] != null) || (w.factores ?? []).length > 0
+  // Bajo el gráfico de cada medida: lo apuntado en las dos últimas pesadas que la tienen, para leer el cambio con su contexto.
+  const contexto = (k: Medida) => asc.filter((x) => x[k] != null).slice(-2).reverse().filter((x) => influyo(x)).map((x) => ({ tono: 'neutro' as const, ico: '◆', texto: `${corta(x.dia)}: ${influyo(x)}` }))
+  const conFactor = (id: string) => { const f = w.factores ?? []; setW({ ...w, factores: f.includes(id) ? f.filter((y) => y !== id) : [...f, id] }) }
 
   const guardar = async () => {
     setGuardando(true)
     try {
-      const { dia, notas, id: _id, ...valor } = w
-      await saveEntry({ module: MODULO, day: dia, note: notas || null, value: valor })
+      const { dia, notas, id, ...valor } = w
+      await saveEntry({ ...(id ? { id } : {}), module: MODULO, day: dia, note: notas || null, value: valor })
       setW(nueva()); setAbierto(false); await leer()
     } catch { setError(true) }
     setGuardando(false)
@@ -99,9 +127,15 @@ export function Peso() {
               </Field>
             ))}
           </div>
-          <Field label="Notas"><input type="text" value={w.notas ?? ''} onChange={(e) => setW({ ...w, notas: e.target.value })} /></Field>
+          <div className="field">
+            <span>¿Algo que haya podido influir esta semana?</span>
+            <div className="row factores">
+              {FACTORES.map((f) => { const on = (w.factores ?? []).includes(f.id); return <button key={f.id} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => conFactor(f.id)}>{f.nombre}</button> })}
+            </div>
+          </div>
+          <Field label="Otra cosa o más detalle"><input type="text" value={w.notas ?? ''} onChange={(e) => setW({ ...w, notas: e.target.value })} /></Field>
           <div className="row">
-            <button type="button" className="btn sm" disabled={!hayAlgo || guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar pesada'}</button>
+            <button type="button" className="btn sm" disabled={!hayAlgo || guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : w.id ? 'Guardar cambios' : 'Guardar pesada'}</button>
             <button type="button" className="btn sm ghost" onClick={() => { setAbierto(false); setW(nueva()) }}>Cancelar</button>
           </div>
         </div>
@@ -110,8 +144,19 @@ export function Peso() {
       )}
       <p className="muted small">Una vez por semana, el mismo día y en las mismas condiciones. Se apunta lo que va enseñando la báscula, en su orden: peso, BMI, FAT, MUSCLE y V.FAT. La grasa visceral va por niveles: de 1 a 9 normal, de 10 a 14 alto y de 15 a 30 muy alto (manual de la báscula).</p>
 
+      {pesadas.length > 0 && cfg && (
+        <div className="row franja">
+          <span className="small">Franja de edad, para leer grasa y músculo:</span>
+          {FRANJAS.map((f) => (
+            <button key={f.id} type="button" className={'chip' + (franja === f.id ? ' on' : '')} aria-pressed={franja === f.id} onClick={() => void setCfg({ franja: f.id })}>{f.nombre}</button>
+          ))}
+        </div>
+      )}
+      {pesadas.length > 0 && (
+        <p className="muted small leyenda-peso"><span className="verde">✓ ▲ verde</span>: dentro de la referencia o acercándose. <span className="rojo">! ▼ rojo</span>: fuera o alejándose. Sin color: cambio que ni acerca ni aleja. <span className="ambar">◆</span>: esa semana apuntaste algo que pudo influir.</p>
+      )}
       <div className="charts">
-        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} />)}
+        {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={[...lectura(m.k), ...contexto(m.k)]} />)}
       </div>
 
       {pesadas.length > 0 && (
@@ -121,8 +166,9 @@ export function Peso() {
             <div className="item" key={x.id}>
               <div className="main">
                 <div>{x.kg != null ? `${x.kg} kg` : 'Sin peso'}</div>
-                <div className="meta">{[fmtDate(x.dia) + (x.hora ? `, ${x.hora}` : ''), ...detalle(x), ...(x.notas ? [x.notas] : [])].join(' · ')}</div>
+                <div className="meta">{[fmtDate(x.dia) + (x.hora ? `, ${x.hora}` : ''), ...detalle(x), ...(influyo(x) ? ['◆ ' + influyo(x)] : [])].join(' · ')}</div>
               </div>
+              <button type="button" className="btn sm ghost" onClick={() => { setW(x); setAbierto(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Editar</button>
               {borrar === x.id
                 ? <button type="button" className="btn sm danger" onClick={() => void quitar(x.id!)}>Borrar</button>
                 : <button type="button" className="btn sm ghost" aria-label="Borrar esta pesada" onClick={() => setBorrar(x.id!)}>✕</button>}
