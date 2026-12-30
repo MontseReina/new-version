@@ -5,7 +5,6 @@ import { getDaily } from '../../store/repo'
 import { useSettings } from '../../store/useSettings'
 import { objetivo, total, type HidraCfg } from '../hidratacion/logica'
 import { totalCubo, type SamaDia } from '../sama/logica'
-import { Bloque } from '../../components/Ayuda'
 import { aMin, type NutriCfg } from '../nutricion/logica'
 import type { SintCfg } from '../sintomas/logica'
 import type { SuplCfg } from '../suplementos/logica'
@@ -59,7 +58,6 @@ export function RegistroHoy() {
 
   const quedan = apartados.filter((a) => !a.completo)
   const hechos = apartados.length - quedan.length
-  const sig = quedan.find((a) => a.urge) ?? quedan[0]
   const agua = total(dias!.hidratacion), obj = objetivo(hidraCfg)
   const dif = cubos[0] != null && cubos[1] != null ? cubos[0] - cubos[1] : null
   return (
@@ -81,15 +79,7 @@ export function RegistroHoy() {
         ))}
       </nav>
 
-      <Bloque titulo="Lo siguiente" ayuda="El anillo cuenta los apartados de cada día que ya están completos. Cada círculo lleva a su pantalla: con ✓ está completo; con un número, es lo que le queda por anotar. «Lo siguiente» es lo primero pendiente, o lo que ya tocaba por la hora.">
-        {sig ? (
-          <div className="nl-siguiente">
-            <div><strong>{sig.nombre}</strong><span className={'nl-sub' + (sig.urge ? ' urge' : '')}>{sig.falta}</span></div>
-            <Link to={'/' + sig.to} className="nl-boton corto">Anotar</Link>
-          </div>
-        ) : <p className="nl-sub">✓ Todo anotado por hoy.</p>}
-      </Bloque>
-
+      {/* «Lo siguiente» se quitó en la 0.65.0, a petición de la usuaria: los círculos ya dicen qué falta. */}
       <div className="nl-cifras enlaces">
         <Link to="/nutricion"><span>Agua</span><strong>{agua.toLocaleString('es-ES')}</strong><small>de {obj.toLocaleString('es-ES')} ml</small></Link>
         <Link to={'/sama/' + addDays(hoy, -1)}><span>Cubo de anoche</span><strong>{cubos[0] ?? '—'}</strong><small>{cubos[0] == null ? 'sin puntuar' : `de 30${dif == null ? '' : dif === 0 ? ' · igual que anteanoche' : ` · ${Math.abs(dif)} ${dif < 0 ? 'menos' : 'más'} que anteanoche`}`}</small></Link>
