@@ -18,7 +18,21 @@ export function Tomas({ defs, dia, hist, activa, elegir, poner, children }: {
   const [sel, setSel] = useState<{ toma: string; id: string } | null>(null)
   return (
     <div className="card tomas-dia">
-      {defs.map((t) => {
+      {/* 0.64.0: un círculo por toma. Con ✓ si ya tiene algo anotado; el punto es el color de histamina de esa toma. Debajo se abre la elegida. */}
+      <div className="nl-tomas" role="tablist" aria-label="Comidas del día">
+        {defs.map((t) => {
+          const x = dia?.[t.id], h = hist[t.id], on = activa === t.id
+          const hecha = !!(x?.alim?.length || x?.otro?.trim() || x?.estado)
+          const color = h?.hay && (h.bascula || h.alimentos.length || h.marcas.length) ? h.color : null
+          return (
+            <button type="button" role="tab" key={t.id} aria-selected={on} className={(on ? 'on' : '') + (hecha ? ' hecha' : '')} aria-label={`${t.nombre}: ${hecha ? 'anotada' : 'sin anotar'}${color ? `, histamina en ${color}` : ''}`} onClick={() => { elegir(t.id); setSel(null) }}>
+              <i>{hecha ? '✓' : '+'}{color && <b className={color} />}</i>
+              <span>{CORTO[t.id] ?? t.nombre}</span>
+            </button>
+          )
+        })}
+      </div>
+      {defs.filter((t) => t.id === activa).map((t) => {
         const x = dia?.[t.id], alim = x?.alim ?? [], h = hist[t.id], on = activa === t.id
         const s = sel?.toma === t.id ? alim.find((a) => a.id === sel.id) : undefined
         const k = s && TECLAS.get(s.id)

@@ -1592,3 +1592,20 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 /* ===== 0.62.0 · «?» sueltos (Ciclo menstrual y Peso) ===== */
 .nl-explica { display: flex; flex-direction: column; gap: .5rem; margin: .4rem 0 .8rem; }
 .nl-explica .nl-nota p { margin: 0 0 .5rem; } .nl-explica .nl-nota p:last-child { margin: 0; }
+
+/* ===== 0.64.0 · Comidas con un círculo por toma; Peso en recuadros azules ===== */
+.nl-tomas { display: flex; justify-content: space-between; gap: .25rem; margin-bottom: 1.2rem; }
+.nl-tomas button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .35rem; border: none; background: none; color: var(--text); font: inherit; padding: 0; }
+.nl-tomas i { position: relative; width: 52px; height: 52px; box-sizing: border-box; border-radius: 999px; background: var(--primary-soft); border: 2.5px solid transparent; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: var(--fs-seccion); transition: background .2s, transform .15s; }
+.nl-tomas button:active i { transform: scale(.93); }
+.nl-tomas .hecha i { background: var(--ink-deep); color: var(--sobre-primario); }
+.nl-tomas .on i { border-color: var(--ink-deep); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink-deep); }
+.nl-tomas b { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 999px; border: 2px solid var(--bg); }
+.nl-tomas b.verde { background: var(--green); } .nl-tomas b.amarillo { background: var(--amber); } .nl-tomas b.rojo { background: var(--red); }
+.nl-tomas span { font-size: var(--fs-min); font-weight: 700; line-height: 1.2; text-align: center; }
+.nl-tomas .on span { font-weight: 800; }
+.content .tomas-dia .toma-dia { border: none; background: none; padding-left: 0; padding-right: 0; }
+.content .charts.azules { display: flex; flex-direction: column; gap: .9rem; }
+.content .charts.azules .minichart { background: color-mix(in srgb, var(--primary-soft) 55%, var(--bg)); border: none; border-radius: var(--radius); padding: .9rem; }
+.content details.section > summary .nl-ayuda { margin-left: auto; margin-right: .5rem; }
+.nl-nota p { margin: 0; }

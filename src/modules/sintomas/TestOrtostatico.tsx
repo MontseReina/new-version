@@ -1,4 +1,4 @@
-import { TituloAyuda } from '../../components/Ayuda'
+import { Explica, TituloAyuda } from '../../components/Ayuda'
 import type { ReactNode } from 'react'
 import { todayStr } from '../../lib/dates'
 import type { RelojDia } from '../reloj/tipos'
@@ -94,7 +94,6 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
           <div className="chips" role="group" aria-label="Mareo al incorporarme">
             {([[true, 'Sí'], [false, 'No']] as const).map(([v, l]) => <button type="button" key={l} className={'chip ' + (tp.mareo_inicial === v ? 'on' : '')} aria-pressed={tp.mareo_inicial === v} onClick={() => poner({ mareo_inicial: tp.mareo_inicial === v ? null : v })}>{l}</button>)}
           </div>
-          <p className="small muted" style={{ margin: '.3rem 0 .5rem' }}>Orienta a hipotensión ortostática inicial. Es demasiado rápida para el tensiómetro: queda como síntoma para tu médico.</p>
         </>
       )}
 
@@ -148,7 +147,7 @@ export function TestOrtostatico({ d, set, date, reloj, vista, sesion = 'manana' 
           </div>
         </>
       ) : (
-        <p className="small muted" style={{ margin: '.6rem 0 0' }}>{hoy ? `Aún no hay tomas del test ${S.nombre} de hoy. Anótalas abajo, en «${lTumb}» y «${lPie}».` : `Sin test de pie ${S.nombre} este día.`}</p>
+        <Explica resumen="Sin tomas del test"><p>{hoy ? `Aún no hay tomas del test ${S.nombre} de hoy. Anótalas abajo, en «${lTumb}» y «${lPie}».` : `Sin test de pie ${S.nombre} este día.`}</p></Explica>
       )}
     </div>
   )

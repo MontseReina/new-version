@@ -161,7 +161,7 @@ export function Peso() {
           ))}
         </div>
       )}
-      <div className="charts">
+      <div className="charts azules">
         {graficos.map((m) => <MiniChart key={m.k} title={m.titulo} unit={m.k === 'visceral' ? '' : m.unidad} decimals={m.paso === 1 ? 0 : 1} kind={m.k === 'kg' ? 'bar' : 'line'} points={serie(m.k)} notes={lectura(m.k)} />)}
       </div>
 
