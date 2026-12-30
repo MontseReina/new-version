@@ -454,6 +454,9 @@ export const EXTRAS_0350 = 'disautonomia-0.35.0-signos-texto'
 export const EXTRAS_0400 = 'disautonomia-0.40.0-madrugada'
 /** 0.52.0: «Granitos que pican» en «Ehlers-Danlos y compresiones», detrás de «Picor»; el cubo de SAMA la lee de aquí. */
 export const EXTRAS_0520 = 'signos-0.52.0-granitos'
+/** 0.63.1: «Agobio o sentirme abrumada» al final de su grupo neurológico y emocional (el grupo es suyo: se busca por el nombre). */
+export const EXTRAS_0631 = 'signos-0.63.1-agobio'
+export const NOMBRE_AGOBIO = 'Agobio o sentirme abrumada'
 export const NOMBRE_MADRUGADA = 'Disautonomía de madrugada'
 const esOpcionDe = (nombre: string, clase: string) => sinTildes(nombre).includes('disautonom') && sinTildes(nombre).includes(clase)
 /** Grupo de episodios con la opción nocturna, y los ids de la nocturna y de la de madrugada (si ya existe). */
@@ -579,6 +582,14 @@ export function conGruposNuevos(c: SintCfg | null): Partial<SintCfg> | null {
       return { ...g, opciones: ops }
     })
     extras.push(EXTRAS_0520)
+  }
+  if (!extras.includes(EXTRAS_0631)) {
+    const destino = grupos.find((g) => g.tipo === 'varias' && /neurol|emocion/.test(sinTildes(g.nombre)))
+    if (destino && !(destino.opciones ?? []).some((o) => /agobi|abrum/.test(sinTildes(o.nombre)))) {
+      grupos = grupos.map((g) => (g !== destino ? g : { ...g, opciones: [...(g.opciones ?? []), { id: idLibre(NOMBRE_AGOBIO, (g.opciones ?? []).map((o) => o.id)), nombre: NOMBRE_AGOBIO }] }))
+    }
+    // Sin ese grupo no se marca como hecho: se añadirá cuando exista.
+    if (destino) extras.push(EXTRAS_0631)
   }
   return extras.length === (c.extras ?? []).length ? null : { grupos, extras }
 }

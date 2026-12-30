@@ -22,7 +22,7 @@ const OPCION: Regla[] = [
   [/vision|vista|ojo|borros|fotofob|aura/, 'ojo', 'neuro'],
   [/oido|zumbido|acufeno|ruido|sonido/, 'oido', 'neuro'],
   [/temblor|hormigueo|calambre|parestesia|entumec|adormec|pinchazo|espasmo|sacudida/, 'rayo', 'neuro'],
-  [/ansiedad|nervios|alarma|irritab|enfad|agobi|estres|panico|inquiet|rabia/, 'ola', 'animo'],
+  [/ansiedad|nervios|alarma|irritab|enfad|agobi|abrum|estres|panico|inquiet|rabia/, 'ola', 'animo'],
   [/triste|llanto|llor|apatia|deprim|bajon|animo bajo|desanim/, 'cara_triste', 'animo'],
   [/alegr|content|calma|tranquil|motivad|feliz|animad/, 'emocional', 'animo'],
   [/insomnio|sueno|dormi|despert|pesadilla/, 'luna', 'animo'],
