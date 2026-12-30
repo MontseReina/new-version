@@ -21,7 +21,9 @@ const ICONO_TIPO: Record<string, string> = { habitual: 'calendario', episodio: '
  * del día (si ese momento ya tiene toma, queda como esporádica de ese momento), con el pulso del reloj si lo había.
  * Desde la 0.27.0 los ratos de pulso alto (reloj y Oura) y «Siento taquicardia ahora» van en la hoja FC del día, no aquí.
  */
-export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = <><Ico n="tension" /> Constantes</>, intro, grupos = [], irAEpisodio }: {
+export function Constantes({ d, set, date, relojDia = null, momentos, esporadicas: conEsporadicas = true, titulo = <><Ico n="tension" /> Constantes</>, intro, grupos = [], irAEpisodio, azul }: {
+  /** En recuadro azul, para separarlo del bloque de arriba (0.66.0). */
+  azul?: boolean
   d: SintDia; set: (patch: SintDia | ((actual: SintDia) => SintDia)) => void; date: string; /** Ya no se usa aquí (ratos de Oura en FC del día). */ oura?: FcAlta[]; relojDia?: RelojDia | null
   /** Mediciones fijas que se enseñan aquí (por defecto, todas). Con «Al levantarme» va también el arranque del test de pie. */
   momentos?: Momento[]
@@ -446,8 +448,8 @@ export function Constantes({ d, set, date, relojDia = null, momentos, esporadica
   const esporadicas = orden.length
 
   return (
-    <div className="card sint-grupo">
-      <TituloAyuda titulo={titulo} derecha={<span className="muted small">{hechas} de {MOMS.length} fijas</span>} ayuda={intro ?? 'Frecuencia cardíaca, tensión arterial, glucosa y saturación. Toca un momento para rellenarlo.'} />
+    <div className={'card sint-grupo' + (azul ? ' caja-azul' : '')}>
+      <TituloAyuda titulo={titulo} derecha={MOMS.length > 0 ? <span className="muted small">{hechas} de {MOMS.length} fijas</span> : undefined} ayuda={intro ?? 'Frecuencia cardíaca, tensión arterial, glucosa y saturación. Toca un momento para rellenarlo.'} />
       {conTest && <TestDePie modo="banner" tumbada={etiquetaMomento(S.tumbada)} inicio={tp.inicio ?? null} sentadaMin={tp.sentada?.min ?? null} hoy={date === todayStr()} reiniciar={(h) => ponerTest({ ...tp, inicio: h, sentada: null })} />}
       {deRelojVer.length > 0 && (
         <div className="reloj-pendientes">

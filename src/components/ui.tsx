@@ -1,3 +1,4 @@
+import { Ico } from './Icono'
 import { useEffect, useState, type ReactNode } from 'react'
 
 /** Piezas de interfaz compartidas (mismas que en Huma). */
@@ -23,11 +24,14 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1 }: { valu
   )
 }
 
+/** Desplegables que cambian cómo está montada la pantalla (no datos del día): van en otro color y con su icono (0.66.0). */
+const esAjuste = (t: ReactNode) => typeof t === 'string' && /^(Editar|Cambiar|Mis horarios y reglas|Mis objetivos)/.test(t)
+
 export function Section({ title, children, open, right }: { title: ReactNode; children: ReactNode; open?: boolean; right?: ReactNode }) {
   return (
-    <details className="section" open={open}>
+    <details className={'section' + (esAjuste(title) ? ' ajuste' : '')} open={open}>
       <summary>
-        <span>{title}</span>
+        <span>{esAjuste(title) && <Ico n="ajustes" />}{title}</span>
         {right}
       </summary>
       <div className="body">{children}</div>
@@ -42,12 +46,12 @@ export function Plegable({ id, title, children, abierto = false, right }: { id: 
     try { const v = localStorage.getItem(k); return v == null ? abierto : v === '1' } catch { return abierto }
   })
   return (
-    <details className="section" open={open} onToggle={(e) => {
+    <details className={'section' + (esAjuste(title) ? ' ajuste' : '')} open={open} onToggle={(e) => {
       const o = e.currentTarget.open
       setOpen(o)
       try { localStorage.setItem(k, o ? '1' : '0') } catch { /* sin almacenamiento */ }
     }}>
-      <summary><span>{title}</span>{right}</summary>
+      <summary><span>{esAjuste(title) && <Ico n="ajustes" />}{title}</span>{right}</summary>
       <div className="body">{children}</div>
     </details>
   )

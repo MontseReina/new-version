@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Empty, Field, Plegable } from '../../components/ui'
 import { todayStr } from '../../lib/dates'
+import { Link } from 'react-router-dom'
 import { useSettings } from '../../store/useSettings'
+import { vigente, type Producto } from '../suplementos/logica'
 import { EFECTOS, conEfecto, conEstado, estadosDe, nombreEfecto, nombreEstado, nuevoId, porGrupo, sinEmpezar, type EstadoCfg, type Ficha, type Lista } from './logica'
 
 export const Etiqueta = ({ l, e }: { l: Lista; e?: string | null }) => (e ? <span className={'est est-' + e}>{nombreEstado(l, e)}</span> : null)
@@ -11,6 +13,12 @@ const mesAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-E
 const RECUADROS_HAGO = ['Tratamientos pautados', 'Otras terapias']
 /** «Qué vigilar» deja de enseñarse (0.51.0); sus fichas siguen guardadas. */
 const oculto = (l: Lista, g: string) => l === 'pautas' && /^qu[eé] vigilar/i.test(g.trim())
+/** Diagnósticos en una sola lista, por estado (0.66.0): confirmados y descartados, después sospecha y, al final, en estudio. */
+const ORDEN_DX: [string, string][] = [['confirmado', 'Confirmados'], ['descartado', 'Descartados'], ['sospecha', 'Sospecha alta'], ['estudio', 'En estudio']]
+const porEstadoDx = (xs: Ficha[]): [string, Ficha[]][] => [
+  ...ORDEN_DX.map(([k, t]): [string, Ficha[]] => [t, xs.filter((f) => f.estado === k)]),
+  ['Sin clasificar', xs.filter((f) => !ORDEN_DX.some(([k]) => k === f.estado))] as [string, Ficha[]],
+].filter(([, fs]) => fs.length > 0)
 const conAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Pestañas «Diagnósticos» y «Qué hago»: recuadros por grupo, con la etiqueta de cada ficha. Se toca una para cambiarla. */
@@ -20,6 +28,9 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
   const [fallo, setFallo] = useState('')
   const lista = cfg[l] ?? []
   const dx = l === 'diagnosticos'
+  const [suplCfg] = useSettings<{ productos?: Producto[] }>('suplementos')
+  const hoy = todayStr()
+  const supl = dx ? [] : (suplCfg?.productos ?? []).filter((x) => !!x.espera || vigente(x, hoy))
   const guardar = async (f: Ficha) => save({ [l]: lista.some((x) => x.id === f.id) ? lista.map((x) => (x.id === f.id ? f : x)) : [...lista, f] })
 
   if (abierta) {
@@ -40,28 +51,50 @@ export function Fichas({ l, cfg }: { l: Lista; cfg: EstadoCfg }) {
         </div>
       )}
       {lista.length === 0 && <div className="card"><Empty>{dx ? 'Aún no hay diagnósticos.' : 'Aún no hay nada apuntado.'}</Empty></div>}
-      {porGrupo(lista, dx ? 'Diagnósticos' : 'Lo que hago').filter(([g]) => !oculto(l, g)).map(([g, xs]) => (
-        <Plegable key={g} id={`est-${l}-` + g.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={`${g} (${xs.length})`} abierto>
+      {(dx ? porEstadoDx(lista) : porGrupo(lista, 'Lo que hago').filter(([g]) => !oculto(l, g))).map(([g, xs]) => (
+        <Plegable key={g} id={`est-${l}-` + g.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={`${g} (${xs.length + (!dx && g === RECUADROS_HAGO[0] ? supl.length : 0)})`} abierto>
           {xs.map((f) => (
-            <div className="est-ficha" key={f.id}>
+            <div className="est-ficha dos" key={f.id}>
               <button type="button" onClick={() => setAbierta(f)} aria-label={`${f.nombre}${f.estado ? ', ' + nombreEstado(l, f.estado) : ''}. Tocar para cambiar o ver el historial`}>
-                <span className="cab"><strong>{f.nombre}</strong><Etiqueta l={l} e={f.estado} />{f.inicio && f.estado === 'marcha' && <span className="est-desde">desde {mesAno(f.inicio)}</span>}</span>
+                <strong>{f.nombre}</strong>
                 {f.detalle && <span>{f.detalle}</span>}
-                {f.nota && <span className="muted small">{f.nota}</span>}
+                {dx ? <>
+                  {f.nota && <span className="small"><b>Falta:</b> {f.nota}</span>}
+                  {f.grupo && !/^otros m[eé]dicos$/i.test(f.grupo.trim()) && <span className="muted small">Lo solicita: {f.grupo}</span>}
+                </> : f.nota && <span className="muted small">{f.nota}</span>}
               </button>
+              <div className="est-lado">
+                <Etiqueta l={l} e={f.estado} />
+                {f.inicio && f.estado === 'marcha' && <span className="est-desde">desde {mesAno(f.inicio)}</span>}
+                {!dx && f.estado === 'pautado' && <button type="button" className="btn sm secondary" onClick={() => { setFallo(''); guardar(conEstado(l, f, 'marcha', todayStr())).catch((e: Error) => setFallo(e.message)) }}>Lo empiezo hoy</button>}
+              </div>
               {!dx && f.estado === 'marcha' && (
                 <div className="seg est-efecto" role="group" aria-label={`¿Funciona? ${f.nombre}`}>
                   {EFECTOS.map(([k, t]) => <button type="button" key={k} className={f.efecto === k ? 'on ef-' + k : ''} aria-pressed={f.efecto === k} onClick={() => { setFallo(''); guardar(conEfecto(f, k, todayStr())).catch((e: Error) => setFallo(e.message)) }}>{t}</button>)}
                 </div>
               )}
-              {!dx && f.estado === 'pautado' && (
-                <button type="button" className="btn sm block" onClick={() => { setFallo(''); guardar(conEstado(l, f, 'marcha', todayStr())).catch((e: Error) => setFallo(e.message)) }}>Lo empiezo hoy</button>
-              )}
+            </div>
+          ))}
+          {/* 0.66.0: la suplementación que toma, leída de Suplementos (no se copia): se cambia allí. */}
+          {!dx && g === RECUADROS_HAGO[0] && supl.map((x) => (
+            <div className="est-ficha dos" key={'supl-' + x.id}>
+              <Link to="/suplementos"><strong>{x.nombre}</strong>{x.dosis && <span>{x.dosis}</span>}<span className="muted small">Suplementación{x.pautado_por ? ' · ' + x.pautado_por : ''}</span></Link>
+              <div className="est-lado"><Etiqueta l="pautas" e={x.espera ? 'espera' : 'marcha'} />{!x.espera && x.inicio && <span className="est-desde">desde {mesAno(x.inicio)}</span>}</div>
             </div>
           ))}
           {cfg.pies?.[g] && <p className="muted small">{cfg.pies[g]}</p>}
         </Plegable>
       ))}
+      {!dx && supl.length > 0 && !porGrupo(lista, 'Lo que hago').some(([g]) => g === RECUADROS_HAGO[0]) && (
+        <Plegable id="est-pautas-suplementacion" title={`${RECUADROS_HAGO[0]} (${supl.length})`} abierto>
+          {supl.map((x) => (
+            <div className="est-ficha dos" key={'supl-' + x.id}>
+              <Link to="/suplementos"><strong>{x.nombre}</strong>{x.dosis && <span>{x.dosis}</span>}<span className="muted small">Suplementación{x.pautado_por ? ' · ' + x.pautado_por : ''}</span></Link>
+              <div className="est-lado"><Etiqueta l="pautas" e={x.espera ? 'espera' : 'marcha'} />{!x.espera && x.inicio && <span className="est-desde">desde {mesAno(x.inicio)}</span>}</div>
+            </div>
+          ))}
+        </Plegable>
+      )}
       <button type="button" className="btn secondary block" onClick={() => setAbierta({ id: nuevoId(), nombre: '', estado: dx ? 'estudio' : 'marcha' })}>{dx ? '+ Añadir diagnóstico' : '+ Añadir'}</button>
     </div>
   )
@@ -78,11 +111,9 @@ export function PorIniciar({ cfg }: { cfg: EstadoCfg }) {
     <>
       {fallo && <p className="error">No se ha podido guardar: {fallo}</p>}
       {xs.map((f) => (
-        <div className="est-ficha est-iniciar" key={f.id}>
-          <span className="cab"><strong>{f.nombre}</strong><Etiqueta l="pautas" e={f.estado} /></span>
-          {f.detalle && <span className="small">{f.detalle}</span>}
-          {f.nota && <span className="muted small">{f.nota}</span>}
-          {f.estado === 'pautado' && <button type="button" className="btn sm secondary" onClick={() => empezar(f)}>Lo empiezo hoy</button>}
+        <div className="est-ficha dos" key={f.id}>
+          <div><strong>{f.nombre}</strong>{f.detalle && <span className="small">{f.detalle}</span>}{f.nota && <span className="muted small">{f.nota}</span>}</div>
+          <div className="est-lado"><Etiqueta l="pautas" e={f.estado} />{f.estado === 'pautado' && <button type="button" className="btn sm secondary" onClick={() => empezar(f)}>Lo empiezo hoy</button>}</div>
         </div>
       ))}
       <p className="muted small">{xs.length ? 'Se cambian en «Qué hago».' : 'Nada por empezar.'}</p>

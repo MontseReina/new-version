@@ -154,6 +154,7 @@ function Cubo({ date }: { date: string }) {
             </div>
           </div>
           <span className="nl-rotulo">Señales de hoy</span>
+          <span className="nl-sub">Opciones para tocar si hoy ha pasado. Lo marcado queda oscuro y con ✓.</span>
           <div className="nl-chips">
             {SENALES.map((o) => {
               const leida = leidas.includes(o)

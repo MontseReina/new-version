@@ -93,8 +93,12 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
         {diaSel && (
           <div className="cal-detalle">
             <strong>{nombreDia(diaSel)[0].toUpperCase() + nombreDia(diaSel).slice(1)}</strong>
-            {del(diaSel).map((e) => <Tarjeta key={e.id} ev={e} onClick={() => setEditando(e)} />)}
-            {porHacerEl(diaSel).map((p) => <p key={p.id} className="small"><Ico n="pendientes" /> Pendiente: {p.titulo}</p>)}
+            {(del(diaSel).length > 0 || porHacerEl(diaSel).length > 0) && (
+              <ul className="cal-puntos">
+                {del(diaSel).map((e) => <li key={e.id}><button type="button" onClick={() => setEditando(e)}><strong>{e.titulo}</strong><span className="muted small">{[cuando(e), e.lugar].filter(Boolean).join(' · ')}</span></button></li>)}
+                {porHacerEl(diaSel).map((p) => <li key={p.id}><span>Pendiente: {p.titulo}</span></li>)}
+              </ul>
+            )}
             {lista && !del(diaSel).length && !porHacerEl(diaSel).length && <div className="muted small">Nada apuntado este día.</div>}
             <button type="button" className="btn sm secondary" style={{ marginTop: '.5rem' }} onClick={() => nuevo(diaSel)}>+ Evento este día</button>
           </div>

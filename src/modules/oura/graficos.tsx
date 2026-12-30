@@ -329,7 +329,7 @@ export function Factores({ items }: { items: { nombre: string; valor?: number; d
 
 /** Observación escrita a partir de los datos (orientativa, no diagnóstica). */
 export function Observacion({ children }: { children: ReactNode }) {
-  return <div className="oura-observacion"><strong>Observación</strong>{children}</div>
+  return <details className="section oura-observacion-p"><summary><span>Observación</span></summary><div className="body">{children}</div></details>
 }
 
 const COLOR_CLASE = ['transparent', 'var(--primary-soft)', 'var(--line)', 'var(--amber)', 'var(--plato-proteina)', 'var(--red)']

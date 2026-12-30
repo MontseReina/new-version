@@ -25,8 +25,8 @@ export function Tomas({ defs, dia, hist, activa, elegir, poner, children }: {
           const hecha = !!(x?.alim?.length || x?.otro?.trim() || x?.estado)
           const color = h?.hay && (h.bascula || h.alimentos.length || h.marcas.length) ? h.color : null
           return (
-            <button type="button" role="tab" key={t.id} aria-selected={on} className={(on ? 'on' : '') + (hecha ? ' hecha' : '')} aria-label={`${t.nombre}: ${hecha ? 'anotada' : 'sin anotar'}${color ? `, histamina en ${color}` : ''}`} onClick={() => { elegir(t.id); setSel(null) }}>
-              <i>{hecha ? '✓' : '+'}{color && <b className={color} />}</i>
+            <button type="button" role="tab" key={t.id} aria-selected={on} className={(on ? 'on' : '') + (x?.estado === 'no' ? ' nada' : hecha ? ' hecha' : '')} aria-label={`${t.nombre}: ${x?.estado === 'no' ? 'no he tomado nada' : hecha ? 'anotada' : 'sin anotar'}${color ? `, histamina en ${color}` : ''}`} onClick={() => { elegir(t.id); setSel(null) }}>
+              <i>{x?.estado === 'no' ? '✗' : hecha ? '✓' : '+'}{color && <b className={color} />}</i>
               <span>{CORTO[t.id] ?? t.nombre}</span>
             </button>
           )
@@ -102,12 +102,7 @@ export function Bascula({ defs, toma, alim, elegir, tocar }: {
   return (
     <section className="bascula" ref={caja} aria-label="Báscula de la histamina">
       <div className="bascula-cabeza">
-        <div className="bascula-tomas" role="group" aria-label="Apuntar en">
-          {defs.map((t) => <button type="button" key={t.id} className={t.id === toma.id ? 'on' : ''} aria-pressed={t.id === toma.id} onClick={() => { elegir(t.id); setUlt(null) }}>{CORTO[t.id] ?? t.nombre}</button>)}
-        </div>
-        <div className="bascula-lcd" aria-live="polite">
-          {ult ? <><span>{ult.puesto ? '+ ' : '− '}{ult.k.nombre}</span><span>{ult.puesto ? TXT[ult.k.clase] : 'quitado'}</span></> : <><span>{toma.nombre}: pulsa un alimento</span><span>{alim.length || ''}</span></>}
-        </div>
+        {/* 0.66.0: fuera el selector de toma y la pantalla negra; la toma se elige arriba, en los círculos. */}
         <div className="bascula-pasillos" role="group" aria-label="Ir a">
           {PASILLOS.map((p) => <button type="button" key={p.id} onClick={() => ir(p.id)}><span aria-hidden="true">{p.ico}</span> {p.nombre.split(/,| y /)[0]}</button>)}
         </div>

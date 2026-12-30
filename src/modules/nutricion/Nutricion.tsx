@@ -237,7 +237,7 @@ function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<t
           </div>
           <p className="nl-sub centro">{!obj ? 'Sin meta puesta' : llega ? '✓ Llegas a la del día' : <>Te faltan <strong>{fmtG(obj - pr.comida)} g</strong></>}</p>
         </> },
-        { titulo: 'Histamina', nombre: 'la histamina', ayuda: "Cada alimento verde no suma, cada ámbar suma 1 y cada rojo suma 3; «descongelado en la nevera» suma 1. Cada toma: verde sin puntos, ámbar con 1 y rojo con 2 o más. El día sale en rojo desde 5 puntos y en ámbar con 3 o 4, o con alguna toma en rojo. Cuenta alimentos, no miligramos: la histamina real depende de lo fresco que esté cada uno. Sirve para buscar un patrón con tus síntomas, no para quitar alimentos.", children: <>
+        { titulo: 'Histamina', nombre: 'la histamina', ayuda: "Cada alimento verde no suma, cada ámbar suma 1 y cada rojo suma 3. Cada toma: verde sin puntos, ámbar con 1 y rojo con 2 o más. El día sale en rojo desde 5 puntos y en ámbar con 3 o 4, o con alguna toma en rojo. Cuenta alimentos, no miligramos: la histamina real depende de lo fresco que esté cada uno. Sirve para buscar un patrón con tus síntomas, no para quitar alimentos.", children: <>
           <div className="nl-hist">
             <Semaforo color={hist.tomas ? hist.color : null} de="día entero" />
             <strong className="nl-dato">{hist.tomas ? NOMBRE_COLOR[hist.color] : '—'}</strong>
@@ -321,7 +321,6 @@ function Kcal({ kc, esHoy }: { kc: ReturnType<typeof kcalDia>; esHoy: boolean })
 function Detalle({ t, x, cfg, hidra, esHoy, poner, horaSola }: { t: TomaDef; x?: TomaDia; cfg: NutriCfg; hidra: HidraDia | null; esHoy: boolean; poner: (p: TomaDia) => void; horaSola: (x: TomaDia) => TomaDia }) {
   const agua = t.principal && hecha(x) ? aguaDe(cfg, x, hidra) : null
   const marcas = x?.hist ?? []
-  const desc = marcas.includes('descongelado')
   const algo = !!x?.alim?.length || !!x?.otro?.trim()
   const raro = x?.otro?.trim() ? kcalOtro(t, { otro: x.otro }).sinReconocer : []
   if (x?.estado === 'no') return <div className="toma-detalle"><button type="button" className="linkbtn small" onClick={() => poner({ estado: null })}>Deshacer «No he tomado nada»</button></div>
@@ -335,9 +334,8 @@ function Detalle({ t, x, cfg, hidra, esHoy, poner, horaSola }: { t: TomaDef; x?:
         onChange={(e) => poner({ otro: e.target.value || null, ...(e.target.value ? horaSola(x ?? {}) : {}) })} />
       {raro.length > 0 && <div className="muted small">No reconozco {raro.map((w) => `«${w}»`).join(', ')}: queda apuntado, pero no suma proteína.</div>}
       <div className="row">
-        {algo
-          ? <button type="button" className={'chip' + (desc ? ' on' : '')} aria-pressed={desc} onClick={() => poner({ hist: desc ? marcas.filter((m) => m !== 'descongelado') : [...marcas, 'descongelado'] })}><Ico n="copo" /> Descongelado en la nevera</button>
-          : !x?.estado && <button type="button" className="linkbtn small" onClick={() => poner({ estado: 'no', ini: null, fin: null })}>No he tomado nada</button>}
+        {/* «Descongelado en la nevera» se quitó de pantalla en la 0.66.0; lo ya marcado sigue contando. */}
+        {!algo && !x?.estado && <button type="button" className="linkbtn small" onClick={() => poner({ estado: 'no', ini: null, fin: null })}>No he tomado nada</button>}
       </div>
       {agua && (
         <div className="small nutri-agua">

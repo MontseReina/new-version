@@ -1605,7 +1605,30 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 .nl-tomas span { font-size: var(--fs-min); font-weight: 700; line-height: 1.2; text-align: center; }
 .nl-tomas .on span { font-weight: 800; }
 .content .tomas-dia .toma-dia { border: none; background: none; padding-left: 0; padding-right: 0; }
-.content .charts.azules { display: flex; flex-direction: column; gap: .9rem; }
-.content .charts.azules .minichart { background: color-mix(in srgb, var(--primary-soft) 55%, var(--bg)); border: none; border-radius: var(--radius); padding: .9rem; }
+/* 0.66.0: el formato de antes (rejilla y tamaño compacto), solo que cada gráfica va en su recuadro azul. */
+.content .charts.azules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.content .charts.azules .minichart { background: color-mix(in srgb, var(--primary-soft) 55%, var(--bg)); border: none; border-radius: var(--radius); padding: .6rem .7rem; min-width: 0; }
 .content details.section > summary .nl-ayuda { margin-left: auto; margin-right: .5rem; }
 .nl-nota p { margin: 0; }
+
+/* ===== 0.66.0 · Lista del 30-12: Mi estado, Disautonomía, Nutrición, ajustes y «?» pequeños ===== */
+.cal-puntos { margin: .4rem 0 .2rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .35rem; }
+.cal-puntos li::marker { color: var(--green); }
+.cal-puntos button { display: flex; flex-direction: column; border: none; background: none; padding: 0; min-height: 44px; justify-content: center; text-align: left; font: inherit; color: var(--text); }
+.est-ficha.dos { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .75rem; align-items: start; }
+.est-ficha.dos > button:first-child, .est-ficha.dos > a:first-child, .est-ficha.dos > div:first-child { display: flex; flex-direction: column; gap: .2rem; width: 100%; padding: 0; border: none; background: none; text-align: left; font: inherit; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.est-lado { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.est-lado .btn { margin-top: 0; min-height: 44px; white-space: nowrap; }
+.est-ficha.dos .est-efecto { grid-column: 1 / -1; }
+.content .card.caja-azul:not(.accent) { background: color-mix(in srgb, var(--primary-soft) 55%, var(--bg)); border-radius: var(--radius); padding: .9rem; }
+.content details.section.ajuste { background: color-mix(in srgb, var(--amber) 12%, var(--bg)); border: 1.5px dashed var(--muted); border-radius: var(--radius); padding: 0 .9rem; margin: 1.2rem 0 .6rem; }
+.content details.section.ajuste > summary { color: var(--muted); }
+.content details.section.ajuste > summary .icono { margin-right: .4rem; }
+.nl-ayuda.mini { width: 28px; height: 28px; font-size: var(--fs-sec); position: relative; }
+.nl-ayuda.mini::after { content: ''; position: absolute; inset: -8px; }
+.nl-cab.junto { justify-content: flex-start; gap: .5rem; }
+.nl-junto { display: inline-flex; align-items: center; gap: .5rem; }
+.nl-tomas .nada i { background: none; border-color: var(--muted); color: var(--muted); }
+.content .bascula-cabeza { background: var(--bg); padding: .4rem 0; border-radius: 0; }
+.content .bascula-pasillos button { background: var(--primary-soft); color: var(--text); min-height: 36px; }
+.content details.section.oura-observacion-p > .body p { margin: 0 0 .4rem; }

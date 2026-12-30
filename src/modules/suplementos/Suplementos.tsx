@@ -172,8 +172,7 @@ export default function Suplementos() {
       )}
 
       {hoy.length + fut.length > 0 && (
-        <Section title={esHoy ? 'Tomas de hoy' : `Tomas del ${fmtDate(date)}`} open
-          right={<button type="button" className={'nl-ayuda' + (nota ? ' on' : '')} aria-label={nota ? 'Cerrar la explicación' : 'Ver la explicación'} aria-expanded={nota} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setNota(!nota) }}>{nota ? '×' : '?'}</button>}>
+        <Section title={<span className="nl-junto">{esHoy ? 'Tomas de hoy' : `Tomas del ${fmtDate(date)}`} <button type="button" className={'nl-ayuda mini' + (nota ? ' on' : '')} aria-label={nota ? 'Cerrar la explicación' : 'Ver la explicación'} aria-expanded={nota} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setNota(!nota) }}>{nota ? '×' : '?'}</button></span>} open>
           {nota && <div className="nl-nota" style={{ marginBottom: '.75rem' }}><p>Un toque: ✓ tomado · dos: ✗ no tomado · tres: NP no precisa. Toca el nombre de un momento para marcar toda su columna. Para pasar un producto a otro momento, toca «Modificar».{porHecho && ' Lo que tomas cada día ya sale marcado: tócalo solo el día que no lo tomes.'}</p></div>}
           <div className="table-wrap">
             <table className="table tomas">

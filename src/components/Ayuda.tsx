@@ -25,9 +25,9 @@ export function Duo({ lados }: { lados: [Lado, Lado] }) {
   return (
     <section className="nl-duo">
       {lados.map((l, i) => (
-        <div className="nl-cab" key={i}>
+        <div className="nl-cab junto" key={i}>
           <h2 className="nl-titulo">{l.titulo}</h2>
-          <button type="button" className={'nl-ayuda' + (abierta === i ? ' on' : '')} aria-label={abierta === i ? 'Cerrar la explicación' : `Ver la explicación de ${l.nombre}`} aria-expanded={abierta === i} aria-controls={id} onClick={() => setAbierta(abierta === i ? null : i)}>{abierta === i ? '×' : '?'}</button>
+          <button type="button" className={'nl-ayuda mini' + (abierta === i ? ' on' : '')} aria-label={abierta === i ? 'Cerrar la explicación' : `Ver la explicación de ${l.nombre}`} aria-expanded={abierta === i} aria-controls={id} onClick={() => setAbierta(abierta === i ? null : i)}>{abierta === i ? '×' : '?'}</button>
         </div>
       ))}
       {abierta != null && <p className="nl-nota" id={id}>{lados[abierta].ayuda}</p>}
