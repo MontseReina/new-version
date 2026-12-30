@@ -17,10 +17,14 @@ export function Etiquetas({ p, hoy }: { p: Pendiente; hoy: string }) {
   )
 }
 
+const OTROS = 'Otros pendientes'
+/** «Otros pendientes» va siempre el último, justo antes de «Añadir pendiente». */
+const otrosAlFinal = <T,>(gs: [string, T[]][]) => [...gs.filter(([g]) => g !== OTROS), ...gs.filter(([g]) => g === OTROS)]
+
 const SITUACIONES = ['Según evolución', 'En espera', 'Pospuesta']
 
 /** Lista de pendientes dentro de Mi estado: primero lo de hoy y lo atrasado, después por grupos. */
-export function ListaPendientes({ orden, extra, aparte }: { orden?: string[]; extra?: { grupo: string; contenido: ReactNode; n?: number }; aparte?: string[] }) {
+export function ListaPendientes({ orden, extra }: { orden?: string[]; extra?: { grupo: string; contenido: ReactNode; n?: number } }) {
   const { lista, error } = usePendientes()
   const [editando, setEditando] = useState<Pendiente | null>(null)
   const [verHechos, setVerHechos] = useState(false)
@@ -34,7 +38,7 @@ export function ListaPendientes({ orden, extra, aparte }: { orden?: string[]; ex
   const realizados = hechos(lista ?? [])
   const toca = (p: Pendiente) => atrasado(p, hoy) || (!p.sin_fecha && p.dia <= hoy) || (!!p.limite && p.limite <= hoy)
   const conExtra = extra && !(orden ?? []).includes(extra.grupo) ? [...(orden ?? []), extra.grupo] : orden
-  const grupos = [...(todos.some(toca) ? [['Para hoy', todos.filter(toca)] as [string, Pendiente[]]] : []), ...porGrupo(todos.filter((p) => !toca(p)), 'Otros pendientes', conExtra, extra ? [extra.grupo] : [])]
+  const grupos = [...(todos.some(toca) ? [['Para hoy', todos.filter(toca)] as [string, Pendiente[]]] : []), ...otrosAlFinal(porGrupo(todos.filter((p) => !toca(p)), OTROS, conExtra, extra ? [extra.grupo] : []))]
   const cambiar = (p: Pendiente, v: boolean) => { setFallo(''); marcar(p, v).catch((e: Error) => setFallo(e.message)) }
   const meta = (p: Pendiente) => [p.situacion, !p.sin_fecha && (p.dia === hoy ? 'Para hoy' : 'Para el ' + fecha(p.dia)), p.limite && 'límite ' + fecha(p.limite), p.area].filter(Boolean).join(' · ')
 
@@ -50,22 +54,23 @@ export function ListaPendientes({ orden, extra, aparte }: { orden?: string[]; ex
       </button>
     </div>
   ))
-  // Cada recuadro se pliega y recuerda cómo se dejó (0.51.0). Los de `aparte` van en su propio recuadro.
-  const esAparte = (g: string) => (aparte ?? []).includes(g)
-  const dentro = grupos.filter(([g]) => !esAparte(g)), fuera = grupos.filter(([g]) => esAparte(g))
-  const nDentro = dentro.reduce((n, [, ps]) => n + ps.length, 0)
+  // 0.63.0: todo lo pendiente en un solo recuadro plegable; cada grupo, en su bloque de color, y «Añadir pendiente» al final.
+  const total = grupos.reduce((n, [g, ps]) => n + ps.length + (g === extra?.grupo ? extra.n ?? 0 : 0), 0)
   return (
-    <>
-      <Plegable id="est-pendiente" title={`Qué me queda pendiente (${nDentro})`} abierto>
+    <Plegable id="est-pendiente" title={`Qué me queda pendiente (${total})`} abierto>
       {(error || fallo) && <p className="error">No se ha podido {error ? 'cargar' : 'guardar'}: {error || fallo}</p>}
       {!lista && !error && <p className="muted">Cargando…</p>}
-      {lista && nDentro === 0 && <Empty>Nada pendiente.</Empty>}
-        {dentro.map(([g, ps]) => (
-          <div key={g} className="est-grupo">
-            <h3>{g}</h3>
+      {lista && total === 0 && <Empty>Nada pendiente.</Empty>}
+      {grupos.map(([g, ps]) => {
+        const n = ps.length + (g === extra?.grupo ? extra.n ?? 0 : 0)
+        return (
+          <section key={g} className={'est-grupo' + (g === 'Para hoy' ? ' hoy' : '')} aria-label={g}>
+            <h3>{g} <span className="est-n">{n}</span></h3>
+            {g === extra?.grupo && extra.contenido}
             {filas(ps)}
-          </div>
-        ))}
+          </section>
+        )
+      })}
       <button type="button" className="btn secondary block" onClick={nuevo}>+ Añadir pendiente</button>
       {realizados.length > 0 && (
         <p style={{ marginTop: '.8rem' }}>
@@ -81,14 +86,7 @@ export function ListaPendientes({ orden, extra, aparte }: { orden?: string[]; ex
           </button>
         </div>
       ))}
-      </Plegable>
-      {fuera.map(([g, ps]) => (
-        <Plegable key={g} id={'est-pend-' + g.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={`${g} (${ps.length + (g === extra?.grupo ? extra.n ?? 0 : 0)})`}>
-          {g === extra?.grupo && extra.contenido}
-          {filas(ps)}
-        </Plegable>
-      ))}
-    </>
+    </Plegable>
   )
 }
 /** Con el año solo si no es el actual. */

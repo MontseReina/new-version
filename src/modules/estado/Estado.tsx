@@ -3,12 +3,11 @@ import { Link, useLocation } from 'react-router-dom'
 import { useSettings } from '../../store/useSettings'
 import Calendario from '../calendario/Calendario'
 import { ListaPendientes } from '../pendientes/Pendientes'
-import { Cabecera } from './Cabecera'
 import { Fichas, PorIniciar } from './Fichas'
 import { GRUPO_INICIAR, sinEmpezar, type EstadoCfg } from './logica'
 
-/** Recuadro propio en Pendiente (el nombre del grupo lo pone ella en sus pendientes). */
-const VISITAS = 'Visitas médicas pendientes'
+/** Orden fijo de lo pendiente (0.63.0): pruebas, visitas y tratamientos por iniciar; después sus otros grupos y, al final, «Otros pendientes». */
+const PRIMERO = ['Pruebas complementarias', 'Visitas médicas pendientes', GRUPO_INICIAR]
 
 export type Pestana = 'pendiente' | 'diagnosticos' | 'hago'
 const PESTANAS: [Pestana, string, string][] = [['pendiente', 'Pendiente', '/estado'], ['diagnosticos', 'Diagnósticos', '/estado/diagnosticos'], ['hago', 'Qué hago', '/estado/hago']]
@@ -33,14 +32,13 @@ export default function Estado({ ver = 'pendiente' }: { ver?: Pestana }) {
       </nav>
       {!cfg ? <p className="muted">Cargando…</p> : ver === 'diagnosticos' ? <Fichas key="dx" l="diagnosticos" cfg={cfg} /> : ver === 'hago' ? <Fichas key="hago" l="pautas" cfg={cfg} /> : (
         <>
-          {/* 0.51.0: primero el calendario; después lo pendiente, cada cosa en su recuadro plegable; al final, las próximas citas.
-              «Por confirmar» ya no se enseña (sus datos siguen guardados). */}
+          {/* Primero el calendario; después lo pendiente, en un solo recuadro. Las cifras (peso, IMC, tensión y pulso) y
+              «Próximas citas» se retiran en la 0.63.0; «Por confirmar» tampoco se enseña (sus datos siguen guardados). */}
           <div ref={cal} className="est-cal">
-            <Calendario dentro medio={<>
-              <Cabecera revision={cfg.revision} />
-              <ListaPendientes orden={cfg.grupos_pendientes} aparte={[GRUPO_INICIAR, VISITAS]}
+            <Calendario dentro medio={
+              <ListaPendientes orden={[...PRIMERO, ...(cfg.grupos_pendientes ?? []).filter((g) => !PRIMERO.includes(g))]}
                 extra={{ grupo: GRUPO_INICIAR, contenido: <PorIniciar cfg={cfg} />, n: (cfg.pautas ?? []).filter(sinEmpezar).length }} />
-            </>} />
+            } />
           </div>
         </>
       )}

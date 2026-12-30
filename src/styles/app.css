@@ -1132,12 +1132,13 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .est-elegir { display: grid; gap: .4rem; }
 .est-elegir button { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 0 .9rem; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); font-weight: 600; cursor: pointer; }
 .est-elegir button.on { background: var(--primary-soft); border-color: var(--primary); }
-.est-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .5rem 0; }
-.est-cifras > div { display: flex; flex-direction: column; background: var(--card); border-radius: var(--r-control); padding: .5rem .7rem; line-height: 1.35; }
-.est-cifras strong { font-size: var(--fs-titulo); }
-.est-grupo { margin-bottom: 1rem; }
-.est-grupo h3 { color: var(--text); margin: .4rem 0 0; }
-.est-grupo .pendiente { margin: 0; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+/* 0.63.0: cada grupo de pendientes en su bloque azul de la marca, para que no se lean seguidos. */
+.est-grupo { margin-bottom: .9rem; padding: .8rem .9rem .3rem; border-radius: var(--radius); background: color-mix(in srgb, var(--primary-soft) 42%, var(--card)); }
+.est-grupo.hoy { background: color-mix(in srgb, var(--resalte) 55%, var(--card)); }
+.est-grupo h3 { color: var(--text); margin: 0 0 .2rem; display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.est-grupo .est-n { font-family: var(--font-text); font-size: var(--fs-sec); font-weight: 700; color: var(--muted); }
+.est-grupo .est-ficha { border-bottom-color: color-mix(in srgb, var(--text) 12%, transparent); }
+.est-grupo .pendiente { margin: 0; padding: .65rem 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
 .est-grupo .pendiente:last-child { border-bottom: none; }
 .est-cal { scroll-margin-top: 4rem; }
 .est-duda { align-items: flex-start; }

@@ -104,19 +104,12 @@ export default function Calendario({ dentro, medio }: { dentro?: boolean; medio?
       {dentro ? (
         <>
           {medio}
-          {/* Lo último y plegado: las citas ya se ven en el calendario de arriba (0.51.0). */}
-          <Plegable id="est-proximas" title={`Próximas citas (${proximos.length})`}>
-      {!lista && !error && <p className="muted">Cargando…</p>}
-      {lista && proximos.length === 0 && <div className="card"><Empty>No hay nada apuntado de hoy en adelante.</Empty></div>}
-      {proximos.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
-
-      {pasados.length > 0 && (
-        <p style={{ marginTop: '1rem' }}>
-          <button className="btn sm ghost" onClick={() => setVerPasados(!verPasados)}>{verPasados ? 'Ocultar pasados' : `Ver pasados (${pasados.length})`}</button>
-        </p>
-      )}
-      {verPasados && pasados.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
-          </Plegable>
+          {/* 0.63.0: las próximas citas ya se ven en el calendario; aquí solo quedan, plegadas, las ya realizadas. */}
+          {pasados.length > 0 && (
+            <Plegable id="est-citas-realizadas" title={`Citas realizadas (${pasados.length})`}>
+              {pasados.map((e) => <Tarjeta key={e.id} ev={e} conFecha onClick={() => setEditando(e)} />)}
+            </Plegable>
+          )}
         </>
       ) : (
         <>
