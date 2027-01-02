@@ -19,9 +19,11 @@ export function metaDeToma(cfg: NutriCfg, defs: TomaDef[], id: string): number |
 /**
  * Teclas que suben la energía con poco volumen, en el orden en que se proponen. La lista y el orden salen de las
  * pautas y los libros de la propietaria (grasas para dar densidad al plato; ver la especificación en su proyecto):
- * aceites y ghee, sésamo, frutos secos, semillas, yogur de coco, yema y coco. No se proponen hidratos.
+ * aceites y ghee, aguacate, sésamo, frutos secos, semillas, aceitunas, queso fresco, yogur de coco, yema y coco.
+ * No se proponen hidratos. Entran también teclas que el semáforo marca en gris o en rojo, por decisión de la
+ * propietaria: el semáforo sigue contándolas igual.
  */
-const DENSAS = ['aove', 'aceite_coco', 'ghee', 'pinones', 'frutos_secos', 'pipas', 'chia', 'yogur_coco', 'yema', 'coco']
+const DENSAS = ['aove', 'aceite_coco', 'ghee', 'aguacate', 'pinones', 'frutos_secos', 'nueces', 'pipas', 'chia', 'encurtidos', 'mozzarella', 'yogur_coco', 'yema', 'coco']
 
 export interface Propuesta { tecla: Tecla; kcal: number; racion: string | null }
 
