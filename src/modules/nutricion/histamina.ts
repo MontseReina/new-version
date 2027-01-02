@@ -41,7 +41,7 @@ const CATALOGO: [string, ClaseH][] = [
   ['carne madurada', 'a'], ['chuletón', 'a'],
   ['pescado azul', 'a'], ['atún', 'a'], ['salmón', 'a'], ['sardina', 'a'], ['caballa', 'a'], ['boquerón', 'a'], ['anchoa', 'a'], ['bonito', 'a'], ['pez espada', 'a'], ['emperador', 'a'],
   ['marisco', 'a'], ['gamba', 'a'], ['langostino', 'a'], ['mejillón', 'a'],
-  ['embutido', 'a'], ['jamón', 'a'], ['chorizo', 'a'], ['salchichón', 'a'], ['fuet', 'a'], ['fiambre', 'a'], ['salchicha', 'a'], ['bacon', 'a'], ['carne picada', 'a'],
+  ['embutido', 'a'], ['jamón', 'a'], ['chorizo', 'a'], ['salchichón', 'a'], ['fuet', 'a'], ['morcilla', 'a'], ['butifarra', 'a'], ['sobrasada', 'a'], ['longaniza', 'a'], ['lacón', 'a'], ['torrezno', 'a'], ['cecina', 'a'], ['fiambre', 'a'], ['salchicha', 'a'], ['bacon', 'a'], ['carne picada', 'a'],
   // Lácteos
   ['queso fresco', 'b'], ['requesón', 'b'], ['cottage', 'b'], ['ricotta', 'b'], ['mozzarella', 'b'], ['burrata', 'b'], ['mascarpone', 'b'], ['skyr', 'b'], ['yogur de cabra', 'b'], ['yogur de oveja', 'b'], ['cuajada', 'b'], ['yogur de coco', 'b'],
   ['queso curado', 'a'], ['queso semicurado', 'a'], ['parmesano', 'a'], ['queso azul', 'a'], ['roquefort', 'a'], ['manchego', 'a'], ['emmental', 'a'], ['gouda', 'a'], ['kefir', 'a'],

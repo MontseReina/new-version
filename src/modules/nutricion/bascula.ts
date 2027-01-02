@@ -42,7 +42,7 @@ export const PASILLOS: Pasillo[] = [
     // Desde la 0.67.0. Cerdo, vísceras y caza van en ámbar: las listas no coinciden (unas los dan por aptos si son
     // frescos y otras los desaconsejan).
     ['cabrito', '🐐', 'Cabrito', 'muy'], ['pato', '🦆', 'Pato', 'muy'], ['codorniz', '🐦', 'Codorniz', 'muy', 'codorniz'], ['potro', '🐎', 'Potro', 'muy'],
-    ['cerdo', '🐖', 'Cerdo fresco', 'gris', 'cerdo', { med: 'lomo, solomillo, costilla', obs: 'las listas no coinciden' }],
+    ['cerdo', '🐖', 'Cerdo fresco', 'gris', 'cerdo', { med: 'lomo, solomillo, costilla, secreto, panceta', obs: 'las listas no coinciden' }],
     ['cochinillo', '🐷', 'Cochinillo', 'gris', undefined, { obs: 'es cerdo: las listas no coinciden' }],
     ['visceras', '🫀', 'Vísceras', 'gris', undefined, { med: 'hígado, corazón, riñón', obs: 'solo muy frescas; las listas no coinciden' }],
     ['caza', '🦌', 'Caza', 'gris', undefined, { med: 'ciervo, jabalí, perdiz', obs: 'según lo que haya reposado' }],
@@ -115,7 +115,7 @@ export const PASILLOS: Pasillo[] = [
     ['limon', '🍋', 'Limón', 'gris'], ['vinagre_manzana', '🍏', 'Vinagre de manzana', 'gris'], ['calamar', '🐙', 'Pulpo, sepia, calamar', 'gris', 'calamar'],
   ], false) },
   { id: 'altos', ico: '🔴', nombre: 'Altos en histamina', nota: 'Altos o liberadores. Si los has tomado, apúntalos igual: son los que más ayudan a ver el patrón.', teclas: teclas([
-    ['conservas', '🥫', 'Latas y conservas', 'no', '?', { obs: 'pescado, verdura, legumbre, tomate' }], ['embutidos', '🥓', 'Embutidos', 'no', 'jamon', { obs: 'jamón, chorizo, salchichón, fuet' }],
+    ['conservas', '🥫', 'Latas y conservas', 'no', '?', { obs: 'pescado, verdura, legumbre, tomate' }], ['embutidos', '🥓', 'Embutidos', 'no', 'jamon', { obs: 'jamón, chorizo, salchichón, fuet, morcilla' }],
     ['carne_procesada', '🌭', 'Carne procesada', 'no', 'carne_picada', { obs: 'salchichas, adobados, picada envasada' }], ['carne_madurada', '🥩', 'Carne madurada', 'no', 'ternera', { obs: 'chuletón, vaca vieja, maduración larga' }], ['pescado_azul', '🐟', 'Pescado azul', 'no', 'sardinas', { obs: 'salmón, atún, sardina, caballa, anchoa' }],
     ['ahumados', '💨', 'Ahumados', 'no', 'salmon_ahumado', { obs: 'salmón ahumado, bacon' }], ['marisco', '🦐', 'Marisco', 'no', 'marisco', { obs: 'gambas, mejillones, cangrejo' }],
     ['queso_curado', '🧀', 'Quesos curados', 'no', 'queso', { obs: 'semicurado, tierno, rallado, azul' }], ['tomate', '🍅', 'Tomate', 'no', 'tomate', { obs: 'y salsas, ketchup, gazpacho' }],
