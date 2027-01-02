@@ -16,8 +16,12 @@ export function metaDeToma(cfg: NutriCfg, defs: TomaDef[], id: string): number |
   return total ? Math.round((cfg.kcal_min * (PESO[id] ?? 2)) / total / 10) * 10 : null
 }
 
-/** Teclas que suben la energía con poco volumen, en el orden en que se proponen: primero las de histamina muy baja. */
-const DENSAS = ['aove', 'ghee', 'aceite_coco', 'yema', 'coco', 'pipas', 'pinones', 'chia', 'frutos_secos', 'yogur_coco', 'boniato', 'arroz']
+/**
+ * Teclas que suben la energía con poco volumen, en el orden en que se proponen. La lista y el orden salen de las
+ * pautas y los libros de la propietaria (grasas para dar densidad al plato; ver la especificación en su proyecto):
+ * aceites y ghee, sésamo, frutos secos, semillas, yogur de coco, yema y coco. No se proponen hidratos.
+ */
+const DENSAS = ['aove', 'aceite_coco', 'ghee', 'pinones', 'frutos_secos', 'pipas', 'chia', 'yogur_coco', 'yema', 'coco']
 
 export interface Propuesta { tecla: Tecla; kcal: number; racion: string | null }
 
