@@ -5,6 +5,7 @@ import { normH } from './histamina'
 /** Otras formas de decir cada tecla (en singular; el plural se admite solo). Su propio nombre ya vale. */
 const FORMAS: { [id: string]: string } = {
   pollo: 'pechuga de pollo|muslo de pollo|contramuslo|pechuga', pavo: 'pechuga de pavo|filete de pavo', ternera: 'filete de ternera|carne de ternera',
+  proteina_guisante: 'proteina de guisante|proteina guisante|proteina vegetal de guisante',
   cerdo: 'cerdo|lomo de cerdo|solomillo de cerdo|costilla de cerdo|secreto iberico|presa iberica|chuleta de cerdo|cinta de lomo', cochinillo: 'lechon|tostón', cabrito: 'chivo|choto', pato: 'magret|magret de pato|confit de pato', codorniz: 'codorniz', potro: 'caballo|carne de caballo',
   visceras: 'viscera|higado|higadito|rinon|molleja|casqueria', caza: 'ciervo|venado|jabali|perdiz|corzo|carne de caza', carne_madurada: 'chuleton|carne madurada|vaca madurada|vaca vieja',
   merluza: 'pescadilla', bacalao: 'bacalao', huevo: 'huevo|clara|tortilla francesa|tortilla|revuelto', yema: 'yema de huevo',
@@ -31,7 +32,7 @@ const DUDAS: { [palabra: string]: string[] } = {
   caldo: ['caldo_huesos', 'cubitos'], te: ['te_blanco', 'te_cafe'],
 }
 /** Cosas que no están en la báscula y que se leerían mal por trozos («yogur de coco» no es yogur y coco): se quedan sin reconocer. */
-const SIN_TECLA = ['caldo de pollo', 'caldo de verdura', 'caldo de pescado', 'yogur de soja', 'agua de coco', 'harina de coco', 'harina de almendra', 'azucar de coco', 'helado de coco', 'tortilla de patata', 'pan de ajo', 'batido de proteina', 'proteina de guisante', 'batido']
+const SIN_TECLA = ['caldo de pollo', 'caldo de verdura', 'caldo de pescado', 'yogur de soja', 'agua de coco', 'harina de coco', 'harina de almendra', 'azucar de coco', 'helado de coco', 'tortilla de patata', 'pan de ajo', 'batido de proteina', 'batido']
 const NUMEROS: { [k: string]: number } = { medio: 0.5, media: 0.5, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }
 const UNIDAD = 'racion(?:es)?|plato|taza|vaso|cucharadas?|cucharaditas?|lonchas?|rodajas?|trozos?|trocitos?|filetes?|punado|unidades|piezas?|rebanadas?|chorro|chorrito|poco|pizca'
 /** Palabras que no son alimentos. */

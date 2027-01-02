@@ -35,7 +35,7 @@ const CATALOGO: [string, ClaseH][] = [
   // Carnes y pescados frescos
   ...(['pollo', 'pavo', 'ternera', 'cordero', 'conejo', 'merluza', 'lenguado', 'bacalao', 'rape', 'abadejo', 'dorada', 'lubina', 'gallo', 'besugo', 'pargo', 'yema', 'yema de huevo'] as const).map((x) => [x, 'mb'] as [string, ClaseH]),
   ['huevo', 'b'], ['trucha', 'b'],
-  ['cabrito', 'mb'], ['pato', 'mb'], ['codorniz', 'mb'], ['potro', 'mb'],
+  ['proteína de guisante', 'mb'], ['cabrito', 'mb'], ['pato', 'mb'], ['codorniz', 'mb'], ['potro', 'mb'],
   // Las listas no coinciden: zona gris.
   ['cerdo', 'g'], ['cochinillo', 'g'], ['lechón', 'g'], ['víscera', 'g'], ['hígado', 'g'], ['riñón', 'g'], ['molleja', 'g'], ['jabalí', 'g'], ['ciervo', 'g'], ['venado', 'g'], ['perdiz', 'g'], ['caza', 'g'],
   ['carne madurada', 'a'], ['chuletón', 'a'],

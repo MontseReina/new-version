@@ -28,7 +28,7 @@ export interface Pasillo { id: string; ico: string; nombre: string; nota?: strin
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]))
 type Fila = [id: string, emo: string, nombre: string, clase: ClaseB, al?: string, extra?: { med?: string; obs?: string }]
 /** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
-const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco', 'cabrito', 'pato', 'codorniz', 'potro', 'cerdo', 'cochinillo', 'visceras', 'caza', 'carne_madurada'])
+const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco', 'cabrito', 'pato', 'codorniz', 'potro', 'cerdo', 'cochinillo', 'visceras', 'caza', 'carne_madurada', 'proteina_guisante'])
 let cuenta = 0
 const teclas = (filas: Fila[], numerar = true): Tecla[] => filas.map(([id, emo, nombre, clase, al, extra]) => ({
   id, emo, nombre, clase, n: numerar && !NUEVAS.has(id) ? ++cuenta : null, ...extra,
@@ -84,6 +84,7 @@ export const PASILLOS: Pasillo[] = [
   { id: 'legumbres', ico: '🫛', nombre: 'Legumbres', nota: 'Desechar el agua del remojo y hervir 10 min a 100 °C.', teclas: teclas([
     ['guisantes', '🫛', 'Guisantes', 'muy', 'legumbres', { med: 'remojo 24–72 h' }], ['lentejas_rojas', '🫘', 'Lentejas rojas', 'muy', 'legumbres', { med: 'remojo 24–72 h' }],
     ['azukis', '🫘', 'Azukis', 'muy', 'legumbres', { med: 'remojo 24–72 h' }],
+    ['proteina_guisante', '🥤', 'Proteína de guisante', 'muy', undefined, { med: '1 cacito', obs: 'en polvo, sin aromas; misma clase que el guisante' }],
   ]) },
   { id: 'frutas', ico: '🍎', nombre: 'Frutas', nota: 'Nunca demasiado maduras.', teclas: teclas([
     ['manzana', '🍎', 'Manzana', 'muy', 'manzana'], ['pera', '🍐', 'Pera', 'muy', 'pera'], ['arandanos', '🫐', 'Arándanos', 'muy', 'frutos_rojos'], ['moras', '🫐', 'Moras', 'muy', 'frutos_rojos'],
@@ -134,6 +135,7 @@ export const TECLAS = new Map<string, Tecla>(PASILLOS.flatMap((p) => p.teclas).m
 // Raciones que no están en alimentos.ts.
 TECLAS.get('yema')!.propio = { p: 2.7, k: 55, u: '1 yema' }
 TECLAS.get('castanas')!.propio = { p: 2, k: 190, u: '1 puñado' }
+TECLAS.get('proteina_guisante')!.propio = { p: 24, k: 115, u: '1 cacito' }
 TECLAS.get('cabrito')!.propio = { p: 26, k: 180, u: '1 ración' }
 TECLAS.get('pato')!.propio = { p: 25, k: 260, u: '1 ración' }
 TECLAS.get('potro')!.propio = { p: 28, k: 160, u: '1 filete' }
