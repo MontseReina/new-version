@@ -30,13 +30,17 @@ export function Nurosym({ date }: { date: string }) {
   useEffect(() => { setQuitando(null) }, [date])
   useEffect(() => {
     let alive = true
-    listDaily<NurosymDia>('nurosym', addDays(date, -29), date).then((r) => alive && setDias(r), () => {})
+    listDaily<NurosymDia>('nurosym', addDays(date, -180), date).then((r) => alive && setDias(r), () => {})
     return () => { alive = false }
   }, [date, rev])
 
   const poner = (i: number, p: SesionNurosym) => set((a) => ({ sesiones: (a.sesiones ?? []).map((x, k) => (k === i ? { ...x, ...p } : x)) }))
   const nueva = () => set((a) => ({ sesiones: [...(a.sesiones ?? []), { hora: date === todayStr() ? nowHM() : null }] }))
-  const hechas = dias.filter((x) => x.value.sesiones?.length).reverse()
+  // Última sesión con minutos o intensidad (hasta seis meses atrás), para saber de dónde partir. Las de este día que
+  // aún se están rellenando no cuentan. Solo se enseña: la app no propone intensidad ni rellena la sesión nueva.
+  const ultima = dias.flatMap((x) => (x.value.sesiones ?? []).filter((s) => (s.min != null || s.intensidad != null) && (x.day !== date || s.guardado)).map((s) => ({ day: x.day, s }))).pop()
+  const desde = addDays(date, -29)
+  const hechas = dias.filter((x) => x.day >= desde && x.value.sesiones?.length).reverse()
   const total = hechas.reduce((n, x) => n + x.value.sesiones!.reduce((m, s) => m + (s.min ?? 0), 0), 0)
   const nSes = hechas.reduce((n, x) => n + x.value.sesiones!.length, 0)
 
@@ -47,6 +51,16 @@ export function Nurosym({ date }: { date: string }) {
         <span className="muted small">{state === 'cargando' ? 'Cargando…' : state === 'guardando' ? 'Guardando…' : state === 'error' ? 'Sin guardar' : lista.length ? 'Guardado' : ''}</span>
       </div>
       {state === 'error' && <div className="notice small">No se ha podido guardar. Revisa la conexión. <button type="button" className="btn sm secondary" onClick={() => void retry()}>Reintentar</button></div>}
+      {ultima && (
+        <div className="nuro-ultima" aria-label="Última sesión">
+          <p className="small muted nuro-ultima-t">Última sesión · {ultima.day === date ? 'hoy' : fmtDate(ultima.day)}{ultima.s.hora ? `, ${ultima.s.hora}` : ''}</p>
+          <div className="nuro-ultima-cifras">
+            <div><strong>{ultima.s.min ?? '—'}</strong><span className="small muted">min</span></div>
+            <div><strong>{ultima.s.intensidad ?? '—'}</strong><span className="small muted">intensidad</span></div>
+          </div>
+          {ultima.s.descarga && <p className="small nuro-ultima-d">{DESCARGAS.find((o) => o.id === ultima.s.descarga)?.id === 'no' ? 'Descarga sin notar' : `Descarga ${DESCARGAS.find((o) => o.id === ultima.s.descarga)?.t.toLowerCase()}`}</p>}
+        </div>
+      )}
       <fieldset className="sint" disabled={state === 'cargando'}>
         {lista.length === 0 && <p className="muted small" style={{ marginTop: 0 }}>Sin sesiones este día.</p>}
         {lista.map((s, i) => s.guardado ? (

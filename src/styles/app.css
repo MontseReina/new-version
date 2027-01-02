@@ -1179,6 +1179,12 @@ i.completo { background: var(--green); } i.parcial { background: var(--amber); }
 .nuro-que { margin: .35rem 0 0; white-space: pre-wrap; }
 .nuro-aviso { margin: .5rem 0 0; }
 .nuro-historial { margin-top: .8rem; }
+/* 0.67.0: tiempo e intensidad de la última sesión, arriba, para saber de dónde partir. */
+.nuro-ultima { background: color-mix(in srgb, var(--primary-soft) 55%, var(--bg)); border-radius: var(--radius); padding: .7rem .9rem; margin: .5rem 0 .8rem; }
+.nuro-ultima-t, .nuro-ultima-d { margin: 0; }
+.nuro-ultima-cifras { display: flex; gap: 2rem; margin: .2rem 0; }
+.nuro-ultima-cifras > div { display: flex; align-items: baseline; gap: .35rem; }
+.nuro-ultima-cifras strong { font-family: var(--font-title); font-size: var(--fs-cifra); font-weight: 400; line-height: 1.1; }
 .nuro-historial .section { margin-bottom: 0; }
 
 /* SAMA (0.50.0): cubo, semana y patrón */
