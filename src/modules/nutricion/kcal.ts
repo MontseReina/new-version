@@ -5,7 +5,7 @@ import { leerAlimentos, type Grupo, type Leido } from './alimentos'
 import { aporte } from './bascula'
 import { GRACIA_MIN, hecha, limite, modeloDe, platosDe, tomasDe, type Estado, type MenuHoy, type NutriCfg, type NutriDia, type PlatoModelo, type TomaDef, type TomaDia } from './logica'
 
-export const PARTE: { [k in Estado]: number } = { entera: 1, tres_cuartos: 0.75, media: 0.5, hecha: 1, no: 0 }
+export const PARTE: { [k in Estado]: number } = { entera: 1, tres_cuartos: 0.75, media: 0.5, tercio: 1 / 3, hecha: 1, no: 0 }
 /** Por debajo de este porcentaje de lo previsto se avisa de que va por debajo. */
 export const RANGO_POR_DEFECTO = 90
 
@@ -112,8 +112,9 @@ export function kcalDia(cfg: NutriCfg, d: NutriDia, menu: MenuHoy, ahoraMin: num
     if (!x || x.estado === 'no' || !hecha(x)) continue
     if (x.alim?.length) {
       // Báscula (0.42.0): cada alimento por su ración, más lo escrito aparte.
+      // 0.68.0: por la parte que se ha comido (Todo, tres cuartos, la mitad o un tercio); sin marcar, todo.
       const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro })
-      comido += a.kcal + o.total
+      comido += (a.kcal + o.total) * (x.estado && x.estado !== 'hecha' ? PARTE[x.estado] : 1)
       if (a.sinEstimar.length || o.sinReconocer.length) enParte.push(t.nombre)
       continue
     }
@@ -174,7 +175,7 @@ export function protDia(cfg: NutriCfg, d: NutriDia, menu: MenuHoy): ProtDia {
     if (!x || x.estado === 'no' || !hecha(x)) continue
     if (x.alim?.length) {
       const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro })
-      comida += a.prot + o.prot
+      comida += (a.prot + o.prot) * (x.estado && x.estado !== 'hecha' ? PARTE[x.estado] : 1)
       sinDato.push(...a.sinEstimar, ...o.sinReconocer)
       continue
     }

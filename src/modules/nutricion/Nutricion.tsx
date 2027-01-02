@@ -20,6 +20,7 @@ import {
 } from './logica'
 import { Bascula, Tomas } from './Bascula'
 import { Dictado } from './Dictado'
+import { Energia } from './Energia'
 import type { AlimDia, Tecla } from './bascula'
 import { cantidadPara, FUENTE_POR_DEFECTO, FUENTES_PROTEINA } from './proteinas'
 import { fmtKcal, kcalDia, kcalOtro, protDia, RANGO_POR_DEFECTO } from './kcal'
@@ -149,6 +150,7 @@ export default function Nutricion() {
         <Tomas defs={defs} dia={d.tomas} hist={hist.porToma} activa={toma.id} elegir={elegir} poner={poner}>
           <Dictado key={date + toma.id} toma={toma.nombre} poner={dictar} escribir={(txt) => poner(toma, (x) => ({ otro: [x.otro?.trim(), txt].filter(Boolean).join(', '), ...(x.estado === 'no' ? { estado: null } : {}), ...horaSola(toma, x) }))} />
           <Detalle t={toma} x={d.tomas?.[toma.id]} cfg={c} hidra={hidra} esHoy={date === hoy} poner={(p) => poner(toma, p)} horaSola={(x) => horaSola(toma, x)} />
+          <Energia key={'e' + date + toma.id} cfg={c} defs={defs} t={toma} x={d.tomas?.[toma.id]} poner={(p) => poner(toma, p)} />
         </Tomas>
         <Bascula defs={defs} toma={toma} alim={d.tomas?.[toma.id]?.alim ?? []} elegir={elegir} tocar={tocar} />
       </fieldset>
@@ -199,6 +201,7 @@ export default function Nutricion() {
         <p className="muted small">Una toma sin registrar cuenta como pendiente {GRACIA_MIN} minutos después de su hora.</p>
         <div className="grid2">
           <Field label="Cena terminada como muy tarde"><input type="time" defaultValue={cenaMax} key={'c' + cenaMax} onBlur={(e) => { if (e.target.value && e.target.value !== cenaMax) void saveCfg({ cena_fin_max: e.target.value }) }} /></Field>
+          <Field label="Kilocalorías al día (tu cifra)"><input type="number" inputMode="numeric" step="50" min={0} defaultValue={c.kcal_min ?? ''} key={'km' + c.kcal_min} onBlur={(e) => { const v = Number(e.target.value); if ((v > 0 ? v : null) !== (c.kcal_min ?? null)) void saveCfg({ kcal_min: v > 0 ? v : null }) }} /></Field>
           <Field label="Proteína: gramos por kilo"><input type="number" inputMode="decimal" step="0.1" min={0} defaultValue={c.proteina?.g_kg ?? ''} key={'pg' + c.proteina?.g_kg} onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); void saveCfg({ proteina: { ...(c.proteina ?? {}), g_kg: v > 0 ? v : null } }) }} /></Field>
           <Field label="Peso deseado (kg)"><input type="number" inputMode="decimal" step="0.5" min={0} defaultValue={c.proteina?.peso_kg ?? ''} key={'pk' + c.proteina?.peso_kg} onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); void saveCfg({ proteina: { ...(c.proteina ?? {}), peso_kg: v > 0 ? v : null } }) }} /></Field>
           <Field label="Ayuno nocturno máximo (horas)"><input type="number" inputMode="numeric" min={1} max={24} defaultValue={ayunoMax} key={'a' + ayunoMax} onBlur={(e) => { const v = Number(e.target.value); if (v > 0 && v !== ayunoMax) void saveCfg({ ayuno_max_h: v }) }} /></Field>
@@ -220,7 +223,8 @@ function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<t
   const obj = protObjetivo(cfg)
   const pct = obj ? Math.min(1, pr.comida / obj) : 0
   const llega = obj != null && pr.comida >= obj
-  const refK = kc.referencia == null ? null : esHoy ? kc.referenciaHasta : kc.referencia
+  // Sin menú del que repartir «lo previsto hasta ahora» (báscula), la referencia de hoy es la del día entero.
+  const refK = kc.referencia == null ? null : esHoy ? kc.referenciaHasta || kc.referencia : kc.referencia
   const pctK = refK ? Math.min(1, kc.comido / refK) : 0
   return (
     <>
@@ -248,10 +252,12 @@ function Balance({ cfg, pr, kc, esHoy, hist }: { cfg: NutriCfg; pr: ReturnType<t
       {hist.tomas > 0 && hist.conH.length > 0 && <p className="nl-sub">Histamina, suman: {hist.conH.map((q) => `${q.que} (${q.toma.toLowerCase()})`).join(', ')}.</p>}
 
       {cfg.kcal_min != null && kc.referencia != null && (
-        <Bloque titulo="Kilocalorías">
+        <Bloque titulo={esHoy ? 'Energía de hoy' : 'Energía'}>
           <div className="nl-kcal"><strong className="nl-dato">{fmtKcal(kc.comido)}</strong>{refK ? <span className="nl-sub">de {fmtKcal(refK)}</span> : null}</div>
           {refK ? <div className="barra"><i className={kc.comido >= refK * (RANGO_POR_DEFECTO / 100) ? 'verde' : 'amarillo'} style={{ width: Math.round(pctK * 100) + '%' }} /></div> : null}
-          <Kcal kc={kc} esHoy={esHoy} />
+          <p className="nl-sub">{kc.comido >= kc.referencia ? '✓ Llegas a la del día' : <>Te faltan <strong>{fmtKcal(kc.referencia - kc.comido)} kcal</strong> para las {fmtKcal(kc.referencia)} del día</>}</p>
+          {/* 0.68.0: el detalle solo cuando añade algo a la línea de arriba. */}
+          {(kc.sinDato.length > 0 || kc.enParte.length > 0 || (esHoy && !!kc.referenciaHasta)) && <Kcal kc={kc} esHoy={esHoy} />}
         </Bloque>
       )}
     </>

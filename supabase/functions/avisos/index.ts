@@ -2605,7 +2605,7 @@ function tomasDe(cfg, d) {
 }
 /** Anotada sin decir cuánto: tiene alimentos de la báscula, escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
 const anotada = (t) => !!t && !t.estado && (!!t.alim?.length || !!t.otro?.trim() || aMin$1(t.ini) != null || aMin$1(t.fin) != null);
-const hecha = (t) => t?.estado === "entera" || t?.estado === "tres_cuartos" || t?.estado === "media" || t?.estado === "hecha" || anotada(t);
+const hecha = (t) => t?.estado === "entera" || t?.estado === "tres_cuartos" || t?.estado === "media" || t?.estado === "tercio" || t?.estado === "hecha" || anotada(t);
 /** Hora límite prevista de una toma, en minutos. */
 const limite = (t) => aMin$1(t.hasta) ?? aMin$1(t.hora);
 /** Hora en la que acaba una toma: el fin si lo guarda, o su inicio. */
@@ -2649,6 +2649,7 @@ const PARTE = {
 	entera: 1,
 	tres_cuartos: .75,
 	media: .5,
+	tercio: 1 / 3,
 	hecha: 1,
 	no: 0
 };
@@ -2777,7 +2778,7 @@ function kcalDia(cfg, d, menu, ahoraMin) {
 		if (!x || x.estado === "no" || !hecha(x)) continue;
 		if (x.alim?.length) {
 			const a = aporte(x.alim), o = kcalOtro(t, { otro: x.otro });
-			comido += a.kcal + o.total;
+			comido += (a.kcal + o.total) * (x.estado && x.estado !== "hecha" ? PARTE[x.estado] : 1);
 			if (a.sinEstimar.length || o.sinReconocer.length) enParte.push(t.nombre);
 			continue;
 		}

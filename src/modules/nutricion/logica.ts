@@ -71,7 +71,7 @@ export const protObjetivo = (cfg: NutriCfg | null | undefined) => {
 
 /** `hecha` es el estado de las tomas con plato dibujado (comida y cena): la cantidad la dice el plato.
  *  Los días antiguos de esas tomas pueden tener `entera`, `tres_cuartos` o `media`, y se siguen contando así. */
-export type Estado = 'entera' | 'tres_cuartos' | 'media' | 'hecha' | 'no'
+export type Estado = 'entera' | 'tres_cuartos' | 'media' | 'tercio' | 'hecha' | 'no'
 export const ESTADOS: [Estado, string][] = [['entera', 'Entera'], ['tres_cuartos', '¾'], ['media', 'Media'], ['no', 'No']]
 export const ESTADOS_PLATO: [Estado, string][] = [['hecha', 'Hecha'], ['no', 'No']]
 export const estadosDe = (t: TomaDef) => (t.plato ? ESTADOS_PLATO : ESTADOS)
@@ -215,7 +215,7 @@ export function tomasDe(cfg: NutriCfg | null, d?: NutriDia | null): TomaDef[] {
 }
 /** Anotada sin decir cuánto: tiene alimentos de la báscula, escrito lo que ha tomado o alguna hora, pero ningún estado marcado. */
 export const anotada = (t?: TomaDia) => !!t && !t.estado && (!!t.alim?.length || !!t.otro?.trim() || aMin(t.ini) != null || aMin(t.fin) != null)
-export const hecha = (t?: TomaDia) => t?.estado === 'entera' || t?.estado === 'tres_cuartos' || t?.estado === 'media' || t?.estado === 'hecha' || anotada(t)
+export const hecha = (t?: TomaDia) => t?.estado === 'entera' || t?.estado === 'tres_cuartos' || t?.estado === 'media' || t?.estado === 'tercio' || t?.estado === 'hecha' || anotada(t)
 /** Hora límite prevista de una toma, en minutos. */
 export const limite = (t: TomaDef) => aMin(t.hasta) ?? aMin(t.hora)
 /** Hora en la que acaba una toma: el fin si lo guarda, o su inicio. */

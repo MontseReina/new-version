@@ -1638,3 +1638,10 @@ h2, .topbar .title, .intro-sem-titulo strong, .intro-sem-total b, .mis-ej-cab h3
 .content .bascula-cabeza { background: var(--bg); padding: .4rem 0; border-radius: 0; }
 .content .bascula-pasillos button { background: var(--primary-soft); color: var(--text); min-height: 36px; }
 .content details.section.oura-observacion-p > .body p { margin: 0 0 .4rem; }
+
+/* 0.68.0: energía de la toma que se está apuntando (lo dicho, qué añadir y cuánto se ha comido). */
+.toma-energia { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); display: grid; gap: .5rem; }
+.energia-msg { font-weight: 700; font-size: var(--fs-cuerpo); padding: .6rem .75rem; border-radius: var(--r-control); background: var(--primary-soft); color: var(--text); }
+.energia-msg.ok { background: var(--hist-verde-suave); color: var(--text); }
+.energia-msg .muted { font-weight: 400; }
+.toma-energia .seg button { min-height: var(--toque-min); }
