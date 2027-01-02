@@ -28,7 +28,7 @@ export interface Pasillo { id: string; ico: string; nombre: string; nota?: strin
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]))
 type Fila = [id: string, emo: string, nombre: string, clase: ClaseB, al?: string, extra?: { med?: string; obs?: string }]
 /** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
-const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco'])
+const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco', 'cabrito', 'pato', 'codorniz', 'potro', 'cerdo', 'cochinillo', 'visceras', 'caza', 'carne_madurada'])
 let cuenta = 0
 const teclas = (filas: Fila[], numerar = true): Tecla[] => filas.map(([id, emo, nombre, clase, al, extra]) => ({
   id, emo, nombre, clase, n: numerar && !NUEVAS.has(id) ? ++cuenta : null, ...extra,
@@ -39,6 +39,13 @@ export const PASILLOS: Pasillo[] = [
   { id: 'carnes', ico: '🍗', nombre: 'Carnes y aves', nota: 'Siempre muy frescas o congeladas al momento.', teclas: teclas([
     ['pollo', '🍗', 'Pollo', 'muy', 'pollo', { obs: 'sin piel' }], ['pavo', '🦃', 'Pavo', 'muy', 'pavo'], ['ternera', '🥩', 'Ternera', 'muy', 'ternera'],
     ['cordero', '🐑', 'Cordero', 'muy', 'cordero'], ['conejo', '🐇', 'Conejo', 'muy', 'conejo'],
+    // Desde la 0.67.0. Cerdo, vísceras y caza van en ámbar: las listas no coinciden (unas los dan por aptos si son
+    // frescos y otras los desaconsejan).
+    ['cabrito', '🐐', 'Cabrito', 'muy'], ['pato', '🦆', 'Pato', 'muy'], ['codorniz', '🐦', 'Codorniz', 'muy', 'codorniz'], ['potro', '🐎', 'Potro', 'muy'],
+    ['cerdo', '🐖', 'Cerdo fresco', 'gris', 'cerdo', { med: 'lomo, solomillo, costilla', obs: 'las listas no coinciden' }],
+    ['cochinillo', '🐷', 'Cochinillo', 'gris', undefined, { obs: 'es cerdo: las listas no coinciden' }],
+    ['visceras', '🫀', 'Vísceras', 'gris', undefined, { med: 'hígado, corazón, riñón', obs: 'solo muy frescas; las listas no coinciden' }],
+    ['caza', '🦌', 'Caza', 'gris', undefined, { med: 'ciervo, jabalí, perdiz', obs: 'según lo que haya reposado' }],
   ]) },
   { id: 'pescados', ico: '🐟', nombre: 'Pescados', nota: 'Pescado blanco del día y eviscerado, o congelado reciente.', teclas: teclas([
     ['merluza', '🐟', 'Merluza', 'muy', 'merluza'], ['lenguado', '🐟', 'Lenguado', 'muy', 'merluza'], ['bacalao', '🐟', 'Bacalao fresco', 'muy', 'merluza'],
@@ -108,7 +115,7 @@ export const PASILLOS: Pasillo[] = [
   ], false) },
   { id: 'altos', ico: '🔴', nombre: 'Altos en histamina', nota: 'Altos o liberadores. Si los has tomado, apúntalos igual: son los que más ayudan a ver el patrón.', teclas: teclas([
     ['conservas', '🥫', 'Latas y conservas', 'no', '?', { obs: 'pescado, verdura, legumbre, tomate' }], ['embutidos', '🥓', 'Embutidos', 'no', 'jamon', { obs: 'jamón, chorizo, salchichón, fuet' }],
-    ['carne_procesada', '🌭', 'Carne procesada', 'no', 'carne_picada', { obs: 'salchichas, adobados, picada envasada' }], ['pescado_azul', '🐟', 'Pescado azul', 'no', 'sardinas', { obs: 'salmón, atún, sardina, caballa, anchoa' }],
+    ['carne_procesada', '🌭', 'Carne procesada', 'no', 'carne_picada', { obs: 'salchichas, adobados, picada envasada' }], ['carne_madurada', '🥩', 'Carne madurada', 'no', 'ternera', { obs: 'chuletón, vaca vieja, maduración larga' }], ['pescado_azul', '🐟', 'Pescado azul', 'no', 'sardinas', { obs: 'salmón, atún, sardina, caballa, anchoa' }],
     ['ahumados', '💨', 'Ahumados', 'no', 'salmon_ahumado', { obs: 'salmón ahumado, bacon' }], ['marisco', '🦐', 'Marisco', 'no', 'marisco', { obs: 'gambas, mejillones, cangrejo' }],
     ['queso_curado', '🧀', 'Quesos curados', 'no', 'queso', { obs: 'semicurado, tierno, rallado, azul' }], ['tomate', '🍅', 'Tomate', 'no', 'tomate', { obs: 'y salsas, ketchup, gazpacho' }],
     ['espinaca', '🥬', 'Espinaca y acelga', 'no', 'espinacas'], ['berenjena', '🍆', 'Berenjena', 'no', 'berenjena'], ['aguacate', '🥑', 'Aguacate', 'no', 'aguacate'],
@@ -127,6 +134,12 @@ export const TECLAS = new Map<string, Tecla>(PASILLOS.flatMap((p) => p.teclas).m
 // Raciones que no están en alimentos.ts.
 TECLAS.get('yema')!.propio = { p: 2.7, k: 55, u: '1 yema' }
 TECLAS.get('castanas')!.propio = { p: 2, k: 190, u: '1 puñado' }
+TECLAS.get('cabrito')!.propio = { p: 26, k: 180, u: '1 ración' }
+TECLAS.get('pato')!.propio = { p: 25, k: 260, u: '1 ración' }
+TECLAS.get('potro')!.propio = { p: 28, k: 160, u: '1 filete' }
+TECLAS.get('cochinillo')!.propio = { p: 25, k: 350, u: '1 ración' }
+TECLAS.get('visceras')!.propio = { p: 26, k: 180, u: '1 ración' }
+TECLAS.get('caza')!.propio = { p: 29, k: 160, u: '1 ración' }
 for (const id of ['pipas', 'chia']) TECLAS.get(id)!.propio = { p: 4, k: 100, u: '2 cucharadas' }
 
 /** Alimento tocado en una toma y cuántas raciones (sin cifra, una). */

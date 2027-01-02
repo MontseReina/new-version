@@ -5,6 +5,8 @@ import { normH } from './histamina'
 /** Otras formas de decir cada tecla (en singular; el plural se admite solo). Su propio nombre ya vale. */
 const FORMAS: { [id: string]: string } = {
   pollo: 'pechuga de pollo|muslo de pollo|contramuslo|pechuga', pavo: 'pechuga de pavo|filete de pavo', ternera: 'filete de ternera|carne de ternera',
+  cerdo: 'cerdo|lomo de cerdo|solomillo de cerdo|costilla de cerdo|secreto iberico|presa iberica|chuleta de cerdo|cinta de lomo', cochinillo: 'lechon|tostón', cabrito: 'chivo|choto', pato: 'magret|magret de pato|confit de pato', codorniz: 'codorniz', potro: 'caballo|carne de caballo',
+  visceras: 'viscera|higado|higadito|rinon|molleja|casqueria', caza: 'ciervo|venado|jabali|perdiz|corzo|carne de caza', carne_madurada: 'chuleton|carne madurada|vaca madurada|vaca vieja',
   merluza: 'pescadilla', bacalao: 'bacalao', huevo: 'huevo|clara|tortilla francesa|tortilla|revuelto', yema: 'yema de huevo',
   queso_fresco: 'queso fresco|queso fresco de cabra|queso fresco de oveja', queso_coco: 'queso vegano de coco', requeson: 'requeson|cottage|queso cottage|ricotta', mozzarella: 'mozzarella|burrata', yogur: 'yogur|yogur de cabra|yogur de oveja|yogurt|skyr', yogur_coco: 'yogur de coco|yogurt de coco|yogur vegano de coco',
   arroz: 'arroz|arroz blanco|arroz basmati|basmati|crema de arroz|tortita de arroz', sarraceno: 'sarraceno|alforfon|pan de trigo sarraceno|pan de sarraceno|tostada de trigo sarraceno|tostada de sarraceno', quinoa: 'quinua', avena: 'avena|copos de avena|porridge', maiz: 'maiz|mazorca|tortita de maiz', teff: 'teff|sorgo',
