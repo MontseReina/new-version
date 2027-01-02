@@ -1151,7 +1151,17 @@ const NUEVAS = /* @__PURE__ */ new Set([
 	"queso_coco",
 	"caldo_huesos",
 	"ajo_negro",
-	"yogur_coco"
+	"yogur_coco",
+	"cabrito",
+	"pato",
+	"codorniz",
+	"potro",
+	"cerdo",
+	"cochinillo",
+	"visceras",
+	"caza",
+	"carne_madurada",
+	"proteina_guisante"
 ]);
 let cuenta = 0;
 const teclas = (filas, numerar = true) => filas.map(([id, emo, nombre, clase, al, extra]) => ({
@@ -1205,6 +1215,72 @@ const PASILLOS = [
 				"Conejo",
 				"muy",
 				"conejo"
+			],
+			[
+				"cabrito",
+				"🐐",
+				"Cabrito",
+				"muy"
+			],
+			[
+				"pato",
+				"🦆",
+				"Pato",
+				"muy"
+			],
+			[
+				"codorniz",
+				"🐦",
+				"Codorniz",
+				"muy",
+				"codorniz"
+			],
+			[
+				"potro",
+				"🐎",
+				"Potro",
+				"muy"
+			],
+			[
+				"cerdo",
+				"🐖",
+				"Cerdo fresco",
+				"gris",
+				"cerdo",
+				{
+					med: "lomo, solomillo, costilla, secreto, panceta",
+					obs: "las listas no coinciden"
+				}
+			],
+			[
+				"cochinillo",
+				"🐷",
+				"Cochinillo",
+				"gris",
+				void 0,
+				{ obs: "es cerdo: las listas no coinciden" }
+			],
+			[
+				"visceras",
+				"🫀",
+				"Vísceras",
+				"gris",
+				void 0,
+				{
+					med: "hígado, corazón, riñón",
+					obs: "solo muy frescas; las listas no coinciden"
+				}
+			],
+			[
+				"caza",
+				"🦌",
+				"Caza",
+				"gris",
+				void 0,
+				{
+					med: "ciervo, jabalí, perdiz",
+					obs: "según lo que haya reposado"
+				}
 			]
 		])
 	},
@@ -1688,6 +1764,17 @@ const PASILLOS = [
 				"muy",
 				"legumbres",
 				{ med: "remojo 24–72 h" }
+			],
+			[
+				"proteina_guisante",
+				"🥤",
+				"Proteína de guisante",
+				"muy",
+				void 0,
+				{
+					med: "1 cacito",
+					obs: "en polvo, sin aromas; misma clase que el guisante"
+				}
 			]
 		])
 	},
@@ -2089,7 +2176,7 @@ const PASILLOS = [
 				"Embutidos",
 				"no",
 				"jamon",
-				{ obs: "jamón, chorizo, salchichón, fuet" }
+				{ obs: "jamón, chorizo, salchichón, fuet, morcilla" }
 			],
 			[
 				"carne_procesada",
@@ -2098,6 +2185,14 @@ const PASILLOS = [
 				"no",
 				"carne_picada",
 				{ obs: "salchichas, adobados, picada envasada" }
+			],
+			[
+				"carne_madurada",
+				"🥩",
+				"Carne madurada",
+				"no",
+				"ternera",
+				{ obs: "chuletón, vaca vieja, maduración larga" }
 			],
 			[
 				"pescado_azul",
@@ -2300,6 +2395,41 @@ TECLAS.get("castanas").propio = {
 	p: 2,
 	k: 190,
 	u: "1 puñado"
+};
+TECLAS.get("proteina_guisante").propio = {
+	p: 24,
+	k: 115,
+	u: "1 cacito"
+};
+TECLAS.get("cabrito").propio = {
+	p: 26,
+	k: 180,
+	u: "1 ración"
+};
+TECLAS.get("pato").propio = {
+	p: 25,
+	k: 260,
+	u: "1 ración"
+};
+TECLAS.get("potro").propio = {
+	p: 28,
+	k: 160,
+	u: "1 filete"
+};
+TECLAS.get("cochinillo").propio = {
+	p: 25,
+	k: 350,
+	u: "1 ración"
+};
+TECLAS.get("visceras").propio = {
+	p: 26,
+	k: 180,
+	u: "1 ración"
+};
+TECLAS.get("caza").propio = {
+	p: 29,
+	k: 160,
+	u: "1 ración"
 };
 for (const id of ["pipas", "chia"]) TECLAS.get(id).propio = {
 	p: 4,
