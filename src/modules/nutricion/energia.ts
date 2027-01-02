@@ -23,7 +23,7 @@ export function metaDeToma(cfg: NutriCfg, defs: TomaDef[], id: string): number |
  * No se proponen hidratos. Entran también teclas que el semáforo marca en gris o en rojo, por decisión de la
  * propietaria: el semáforo sigue contándolas igual.
  */
-const DENSAS = ['aove', 'aceite_coco', 'ghee', 'aguacate', 'pinones', 'frutos_secos', 'nueces', 'pipas', 'chia', 'encurtidos', 'mozzarella', 'yogur_coco', 'yema', 'coco']
+const DENSAS = ['aove', 'aceite_coco', 'ghee', 'aguacate', 'crema_fs', 'pinones', 'frutos_secos', 'nueces', 'pipas', 'chia', 'canamo', 'encurtidos', 'mozzarella', 'nata_coco', 'yogur_coco', 'yema', 'coco']
 
 export interface Propuesta { tecla: Tecla; kcal: number; racion: string | null }
 

@@ -28,7 +28,7 @@ export interface Pasillo { id: string; ico: string; nombre: string; nota?: strin
 const POR_ID = new Map(ALIMENTOS.map((a) => [a.id, a]))
 type Fila = [id: string, emo: string, nombre: string, clase: ClaseB, al?: string, extra?: { med?: string; obs?: string }]
 /** Teclas añadidas después: van sin número, para que los demás sigan siendo los de la báscula original. */
-const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco', 'cabrito', 'pato', 'codorniz', 'potro', 'cerdo', 'cochinillo', 'visceras', 'caza', 'carne_madurada', 'proteina_guisante'])
+const NUEVAS = new Set(['queso_coco', 'caldo_huesos', 'ajo_negro', 'yogur_coco', 'cabrito', 'pato', 'codorniz', 'potro', 'cerdo', 'cochinillo', 'visceras', 'caza', 'carne_madurada', 'proteina_guisante', 'crema_fs', 'canamo', 'nata_coco'])
 let cuenta = 0
 const teclas = (filas: Fila[], numerar = true): Tecla[] => filas.map(([id, emo, nombre, clase, al, extra]) => ({
   id, emo, nombre, clase, n: numerar && !NUEVAS.has(id) ? ++cuenta : null, ...extra,
@@ -98,9 +98,13 @@ export const PASILLOS: Pasillo[] = [
     ['frutos_secos', '🌰', 'Macadamia, pistachos, avellanas, almendras', 'baja', 'frutos_secos', { med: '10 unidades' }], ['castanas', '🌰', 'Castañas', 'baja', undefined, { med: '1 puñado' }],
     ['pinones', '🌰', 'Piñones, sésamo', 'baja', 'semillas', { med: '1 cucharada' }], ['pipas', '🌻', 'Pipas de calabaza o girasol', 'baja', 'semillas', { med: '2 cucharadas' }],
     ['chia', '🌱', 'Chía, lino', 'baja', 'semillas', { med: '2 cucharadas' }],
+    // Desde la 0.68.0. La crema lleva la clase de sus frutos secos; el cáñamo no figura en las listas.
+    ['crema_fs', '🌰', 'Crema de frutos secos, tahini', 'baja', 'crema_fs', { med: '1 cucharada', obs: 'de almendra, avellana, macadamia o sésamo' }],
+    ['canamo', '🌱', 'Semillas de cáñamo', 'gris', undefined, { med: '1 cucharada', obs: 'no figura en las listas' }],
   ]) },
   { id: 'grasas', ico: '🫒', nombre: 'Grasas, hierbas y especias', teclas: teclas([
     ['aove', '🫒', 'AOVE', 'muy', 'aceite'], ['aceite_coco', '🥥', 'Aceite de coco', 'muy', 'aceite'], ['ghee', '🧈', 'Ghee', 'muy', 'mantequilla'],
+    ['nata_coco', '🥥', 'Nata de coco', 'baja', undefined, { med: '3 cucharadas', obs: 'mira la etiqueta' }],
     ['perejil', '🌿', 'Perejil, cilantro, albahaca', 'muy'], ['tomillo', '🌿', 'Tomillo, romero, orégano', 'muy'], ['menta', '🌿', 'Menta, laurel', 'muy'],
     ['curcuma', '🫚', 'Cúrcuma, jengibre fresco', 'muy'], ['comino', '🌱', 'Comino', 'muy'], ['sal', '🧂', 'Sal', 'muy'],
     ['pimienta', '⚫', 'Pimienta negra', 'baja', undefined, { obs: 'por consultar' }], ['canela', '🟤', 'Canela', 'baja', undefined, { obs: 'por consultar' }],
@@ -142,6 +146,10 @@ TECLAS.get('potro')!.propio = { p: 28, k: 160, u: '1 filete' }
 TECLAS.get('cochinillo')!.propio = { p: 25, k: 350, u: '1 ración' }
 TECLAS.get('visceras')!.propio = { p: 26, k: 180, u: '1 ración' }
 TECLAS.get('caza')!.propio = { p: 29, k: 160, u: '1 ración' }
+// Comprobadas en tablas de composición (0.68.0): la cucharadita de ghee son unos 5 g.
+TECLAS.get('ghee')!.propio = { p: 0, k: 45, u: '1 cucharadita' }
+TECLAS.get('canamo')!.propio = { p: 3, k: 55, u: '1 cucharada' }
+TECLAS.get('nata_coco')!.propio = { p: 1, k: 85, u: '3 cucharadas' }
 for (const id of ['pipas', 'chia']) TECLAS.get(id)!.propio = { p: 4, k: 100, u: '2 cucharadas' }
 
 /** Alimento tocado en una toma y cuántas raciones (sin cifra, una). */

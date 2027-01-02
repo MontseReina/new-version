@@ -1161,7 +1161,10 @@ const NUEVAS = /* @__PURE__ */ new Set([
 	"visceras",
 	"caza",
 	"carne_madurada",
-	"proteina_guisante"
+	"proteina_guisante",
+	"crema_fs",
+	"canamo",
+	"nata_coco"
 ]);
 let cuenta = 0;
 const teclas = (filas, numerar = true) => filas.map(([id, emo, nombre, clase, al, extra]) => ({
@@ -1958,6 +1961,28 @@ const PASILLOS = [
 				"baja",
 				"semillas",
 				{ med: "2 cucharadas" }
+			],
+			[
+				"crema_fs",
+				"🌰",
+				"Crema de frutos secos, tahini",
+				"baja",
+				"crema_fs",
+				{
+					med: "1 cucharada",
+					obs: "de almendra, avellana, macadamia o sésamo"
+				}
+			],
+			[
+				"canamo",
+				"🌱",
+				"Semillas de cáñamo",
+				"gris",
+				void 0,
+				{
+					med: "1 cucharada",
+					obs: "no figura en las listas"
+				}
 			]
 		])
 	},
@@ -1986,6 +2011,17 @@ const PASILLOS = [
 				"Ghee",
 				"muy",
 				"mantequilla"
+			],
+			[
+				"nata_coco",
+				"🥥",
+				"Nata de coco",
+				"baja",
+				void 0,
+				{
+					med: "3 cucharadas",
+					obs: "mira la etiqueta"
+				}
 			],
 			[
 				"perejil",
@@ -2430,6 +2466,21 @@ TECLAS.get("caza").propio = {
 	p: 29,
 	k: 160,
 	u: "1 ración"
+};
+TECLAS.get("ghee").propio = {
+	p: 0,
+	k: 45,
+	u: "1 cucharadita"
+};
+TECLAS.get("canamo").propio = {
+	p: 3,
+	k: 55,
+	u: "1 cucharada"
+};
+TECLAS.get("nata_coco").propio = {
+	p: 1,
+	k: 85,
+	u: "3 cucharadas"
 };
 for (const id of ["pipas", "chia"]) TECLAS.get(id).propio = {
 	p: 4,
